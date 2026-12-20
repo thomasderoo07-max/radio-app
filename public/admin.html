@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beheer</title>
+  <title>Studio – Beheer</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,20 +12,71 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/theme.js"></script>
   <style>
-    .wrap { max-width: 760px; padding-bottom: 40px; }
-    .brand { display: flex; align-items: center; gap: 12px; margin: 0 -16px 20px; padding: 16px; background: var(--hero); color: #fff; border-radius: 0 0 20px 20px; }
-    .brand h1 { font-size: 1.25rem; }
-    .brand p { font-size: .875rem; color: rgba(255,255,255,.75); }
-    .brand .btn.ghost { background: rgba(255,255,255,.14); color: #fff; white-space: nowrap; }
-    @media (max-width: 420px) { .brand .btn.sm { padding: 6px 9px; font-size: .8rem; } .brand p { display: none; } }
-    .brand-mark { width: 42px; height: 42px; border-radius: 12px; flex: none; background: rgba(255,255,255,.14); display: grid; place-items: center; }
-    @media (min-width: 792px) { .brand { margin: -20px 0 20px; } }
+    /* ---------- Indeling: menubalk links + inhoud ---------- */
+    .layout { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 6px;
+      background: var(--hero); color: #fff; padding: 20px 14px;
+    }
+    .side-brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 20px; }
+    .side-brand h1 { font-size: 1.15rem; }
+    .side-brand p { font-size: .8rem; color: rgba(255,255,255,.7); }
+    .brand-mark { width: 40px; height: 40px; border-radius: 12px; flex: none; background: rgba(255,255,255,.14); display: grid; place-items: center; }
+    .nav-label { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); padding: 8px 10px 4px; }
+    .nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .nav a {
+      position: relative; display: flex; align-items: center; gap: 12px;
+      padding: 11px 12px; border-radius: 12px; color: rgba(255,255,255,.82);
+      text-decoration: none; font-weight: 600; font-size: .95rem;
+      transition: background .15s, color .15s;
+    }
+    .nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav a[aria-current="page"] { background: rgba(255,255,255,.16); color: #fff; }
+    .nav a[aria-current="page"]::before {
+      content: ""; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--teal);
+    }
+    .nav a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+    .nav svg { flex: none; opacity: .9; }
+    .nav .count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--live); color: #fff; font-size: .75rem; text-align: center; }
+    .nav .dot { margin-left: auto; width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.35); }
+    .nav .dot.ok { background: var(--teal); } .nav .dot.warn { background: #f0a020; }
+    .side-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.12); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .side-foot .btn.ghost { background: rgba(255,255,255,.14); color: #fff; white-space: nowrap; }
+    .side-foot .theme-list { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; }
+
+    .content { min-width: 0; padding: 28px 32px 48px; }
+    .content-inner { max-width: 880px; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .page-head h1 { font-size: 1.6rem; }
+    .page-head p { color: var(--muted); margin-top: 4px; }
+
+    /* Mobiel: menubalk wordt een uitschuifmenu */
+    .topbar-m { display: none; }
+    .scrim { display: none; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .topbar-m {
+        display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 30;
+        padding: 10px 14px; background: var(--hero); color: #fff;
+      }
+      .topbar-m b { font-family: "Montserrat", sans-serif; }
+      .menu-btn { width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; cursor: pointer; }
+      .sidebar { position: fixed; z-index: 40; left: 0; top: 0; width: 280px; max-width: 85vw; transform: translateX(-100%); transition: transform .2s ease; }
+      body.nav-open .sidebar { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.35); }
+      body.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(10,8,30,.5); }
+      .content { padding: 20px 16px 40px; }
+      .page-head h1 { font-size: 1.35rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+    /* ---------- Onderdelen ---------- */
     .stat b { font-family: "Montserrat", sans-serif; color: var(--accent); }
     .conn { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
     .conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .conn.ok { color: var(--teal-ink); } .conn.ok::before { background: var(--teal); }
     .conn.warn { color: #b26a00; } .conn.warn::before { background: #f0a020; }
-    .recog-now { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+    .recog-now { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
     .recog-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .recog-row select { width: auto; padding: 7px 10px; background: var(--surface); }
     .recog-row .btn.ghost { background: var(--surface); border: 1px solid var(--line); }
@@ -37,6 +88,8 @@
     .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
     .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
     .stat b { display: block; font-size: 1.6rem; line-height: 1.1; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } }
     .item { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
     .item:first-child { border-top: 0; }
     .item img { width: 52px; height: 52px; border-radius: 10px; flex: none; }
@@ -54,13 +107,19 @@
     .filter { display: flex; gap: 8px; align-items: center; }
     .filter input { width: auto; }
     .filter label { margin: 0; font-weight: 500; }
+    .soon { text-align: center; padding: 36px 20px; }
+    .soon .ico { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; display: grid; place-items: center; background: var(--brand-light); color: var(--accent); }
+    .ideas { text-align: left; max-width: 520px; margin: 18px auto 0; display: grid; gap: 10px; padding: 0; list-style: none; }
+    .ideas li { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+    .ideas b { display: block; }
   </style>
 </head>
 <body>
-<main class="wrap">
-  <!-- Inloggen -->
-  <section id="login" class="card" style="max-width:380px;margin:12vh auto" hidden>
-    <h2>Beheer</h2>
+
+<!-- Inloggen -->
+<main id="login" class="wrap" hidden>
+  <section class="card" style="max-width:380px;margin:12vh auto">
+    <h2>Studio – Beheer</h2>
     <form id="loginForm">
       <label for="pw">Wachtwoord</label>
       <input id="pw" type="password" autocomplete="current-password" required>
@@ -68,139 +127,232 @@
       <div id="loginMsg" role="status"></div>
     </form>
   </section>
+</main>
 
-  <!-- Dashboard -->
-  <div id="app" hidden>
-    <header class="brand" style="justify-content:space-between">
-      <div style="display:flex;gap:12px;align-items:center">
+<!-- Beheeromgeving -->
+<div id="app" hidden>
+  <div class="topbar-m">
+    <button class="menu-btn" id="menuBtn" aria-label="Menu openen" aria-controls="sidebar" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <b id="mTitle">Studio</b>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Hoofdmenu">
+      <div class="side-brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>
         </div>
         <div><h1>Studio</h1><p id="progName"></p></div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center">
+
+      <div class="nav-label">Menu</div>
+      <ul class="nav">
+        <li><a href="#luisteraars" data-view="luisteraars">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+          Input Luisteraars <span class="count" id="navCount" hidden></span></a></li>
+        <li><a href="#tv" data-view="tv">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
+          TV Vormgeving</a></li>
+        <li><a href="#aeron" data-view="aeron">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>
+          AerOn Connectie <span class="dot" id="navDot"></span></a></li>
+        <li><a href="#instellingen" data-view="instellingen">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          Instellingen Website</a></li>
+      </ul>
+
+      <div class="side-foot">
         <div data-theme-menu></div>
-        <a class="btn ghost sm" href="/" target="_blank">Bekijk app</a>
+        <a class="btn ghost sm" href="/" target="_blank" rel="noopener">Bekijk app</a>
         <button class="btn ghost sm" id="logout">Uitloggen</button>
       </div>
-    </header>
+    </aside>
 
-    <div class="stats">
-      <div class="stat"><b id="sReq">0</b><span class="muted small">nieuwe aanvragen</span></div>
-      <div class="stat"><b id="sTip">0</b><span class="muted small">nieuwe tips</span></div>
-    </div>
+    <main class="content" id="content">
+      <div class="content-inner">
 
-    <!-- Nu op de radio -->
-    <section class="card">
-      <div class="card-head"><h2>Nu op de radio</h2><span class="small muted" id="npSource"></span></div>
-      <div class="now" id="npNow"></div>
-      <p class="small muted" id="recogInfo" style="margin-top:12px"></p>
-      <div class="recog-now" id="recogNow" hidden>
-        <div id="recogOff" class="recog-row">
-          <span class="small"><b>Herkenning nu aanzetten</b>, ook buiten de uitzending:</span>
-          <select id="recogMinutes" aria-label="Hoe lang">
-            <option value="30">30 minuten</option>
-            <option value="60" selected>1 uur</option>
-            <option value="120">2 uur</option>
-            <option value="240">4 uur</option>
-          </select>
-          <button class="btn sm" id="recogStart">Aanzetten</button>
-        </div>
-        <div id="recogOn" class="recog-row" hidden>
-          <span class="conn ok" id="recogUntil"></span>
-          <button class="btn ghost sm" id="recogStop">Stoppen</button>
-        </div>
+        <!-- ===== Input Luisteraars ===== -->
+        <section class="view" data-view="luisteraars" aria-labelledby="h-luisteraars">
+          <div class="page-head">
+            <div><h1 id="h-luisteraars">Input Luisteraars</h1><p>Aanvragen en tips van je luisteraars, en wat er nu op de radio is.</p></div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><b id="sReq">0</b><span class="muted small">nieuwe aanvragen</span></div>
+            <div class="stat"><b id="sTip">0</b><span class="muted small">nieuwe tips</span></div>
+          </div>
+
+          <section class="card">
+            <div class="card-head"><h2>Nu op de radio</h2><span class="small muted" id="npSource"></span></div>
+            <div class="now" id="npNow"></div>
+            <label for="npSearch">Zelf instellen: zoek een nummer</label>
+            <input id="npSearch" type="search" placeholder="Zoek op Deezer…" autocomplete="off">
+            <ul class="results" id="npResults"></ul>
+            <div class="actions"><button class="btn ghost sm" id="npClear">Leegmaken</button></div>
+          </section>
+
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" aria-controls="pReq" aria-selected="true">Aanvragen</button>
+            <button class="tab" role="tab" aria-controls="pTip" aria-selected="false">Tips</button>
+          </div>
+
+          <section class="card" id="pReq" role="tabpanel">
+            <div class="card-head">
+              <h2>Plaataanvragen</h2>
+              <div class="filter"><input type="checkbox" id="showDoneReq"><label for="showDoneReq">Toon afgehandeld</label></div>
+            </div>
+            <div id="reqList"></div>
+          </section>
+
+          <section class="card" id="pTip" role="tabpanel" hidden>
+            <div class="card-head">
+              <h2>Tips</h2>
+              <div class="filter"><input type="checkbox" id="showDoneTip"><label for="showDoneTip">Toon afgehandeld</label></div>
+            </div>
+            <div id="tipList"></div>
+          </section>
+        </section>
+
+        <!-- ===== TV Vormgeving ===== -->
+        <section class="view" data-view="tv" aria-labelledby="h-tv" hidden>
+          <div class="page-head">
+            <div><h1 id="h-tv">TV Vormgeving</h1><p>Beeldmateriaal voor op tv en de visual radio.</p></div>
+          </div>
+          <section class="card soon">
+            <div class="ico" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
+            </div>
+            <h2>Dit onderdeel wordt nog ingericht</h2>
+            <p class="muted" style="margin-top:6px">Hier komt de tv-vormgeving voor je programma. Een paar ideeën om mee te beginnen:</p>
+            <ul class="ideas">
+              <li><span aria-hidden="true">🎵</span><span><b>"Nu op de radio" in beeld</b><span class="small muted">Een strakke balk met titel, artiest en hoes voor OBS of vMix, die automatisch meeloopt.</span></span></li>
+              <li><span aria-hidden="true">💬</span><span><b>Aanvragen en groeten in beeld</b><span class="small muted">Met één klik een aanvraag of opdracht op het scherm zetten.</span></span></li>
+              <li><span aria-hidden="true">🎙️</span><span><b>Naambalken (lower thirds)</b><span class="small muted">Voor gasten en interviews, in de huisstijl van RTV Purmerend.</span></span></li>
+              <li><span aria-hidden="true">⏱️</span><span><b>Klok en "Straks"-scherm</b><span class="small muted">Aftellen naar je uitzending en wat er komt.</span></span></li>
+            </ul>
+          </section>
+        </section>
+
+        <!-- ===== AerOn Connectie ===== -->
+        <section class="view" data-view="aeron" aria-labelledby="h-aeron" hidden>
+          <div class="page-head">
+            <div><h1 id="h-aeron">AerOn Connectie</h1><p>Hoe de app weet wat er nu op de radio is.</p></div>
+            <span class="conn" id="aeronStatus"></span>
+          </div>
+
+          <section class="card" id="aeronCard">
+            <div class="card-head"><h2>AerOn-koppeling</h2></div>
+            <p class="small muted">AerOn stuurt na elke trackwissel automatisch artiest en titel naar de app. Je stelt dit één keer in op de studio-pc.</p>
+            <details id="aeronSetup">
+              <summary>Instellen of bestanden opnieuw downloaden</summary>
+              <div class="row">
+                <div><label for="aBase">Adres van deze app</label><input id="aBase" placeholder="https://jouw-app.nl"></div>
+                <div><label for="aFolder">AerOn Export-map op de studio-pc</label><input id="aFolder" value="P:\AerOn Studio Data\Export"></div>
+              </div>
+              <button class="btn ghost sm" id="aGen" style="margin-top:12px">Bestanden maken</button>
+              <div id="aFiles" hidden>
+                <ol class="steps">
+                  <li>Zet <code>NuOpDeRadio.txt</code> en <code>NuOpDeRadioOnAir.txt</code> in de map <code class="fld">Source</code>.
+                    <div class="actions"><button class="btn sm" data-dl="header">NuOpDeRadio.txt</button><button class="btn sm" data-dl="item">NuOpDeRadioOnAir.txt</button></div></li>
+                  <li>Zet <code>NuOpDeRadio.bat</code> ook in de map <code class="fld">Source</code>.
+                    <div class="actions"><button class="btn sm" data-dl="bat">NuOpDeRadio.bat</button></div>
+                    <p class="small muted">Dit bestand bevat je geheime sleutel: deel het niet.</p></li>
+                  <li>Ga in AerOn naar <b>Instellingen → Automatisering → Export HTML/XML/Tekst</b> en voeg een sjabloon toe:
+                    <ul class="small">
+                      <li>Bronsjabloon: <code class="fld-src">…\Source\NuOpDeRadio.txt</code></li>
+                      <li>Doelbestand: <code class="fld-tgt">…\Target\NuOpDeRadio.txt</code></li>
+                      <li>Vink <b>Actief</b> aan</li>
+                      <li>Bij <b>Uitvoeren met actief sjabloon</b> (Run): <code class="fld-bat">"…\Source\NuOpDeRadio.bat"</code></li>
+                    </ul></li>
+                  <li>Start een plaat in AerOn. Bovenaan deze pagina verschijnt dan binnen een paar seconden <b>Verbonden</b>.</li>
+                </ol>
+                <button class="btn ghost sm" id="aNewKey">Nieuwe geheime sleutel maken</button>
+              </div>
+            </details>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Muziekherkenning</h2><span class="small muted">reserve als AerOn niet verbonden is</span></div>
+            <p class="small muted" id="recogInfo"></p>
+            <div class="recog-now" id="recogNow" hidden>
+              <div id="recogOff" class="recog-row">
+                <span class="small"><b>Herkenning nu aanzetten</b>, ook buiten de uitzending:</span>
+                <select id="recogMinutes" aria-label="Hoe lang">
+                  <option value="30">30 minuten</option>
+                  <option value="60" selected>1 uur</option>
+                  <option value="120">2 uur</option>
+                  <option value="240">4 uur</option>
+                </select>
+                <button class="btn sm" id="recogStart">Aanzetten</button>
+              </div>
+              <div id="recogOn" class="recog-row" hidden>
+                <span class="conn ok" id="recogUntil"></span>
+                <button class="btn ghost sm" id="recogStop">Stoppen</button>
+              </div>
+            </div>
+            <label for="setRecog">Standaard</label>
+            <select id="setRecog">
+              <option value="show">Alleen tijdens mijn uitzending (zuinig)</option>
+              <option value="always">Altijd, 24/7</option>
+              <option value="off">Uit</option>
+            </select>
+            <span id="recogMsg" class="small muted" role="status"></span>
+          </section>
+        </section>
+
+        <!-- ===== Instellingen Website ===== -->
+        <section class="view" data-view="instellingen" aria-labelledby="h-instellingen" hidden>
+          <div class="page-head">
+            <div><h1 id="h-instellingen">Instellingen Website</h1><p>Wat luisteraars zien in de app.</p></div>
+          </div>
+          <section class="card">
+            <form id="settingsForm">
+              <div class="row">
+                <div><label for="setName">Naam programma</label><input id="setName" maxlength="80"></div>
+                <div><label for="setTag">Ondertitel</label><input id="setTag" maxlength="140"></div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setOpen"> Aanvragen staan open</label>
+              <button class="btn" style="margin-top:16px">Opslaan</button>
+              <span id="setMsg" class="small muted" role="status" style="margin-left:10px"></span>
+            </form>
+          </section>
+        </section>
+
       </div>
-      <label for="npSearch">Zelf instellen: zoek een nummer</label>
-      <input id="npSearch" type="search" placeholder="Zoek op Deezer…" autocomplete="off">
-      <ul class="results" id="npResults"></ul>
-      <div class="actions"><button class="btn ghost sm" id="npClear">Leegmaken</button></div>
-    </section>
-
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" aria-controls="pReq" aria-selected="true">Aanvragen</button>
-      <button class="tab" role="tab" aria-controls="pTip" aria-selected="false">Tips</button>
-    </div>
-
-    <section class="card" id="pReq" role="tabpanel">
-      <div class="card-head">
-        <h2>Plaataanvragen</h2>
-        <div class="filter"><input type="checkbox" id="showDoneReq"><label for="showDoneReq">Toon afgehandeld</label></div>
-      </div>
-      <div id="reqList"></div>
-    </section>
-
-    <section class="card" id="pTip" role="tabpanel" hidden>
-      <div class="card-head">
-        <h2>Tips</h2>
-        <div class="filter"><input type="checkbox" id="showDoneTip"><label for="showDoneTip">Toon afgehandeld</label></div>
-      </div>
-      <div id="tipList"></div>
-    </section>
-
-    <!-- AerOn -->
-    <section class="card" id="aeronCard">
-      <div class="card-head">
-        <h2>AerOn-koppeling</h2>
-        <span class="conn" id="aeronStatus"></span>
-      </div>
-      <p class="small muted">AerOn stuurt na elke trackwissel automatisch artiest en titel naar de app. Je stelt dit één keer in op de studio-pc.</p>
-      <details id="aeronSetup">
-        <summary>Instellen of bestanden opnieuw downloaden</summary>
-        <div class="row">
-          <div><label for="aBase">Adres van deze app</label><input id="aBase" placeholder="https://jouw-app.nl"></div>
-          <div><label for="aFolder">AerOn Export-map op de studio-pc</label><input id="aFolder" value="P:\AerOn Studio Data\Export"></div>
-        </div>
-        <button class="btn ghost sm" id="aGen" style="margin-top:12px">Bestanden maken</button>
-        <div id="aFiles" hidden>
-          <ol class="steps">
-            <li>Zet <code>NuOpDeRadio.txt</code> en <code>NuOpDeRadioOnAir.txt</code> in de map <code class="fld">Source</code>.
-              <div class="actions"><button class="btn sm" data-dl="header">NuOpDeRadio.txt</button><button class="btn sm" data-dl="item">NuOpDeRadioOnAir.txt</button></div></li>
-            <li>Zet <code>NuOpDeRadio.bat</code> ook in de map <code class="fld">Source</code>.
-              <div class="actions"><button class="btn sm" data-dl="bat">NuOpDeRadio.bat</button></div>
-              <p class="small muted">Dit bestand bevat je geheime sleutel: deel het niet.</p></li>
-            <li>Ga in AerOn naar <b>Instellingen → Automatisering → Export HTML/XML/Tekst</b> en voeg een sjabloon toe:
-              <ul class="small">
-                <li>Bronsjabloon: <code class="fld-src">…\Source\NuOpDeRadio.txt</code></li>
-                <li>Doelbestand: <code class="fld-tgt">…\Target\NuOpDeRadio.txt</code></li>
-                <li>Vink <b>Actief</b> aan</li>
-                <li>Bij <b>Uitvoeren met actief sjabloon</b> (Run): <code class="fld-bat">"…\Source\NuOpDeRadio.bat"</code></li>
-              </ul></li>
-            <li>Start een plaat in AerOn. Hierboven verschijnt dan binnen een paar seconden <b>Verbonden</b>.</li>
-          </ol>
-          <button class="btn ghost sm" id="aNewKey">Nieuwe geheime sleutel maken</button>
-        </div>
-      </details>
-    </section>
-
-    <!-- Instellingen -->
-    <section class="card">
-      <h2>Instellingen</h2>
-      <form id="settingsForm">
-        <div class="row">
-          <div><label for="setName">Naam programma</label><input id="setName" maxlength="80"></div>
-          <div><label for="setTag">Ondertitel</label><input id="setTag" maxlength="140"></div>
-        </div>
-        <label class="switch"><input type="checkbox" id="setOpen"> Aanvragen staan open</label>
-        <label for="setRecog">Muziekherkenning (Shazam op de stream)</label>
-        <select id="setRecog">
-          <option value="show">Alleen tijdens mijn uitzending (zuinig)</option>
-          <option value="always">Altijd, 24/7</option>
-          <option value="off">Uit</option>
-        </select>
-        <button class="btn" style="margin-top:14px">Opslaan</button>
-        <span id="setMsg" class="small muted" role="status" style="margin-left:10px"></span>
-      </form>
-    </section>
+    </main>
   </div>
-</main>
+</div>
 
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
+const VIEWS = { luisteraars: 'Input Luisteraars', tv: 'TV Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
+
+// ---------- Navigatie (menubalk links) ----------
+function showView() {
+  const view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'luisteraars';
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== view);
+  document.querySelectorAll('.nav a').forEach(a => a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('#mTitle').textContent = VIEWS[view];
+  document.title = VIEWS[view] + ' – Studio';
+  closeNav();
+}
+function openNav() { document.body.classList.add('nav-open'); $('#menuBtn').setAttribute('aria-expanded', 'true'); $('.nav a[aria-current]')?.focus(); }
+function closeNav() {
+  if (!document.body.classList.contains('nav-open')) return;
+  document.body.classList.remove('nav-open'); $('#menuBtn').setAttribute('aria-expanded', 'false');
+}
+$('#menuBtn').onclick = openNav;
+$('#scrim').onclick = closeNav;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
+window.addEventListener('hashchange', () => { showView(); $('#content').scrollTo?.(0, 0); window.scrollTo(0, 0); });
+showView();
 
 async function api(url, method = 'GET', body) {
   const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -216,19 +368,29 @@ async function load() {
 }
 
 function render() {
-  const { requests, tips, settings, nowPlaying, streamTitle } = data;
+  const { requests, tips, settings, nowPlaying } = data;
   $('#progName').textContent = settings.programName;
-  $('#sReq').textContent = requests.filter(r => r.status === 'nieuw').length;
-  $('#sTip').textContent = tips.filter(t => t.status === 'nieuw').length;
+  const newReq = requests.filter(r => r.status === 'nieuw').length;
+  const newTip = tips.filter(t => t.status === 'nieuw').length;
+  $('#sReq').textContent = newReq;
+  $('#sTip').textContent = newTip;
+  $('#navCount').hidden = !(newReq + newTip);
+  $('#navCount').textContent = newReq + newTip;
+  $('#navCount').setAttribute('aria-label', `${newReq + newTip} nieuw`);
 
   // Nu op de radio
   $('#npSource').textContent = { aeron: 'automatisch via AerOn', recognized: 'herkend uit de stream', stream: 'automatisch uit de stream', manual: 'handmatig ingesteld' }[nowPlaying?.source] || '';
+  $('#npNow').innerHTML = nowPlaying
+    ? `${nowPlaying.cover ? `<img class="cover" src="${esc(nowPlaying.cover)}" alt="">` : '<div class="cover"></div>'}
+       <div><p class="now-title">${esc(nowPlaying.title)}</p><p class="now-artist">${esc(nowPlaying.artist)}</p></div>`
+    : '<p class="muted">Niets ingesteld. Luisteraars zien nu "RTV Purmerend – Luister live mee".</p>';
+  $('#npClear').hidden = !nowPlaying || nowPlaying.source !== 'manual';
 
   // Muziekherkenning
   const rc = data.recognition || {};
   $('#recogInfo').textContent = !rc.hasToken
-    ? 'Muziekherkenning: niet ingesteld (AUDD_API_TOKEN ontbreekt op de server).'
-    : `Muziekherkenning: ${rc.active ? 'actief' : settings.recognizeMode === 'off' ? 'uit' : 'wacht (buiten uitzendtijd of AerOn is verbonden)'}`
+    ? 'Niet ingesteld: voeg AUDD_API_TOKEN toe in Railway (Variables).'
+    : `Status: ${rc.active ? 'actief' : settings.recognizeMode === 'off' ? 'uit' : 'wacht (buiten uitzendtijd of AerOn is verbonden)'}`
       + (rc.lastCheck ? ` · laatste controle ${time(rc.lastCheck).split(' ').pop()}: ${rc.lastResult}` : '')
       + (rc.count ? ` · ${rc.count} herkenningen deze maand` : '');
   const tempOn = settings.recognizeUntil && settings.recognizeUntil > Date.now();
@@ -236,20 +398,18 @@ function render() {
   $('#recogOff').hidden = !!tempOn;
   $('#recogOn').hidden = !tempOn;
   if (tempOn) $('#recogUntil').textContent = 'Herkenning aan tot ' + new Date(settings.recognizeUntil).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  if (document.activeElement !== $('#setRecog')) $('#setRecog').value = settings.recognizeMode || 'show';
 
   // AerOn-status
   const last = data.aeron?.lastSignal ? Date.parse(data.aeron.lastSignal) : 0;
   const mins = last ? (Date.now() - last) / 60000 : Infinity;
-  const st = $('#aeronStatus');
-  st.className = 'conn ' + (mins < 15 ? 'ok' : last ? 'warn' : '');
-  st.textContent = mins < 15 ? `Verbonden · ${time(data.aeron.lastSignal).split(' ').pop()}`
+  const cls = mins < 15 ? 'ok' : last ? 'warn' : '';
+  $('#aeronStatus').className = 'conn ' + cls;
+  $('#aeronStatus').textContent = mins < 15 ? `Verbonden · ${time(data.aeron.lastSignal).split(' ').pop()}`
     : last ? `Laatste signaal ${time(data.aeron.lastSignal)}` : 'Nog niet gekoppeld';
+  $('#navDot').className = 'dot ' + cls;
+  $('#navDot').title = $('#aeronStatus').textContent;
   if (!last && !render.opened) { $('#aeronSetup').open = true; render.opened = true; }
-  $('#npNow').innerHTML = nowPlaying
-    ? `${nowPlaying.cover ? `<img class="cover" src="${esc(nowPlaying.cover)}" alt="">` : '<div class="cover"></div>'}
-       <div><p class="now-title">${esc(nowPlaying.title)}</p><p class="now-artist">${esc(nowPlaying.artist)}</p></div>`
-    : '<p class="muted">Niets ingesteld. Luisteraars zien nu "RTV Purmerend – Luister live mee".</p>';
-  $('#npClear').hidden = !nowPlaying || nowPlaying.source !== 'manual';
 
   // Aanvragen
   const showReq = $('#showDoneReq').checked;
@@ -294,7 +454,6 @@ function render() {
     $('#setName').value = settings.programName;
     $('#setTag').value = settings.tagline;
     $('#setOpen').checked = settings.requestsOpen;
-    $('#setRecog').value = settings.recognizeMode || 'show';
   }
 }
 
@@ -314,7 +473,7 @@ document.addEventListener('click', async e => {
   load();
 });
 
-// Tabs
+// Tabs (aanvragen / tips)
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(t => {
     t.setAttribute('aria-selected', t === tab);
@@ -344,9 +503,16 @@ $('#npSearch').addEventListener('input', e => {
 });
 $('#npClear').onclick = async () => { await api('/api/admin/now-playing', 'POST', {}); load(); };
 
-// Muziekherkenning tijdelijk aan/uit
+// Muziekherkenning
 $('#recogStart').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: Number($('#recogMinutes').value) }); load(); };
 $('#recogStop').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: 0 }); load(); };
+$('#setRecog').onchange = async () => {
+  await api('/api/admin/settings', 'POST', { recognizeMode: $('#setRecog').value });
+  $('#recogMsg').textContent = ' Opgeslagen ✓';
+  setTimeout(() => $('#recogMsg').textContent = '', 2000);
+  $('#setRecog').blur();
+  load();
+};
 
 // AerOn-bestanden maken en downloaden
 let aeronFiles = null;
@@ -374,10 +540,10 @@ $('#aNewKey').onclick = async () => {
   await genAeron();
 };
 
-// Instellingen
+// Instellingen website
 $('#settingsForm').addEventListener('submit', async e => {
   e.preventDefault();
-  await api('/api/admin/settings', 'POST', { programName: $('#setName').value, tagline: $('#setTag').value, requestsOpen: $('#setOpen').checked, recognizeMode: $('#setRecog').value });
+  await api('/api/admin/settings', 'POST', { programName: $('#setName').value, tagline: $('#setTag').value, requestsOpen: $('#setOpen').checked });
   $('#setMsg').textContent = 'Opgeslagen ✓';
   setTimeout(() => $('#setMsg').textContent = '', 2000);
   document.activeElement.blur();
