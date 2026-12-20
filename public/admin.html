@@ -197,6 +197,12 @@
     input[type=range] { padding: 0; background: transparent; accent-color: var(--accent); }
     .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .copy-row code { flex: 1; min-width: 0; padding: 9px 12px; font-size: .85rem; }
+    /* ---------- Studio Vormgeving ---------- */
+    .studio-preview { background: #0f0833; }
+    .st-greet-now { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--brand-light); margin-bottom: 6px; }
+    .st-greet-now .grow { flex: 1; min-width: 0; }
+    .st-greet-now .grow p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
     /* ---------- Playlist ---------- */
     .pl-progress { margin-top: 14px; }
     .pl-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
@@ -277,6 +283,9 @@
         <li><a href="#tv" data-view="tv" title="TV Vormgeving">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
           <span class="label">TV Vormgeving</span></a></li>
+        <li><a href="#studio" data-view="studio" title="Studio Vormgeving">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="9" height="7" rx="1.5"/><rect x="13" y="4" width="9" height="7" rx="1.5"/><path d="M6.5 11v3M17.5 11v3M4 20h16M12 14v6"/></svg>
+          <span class="label">Studio Vormgeving</span> <span class="dot" id="navOnAir"></span></a></li>
         <li><a href="#aeron" data-view="aeron" title="AerOn Connectie">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>
           <span class="label">AerOn Connectie</span> <span class="dot" id="navDot"></span></a></li>
@@ -527,6 +536,68 @@
           </section>
         </section>
 
+        <!-- ===== Studio Vormgeving ===== -->
+        <section class="view" data-view="studio" aria-labelledby="h-studio" hidden>
+          <div class="page-head">
+            <div><h1 id="h-studio">Studio Vormgeving</h1><p>De tv-schermen achter de DJ-plek (CasparCG Channel 2).</p></div>
+          </div>
+
+          <section class="card">
+            <div class="card-head"><h2>Voorbeeld</h2><span class="conn" id="stOnAirStatus"></span></div>
+            <div class="tv-preview studio-preview"><iframe id="stPreview" src="/tv/studio" title="Voorbeeld studioscherm" tabindex="-1"></iframe></div>
+          </section>
+
+          <div class="tv-grid">
+            <section class="card">
+              <div class="card-head"><h2>Groet op het scherm</h2><span class="small muted" id="stGreetStatus" role="status"></span></div>
+              <div id="stGreetNow"></div>
+              <form id="stGreetForm">
+                <div class="row">
+                  <div><label for="stGName">Van</label><input id="stGName" maxlength="80" placeholder="Bijv. Anja"></div>
+                  <div><label for="stGSong">Nummer <span class="opt">(optioneel)</span></label><input id="stGSong" maxlength="200" placeholder="Bijv. Radar Love – Golden Earring"></div>
+                </div>
+                <label for="stGText">Tekst</label>
+                <textarea id="stGText" maxlength="400" placeholder="Bijv. Voor mijn moeder die vandaag 70 wordt!" style="min-height:80px"></textarea>
+                <div class="actions" style="align-items:center;margin-top:12px">
+                  <button class="btn" type="submit">📺 Op het scherm zetten</button>
+                  <span class="small muted">voor</span>
+                  <input id="stGSec" type="number" min="5" max="300" style="width:90px;padding:8px 10px" aria-label="Seconden in beeld">
+                  <span class="small muted">seconden</span>
+                </div>
+              </form>
+              <h3 class="tk-sub">Opdrachten van luisteraars</h3>
+              <div id="stReqList"></div>
+            </section>
+
+            <div>
+              <section class="card">
+                <div class="card-head"><h2>ON AIR-lamp</h2></div>
+                <div class="seg" role="radiogroup" aria-label="ON AIR">
+                  <input type="radio" name="stOnAir" id="oa-auto" value="auto"><label for="oa-auto">Automatisch</label>
+                  <input type="radio" name="stOnAir" id="oa-on" value="on"><label for="oa-on">Aan</label>
+                  <input type="radio" name="stOnAir" id="oa-off" value="off"><label for="oa-off">Uit</label>
+                </div>
+                <p class="small muted" style="margin-top:10px" id="stOnAirHelp"></p>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>In beeld</h2><span class="small muted" id="stSaved" role="status"></span></div>
+                <label class="switch" style="margin-top:0"><input type="checkbox" id="stNp"> Nu op de radio (anders de programmanaam groot)</label>
+                <label class="switch"><input type="checkbox" id="stClock"> Klok</label>
+                <label class="switch"><input type="checkbox" id="stNext"> "Hierna" uit de playlist</label>
+                <label class="switch"><input type="checkbox" id="stCta"> Oproep om een plaat aan te vragen</label>
+                <input id="stCtaText" maxlength="120" placeholder="Leeg: 'Vraag je plaat aan via …' met het adres van de app" style="margin-top:8px">
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>In CasparCG</h2></div>
+                <p class="small muted">Speel het studioscherm vol beeld af op Channel 2:</p>
+                <div class="copy-row"><code id="stUrl"></code><button class="btn ghost sm" data-copy="stUrl">Kopiëren</button></div>
+                <div style="margin-top:8px"><code id="stCmd"></code></div>
+                <p class="small muted" style="margin-top:8px">Laat het item gewoon doorlopen: alles wat je hier wijzigt, staat binnen een paar seconden op de schermen. Lukt iets niet? Zet <code>?debug=1</code> achter het adres.</p>
+              </section>
+            </div>
+          </div>
+        </section>
+
         <!-- ===== AerOn Connectie ===== -->
         <section class="view" data-view="aeron" aria-labelledby="h-aeron" hidden>
           <div class="page-head">
@@ -622,7 +693,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
-const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', playlist: 'Playlist', tv: 'TV Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
+const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', playlist: 'Playlist', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
 
 // ---------- Menubalk in-/uitklappen (onthouden per apparaat) ----------
@@ -737,6 +808,7 @@ function render() {
         <div class="actions">
           ${r.status === 'nieuw' ? `<button class="btn sm" data-play="${r.id}">▶ Nu draaien</button>
           ${inPlaylist(r) ? '<span class="badge">In playlist</span>' : `<button class="btn ghost sm" data-addpl="${r.id}">+ Playlist</button>`}
+          ${r.dedication ? `<button class="btn ghost sm" data-stgreet="${r.id}" title="Opdracht op de studioschermen zetten">📺 Op scherm</button>` : ''}
           <button class="btn ghost sm" data-req="${r.id}" data-s="overgeslagen">Overslaan</button>`
           : `<button class="btn ghost sm" data-req="${r.id}" data-s="nieuw">Terugzetten</button>`}
           <button class="btn ghost sm" data-delreq="${r.id}">Verwijderen</button>
@@ -765,6 +837,7 @@ function render() {
   renderHome(newReq, newTip, cls, rc);
   renderTicker(settings.ticker);
   renderNpTv();
+  renderStudio();
   renderPlaylist();
 
   // Instellingen (alleen invullen als je er niet in aan het typen bent)
@@ -1085,6 +1158,79 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   setTimeout(() => b.textContent = 'Kopiëren', 1800);
 });
 
+// ---------- Studio Vormgeving (Channel 2) ----------
+const stBox = $('section.view[data-view="studio"]');
+function renderStudio() {
+  const s = data.settings.studio, info = data.studio || {}; if (!s) return;
+  $('#stOnAirStatus').className = 'conn ' + (info.onAir ? 'ok' : '');
+  $('#stOnAirStatus').textContent = info.onAir ? 'ON AIR' : 'OFF AIR';
+  $('#navOnAir').className = 'dot ' + (info.onAir ? 'ok' : '');
+  $('#navOnAir').title = info.onAir ? 'ON AIR' : 'OFF AIR';
+  const sch = data.settings.schedule || { day: 6, start: 12, end: 14 };
+  const dayNames = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+  $('#stOnAirHelp').textContent = { auto: `Automatisch aan op ${dayNames[sch.day]} van ${sch.start}:00 tot ${sch.end}:00.`, on: 'De lamp staat nu altijd aan.', off: 'De lamp staat uit.' }[s.onAir];
+  const url = location.origin + '/tv/studio';
+  $('#stUrl').textContent = url;
+  $('#stCmd').textContent = `PLAY 2-10 [HTML] "${url}"`;
+
+  // Huidige groet
+  const g = s.greeting && info.greetingActive ? s.greeting : null;
+  $('#stGreetNow').innerHTML = g
+    ? `<div class="st-greet-now"><div class="grow"><p><strong>Nu op het scherm:</strong> ${esc(g.name ? 'van ' + g.name : 'groet')}</p><p class="small muted">${esc(g.text || g.song)}</p></div>
+       <button class="btn ghost sm" id="stClear">Van scherm halen</button></div>` : '';
+  if ($('#stClear')) $('#stClear').onclick = () => saveStudio({ clearGreeting: true }, 'Van het scherm gehaald ✓');
+
+  // Opdrachten van luisteraars
+  const withDed = data.requests.filter(r => r.dedication).slice(0, 8);
+  $('#stReqList').innerHTML = withDed.length ? withDed.map(r => `
+    <div class="mini"><div class="grow">
+      <p><strong>${esc(r.name)}</strong> · ${esc(r.title)} – ${esc(r.artist)}</p>
+      <p class="small muted">${esc(r.dedication)}</p>
+    </div>
+    ${r.onScreenAt ? '<span class="badge">Geweest</span>' : ''}
+    <button class="btn sm" data-stgreet="${r.id}">📺 Op scherm</button></div>`).join('')
+    : '<p class="muted small">Nog geen aanvragen met een opdracht.</p>';
+
+  if (stBox.contains(document.activeElement)) return; // niet overschrijven terwijl je typt
+  document.querySelectorAll('[name=stOnAir]').forEach(r => r.checked = r.value === s.onAir);
+  $('#stNp').checked = s.showNowPlaying; $('#stClock').checked = s.showClock;
+  $('#stNext').checked = s.showNext; $('#stCta').checked = s.showCta;
+  $('#stCtaText').value = s.ctaText; $('#stCtaText').disabled = !s.showCta;
+  $('#stGSec').value = s.greetingSeconds;
+}
+async function saveStudio(patch, msg) {
+  const r = await api('/api/admin/studio', 'POST', patch);
+  if (r.error) { alert(r.error); return r; }
+  if (r.studio) data.settings.studio = r.studio;
+  data.studio = { onAir: r.preview.onAir, greetingActive: !!r.preview.greeting };
+  renderStudio();
+  $('#stSaved').textContent = $('#stGreetStatus').textContent = '';
+  const el = patch.greet || patch.clearGreeting ? $('#stGreetStatus') : $('#stSaved');
+  el.textContent = msg || 'Opgeslagen ✓';
+  clearTimeout(saveStudio.t); saveStudio.t = setTimeout(() => { $('#stSaved').textContent = $('#stGreetStatus').textContent = ''; }, 2500);
+  return r;
+}
+document.querySelectorAll('[name=stOnAir]').forEach(r => r.onchange = () => saveStudio({ onAir: r.value }));
+[['#stNp', 'showNowPlaying'], ['#stClock', 'showClock'], ['#stNext', 'showNext'], ['#stCta', 'showCta']].forEach(([sel, key]) => {
+  $(sel).onchange = () => { if (key === 'showCta') $('#stCtaText').disabled = !$(sel).checked; saveStudio({ [key]: $(sel).checked }); };
+});
+$('#stCtaText').onchange = () => saveStudio({ ctaText: $('#stCtaText').value });
+$('#stGSec').onchange = () => saveStudio({ greetingSeconds: Number($('#stGSec').value) });
+$('#stGreetForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const greet = { name: $('#stGName').value, text: $('#stGText').value, song: $('#stGSong').value };
+  if (!greet.text.trim() && !greet.song.trim()) { $('#stGText').focus(); return; }
+  await saveStudio({ greetingSeconds: Number($('#stGSec').value), greet }, 'Staat op het scherm ✓');
+  e.target.reset(); $('#stGSec').value = data.settings.studio.greetingSeconds;
+  document.activeElement.blur();
+});
+async function greetFromRequest(id) {
+  const r = data.requests.find(x => x.id === id); if (!r) return;
+  await saveStudio({ greet: { name: r.name, text: r.dedication, song: `${r.title} – ${r.artist}`, requestId: r.id } }, 'Staat op het scherm ✓');
+  const req = data.requests.find(x => x.id === id); if (req) req.onScreenAt = new Date().toISOString();
+  renderStudio();
+}
+
 // ---------- TV Vormgeving: Now Playing rechtsboven ----------
 function renderNpTv() {
   const s = data.settings.tvNowPlaying; if (!s) return;
@@ -1122,6 +1268,11 @@ document.addEventListener('click', async e => {
     const r = data.requests.find(x => x.id === d.play);
     await api('/api/admin/now-playing', 'POST', { title: r.title, artist: r.artist, cover: r.cover });
     await api('/api/admin/requests/' + r.id, 'PATCH', { status: 'gedraaid' });
+  } else if (d.stgreet) {
+    b.disabled = true;
+    await greetFromRequest(d.stgreet);
+    b.textContent = '✓ Op scherm';
+    return;
   } else if (d.addpl) {
     const r = data.requests.find(x => x.id === d.addpl);
     b.disabled = true; b.textContent = 'Toevoegen…';

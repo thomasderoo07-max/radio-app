@@ -87,6 +87,16 @@ De Now Playing is een kaart rechtsboven in beeld met hoes, titel en artiest van 
 - **CasparCG:** `PLAY 1-21 [HTML] "https://<app>/tv/nowplaying"`. De templatefunctie `stop()` verbergt hem en onderdrukt verdere vertoningen; `play()` en `next()` zetten hem weer in beeld.
 - **Compatibel met oudere browsers:** de pagina is geschreven zonder nieuwe JavaScript-syntax, omdat CasparCG een oudere Chromium gebruikt.
 
+## Studio Vormgeving: studioschermen (CasparCG Channel 2)
+
+`/tv/studio` is een vol beeld van 1920×1080 voor de tv's achter de DJ-plek. Het beeld wordt op beide schermen gespiegeld. Afspelen in CasparCG: `PLAY 2-10 [HTML] "https://<app>/tv/studio"`. Bediening in **Beheer → Studio Vormgeving**.
+
+- **Kop:** RTV Purmerend, de programmanaam en de ondertitel, plus een grote klok en een **ON AIR**-lamp. De lamp heeft drie standen: automatisch (aan tijdens je uitzendtijd), aan of uit.
+- **Midden:** "Nu op de radio", met grote hoes, titel, artiest en een voortgangsbalk als de lengte bekend is. Speelt er niets, dan staat de programmanaam groot in beeld.
+- **Onderin:** "Hierna" uit de playlist en een oproep om een plaat aan te vragen (tekst aan te passen).
+- **Groeten:** zet een opdracht groot in beeld met **📺 Op scherm**. Dat kan bij een aanvraag (Input Luisteraars of Studio Vormgeving) of met een eigen tekst. De groet verdwijnt vanzelf na het ingestelde aantal seconden; met **Van scherm halen** haal je hem eerder weg.
+- Elk onderdeel kan aan of uit. Wijzigingen staan binnen een paar seconden op de schermen. Met `?debug=1` zie je een diagnose in beeld.
+
 ## Opslag
 
 Aanvragen, tips, instellingen (inclusief de AerOn-sleutel) en het laatste AerOn-nummer worden opgeslagen in de map `data/`, als JSON-bestanden. Maak daar af en toe een back-up van, en deel de map niet.

@@ -68,6 +68,19 @@ db.settings.tvNowPlaying = {
   ...(db.settings.tvNowPlaying || {}),
 };
 
+// Studioschermen (Channel 2 in CasparCG) — vol beeld achter de DJ-plek
+db.settings.studio = {
+  onAir: 'auto',          // 'auto' = tijdens uitzendtijd, 'on' = altijd aan, 'off' = uit
+  showNowPlaying: true,
+  showClock: true,
+  showNext: true,         // "Hierna" uit de playlist
+  showCta: true,          // oproep om een plaat aan te vragen
+  ctaText: '',            // leeg = automatisch met het adres van de app
+  greetingSeconds: 20,    // hoe lang een groet in beeld blijft
+  greeting: null,         // { id, name, text, song, until }
+  ...(db.settings.studio || {}),
+};
+
 // ---------- Nu op de radio ----------
 // 1) Probeer de titel uit de stream zelf te lezen (ICY-metadata).
 // 2) Is die leeg, dan geldt wat de beheerder handmatig heeft ingesteld.
@@ -180,6 +193,12 @@ function playlistStart(id) {
   playlist.startedAt = Date.now();
   savePlaylist();
   return true;
+}
+function playlistUpcoming() { // het nummer dat hierna komt (voor "Hierna" op het studioscherm)
+  if (!playlist.items.length) return null;
+  const idx = playlist.items.findIndex(i => i.id === playlist.currentId);
+  const after = playlist.items.slice(idx + 1);
+  return after.find(i => !i.played) || after[0] || null;
 }
 function playlistNext() {
   const idx = playlist.items.findIndex(i => i.id === playlist.currentId);
@@ -379,6 +398,7 @@ function serveStatic(req, res, pathname) {
   if (pathname === '/beheer') pathname = '/admin.html';
   // Eén overlay-pagina voor beide graphics; de pagina kijkt zelf naar het adres welke delen hij toont.
   if (['/tv/overlay', '/tv/ticker', '/tv/nowplaying'].includes(pathname.replace(/\/+$/, ''))) pathname = '/tv/overlay.html';
+  if (pathname.replace(/\/+$/, '') === '/tv/studio') pathname = '/tv/studio.html';
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'Geen toegang' });
   fs.readFile(file, (err, data) => {
@@ -427,6 +447,39 @@ function broadcastNpTv(force) {
 }
 setInterval(() => broadcastNpTv(false), 2000); // nieuw nummer binnen ~2 seconden in beeld
 
+// ---------- Studioscherm (Channel 2): inhoud + live-updates ----------
+function isOnAir() {
+  const mode = db.settings.studio.onAir;
+  if (mode === 'on') return true;
+  if (mode === 'off') return false;
+  const s = db.settings.schedule, t = amsterdamNow();
+  return t.day === s.day && t.hour >= s.start && t.hour < s.end;
+}
+function studioPayload() {
+  const st = db.settings.studio, np = nowPlaying(), up = playlistUpcoming();
+  const g = st.greeting && st.greeting.until > Date.now() ? st.greeting : null;
+  return {
+    programName: db.settings.programName, tagline: db.settings.tagline, schedule: db.settings.schedule,
+    onAir: isOnAir(), onAirMode: st.onAir,
+    show: { nowPlaying: st.showNowPlaying, clock: st.showClock, next: st.showNext, cta: st.showCta },
+    cta: st.ctaText.trim() || (tickerHost ? `Vraag je plaat aan via ${tickerHost}` : 'Vraag je plaat aan via onze app'),
+    track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
+    next: up && !(np && np.source === 'playlist' && up.id === playlist.currentId) ? { title: up.title, artist: up.artist } : null,
+    greeting: g ? { id: g.id, name: g.name, text: g.text, song: g.song, until: g.until } : null,
+  };
+}
+const studioClients = new Set();
+let lastStudioJson = '';
+function broadcastStudio(force) {
+  const json = JSON.stringify(studioPayload());
+  if (!force && json === lastStudioJson) return;
+  lastStudioJson = json;
+  const msg = json.slice(0, -1) + `,"serverNow":${Date.now()}}`;
+  for (const res of studioClients) res.write(`data: ${msg}\n\n`);
+}
+setInterval(() => broadcastStudio(false), 2000);
+setInterval(() => { for (const res of studioClients) res.write(': ping\n\n'); }, 25000);
+
 // ---------- Routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -436,6 +489,14 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/ticker') || p.startsWith('/tv/')) {
       const host = req.headers['x-forwarded-host'] || req.headers.host || '';
       if (host && !/^(localhost|127\.|\[::1\])/.test(host)) tickerHost = host.split(',')[0].trim();
+    }
+    if (p === '/api/tv/studio' && req.method === 'GET') return send(res, 200, { ...studioPayload(), serverNow: Date.now() }, { 'Cache-Control': 'no-store' });
+    if (p === '/api/tv/studio/events' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write(`retry: 3000\ndata: ${JSON.stringify({ ...studioPayload(), serverNow: Date.now() })}\n\n`);
+      studioClients.add(res);
+      req.on('close', () => studioClients.delete(res));
+      return;
     }
     if (p === '/api/tv/nowplaying' && req.method === 'GET') return send(res, 200, { ...npTvPayload(), serverNow: Date.now() }, { 'Cache-Control': 'no-store' });
     if (p === '/api/tv/nowplaying/events' && req.method === 'GET') {
@@ -550,6 +611,7 @@ const server = http.createServer(async (req, res) => {
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
+          studio: { onAir: isOnAir(), greetingActive: !!(db.settings.studio.greeting && db.settings.studio.greeting.until > Date.now()) },
         });
       }
 
@@ -662,6 +724,25 @@ const server = http.createServer(async (req, res) => {
         savePlaylist();
         broadcastNpTv(false);
         return send(res, 200, { ok: true, playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() }, nowPlaying: nowPlaying() });
+      }
+
+      if (p === '/api/admin/studio' && req.method === 'POST') {
+        const b = await readBody(req);
+        const st = db.settings.studio;
+        if (['auto', 'on', 'off'].includes(b.onAir)) st.onAir = b.onAir;
+        for (const k of ['showNowPlaying', 'showClock', 'showNext', 'showCta']) if (b[k] !== undefined) st[k] = !!b[k];
+        if (b.ctaText !== undefined) st.ctaText = clean(b.ctaText, 120);
+        if (b.greetingSeconds !== undefined) st.greetingSeconds = Math.max(5, Math.min(300, Math.round(Number(b.greetingSeconds) || 20)));
+        if (b.greet) { // groet op het scherm zetten
+          const text = clean(b.greet.text, 400), name = clean(b.greet.name, 80), song = clean(b.greet.song, 200);
+          if (!text && !song) return send(res, 400, { error: 'Vul een tekst in.' });
+          st.greeting = { id: crypto.randomUUID(), name, text, song, until: Date.now() + st.greetingSeconds * 1000 };
+          if (b.greet.requestId) { const r = db.requests.find(x => x.id === b.greet.requestId); if (r) { r.onScreenAt = new Date().toISOString(); save('requests', db.requests); } }
+        }
+        if (b.clearGreeting) st.greeting = null;
+        save('settings', db.settings);
+        broadcastStudio(true);
+        return send(res, 200, { ok: true, studio: st, preview: studioPayload() });
       }
 
       if (p === '/api/admin/tv-nowplaying' && req.method === 'POST') {
