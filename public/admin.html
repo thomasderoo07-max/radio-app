@@ -182,7 +182,7 @@
     }
     /* color-scheme: light voorkomt dat de browser het iframe wit maakt als de beheerpagina donker is */
     .tv-preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; color-scheme: light; }
-    .tv-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+    .tv-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; align-items: start; }
     .tv-grid > .card { margin-bottom: 16px; }
     @media (max-width: 1200px) { .tv-grid { grid-template-columns: 1fr; } }
     .tk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -214,6 +214,13 @@
     .pl-list .grow p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pl-list .dur { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; flex: none; }
     .pl-list .pl-btns { display: flex; gap: 4px; flex: none; }
+    .pl-list .grow input { width: 100%; padding: 7px 10px; font-size: .9rem; }
+    .pl-list .grow input + input { margin-top: 4px; }
+    .pl-fit { margin-top: 4px; }
+    .too-long { color: #b26a00; font-weight: 600; }
+    :root[data-theme="dark"] .too-long { color: #f0a020; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .too-long { color: #f0a020; } }
+    .fits { color: var(--teal-ink); font-weight: 600; }
     .result .add { margin-left: auto; flex: none; }
     .soon { text-align: center; padding: 36px 20px; }
     .soon .ico { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; display: grid; place-items: center; background: var(--brand-light); color: var(--accent); }
@@ -497,24 +504,26 @@
           <!-- CasparCG -->
           <section class="card">
             <div class="card-head"><h2>In CasparCG gebruiken</h2></div>
-            <p class="small muted">Beide graphics zijn HTML-pagina's met een doorzichtige achtergrond. Zet ze elk op een eigen laag:</p>
-            <p class="small" style="margin-top:12px"><b>Now Playing</b> (laag 21)</p>
+            <p class="small muted">Eén HTML-pagina met beide graphics (doorzichtige achtergrond). De tickertape en de Now Playing bedien je hierboven elk apart.</p>
+            <p class="small" style="margin-top:12px"><b>Overlay: tickertape + Now Playing</b> (aanbevolen, laag 20)</p>
             <div class="copy-row">
-              <code id="npTvUrl"></code>
-              <button class="btn ghost sm" data-copy="npTvUrl">Kopiëren</button>
-            </div>
-            <p class="small" style="margin-top:12px"><b>Tickertape</b> (laag 20)</p>
-            <div class="copy-row">
-              <code id="tkUrl"></code>
-              <button class="btn ghost sm" data-copy="tkUrl">Kopiëren</button>
+              <code id="ovUrl"></code>
+              <button class="btn ghost sm" data-copy="ovUrl">Kopiëren</button>
             </div>
             <ol class="steps">
-              <li><b>Via de CasparCG Client:</b> sleep uit het paneel met hulpmiddelen (Tools) een <b>HTML</b>-item naar je rundown, vul het adres in, kies kanaal <code>1</code> en de laag hierboven, en speel het af. Laat de items gewoon doorlopen: de Now Playing komt vanzelf in en uit beeld, de tickertape bedien je hier.</li>
-              <li><b>Of als opdracht</b> (bijv. in een macro of via de AMCP-console):
-                <div style="margin-top:6px;display:grid;gap:6px"><code id="npTvCmd"></code><code id="tkCmd1"></code></div>
-                <p class="small muted" style="margin-top:6px">Tickertape juist vanuit CasparCG bedienen? Laad hem als template: <code id="tkCmd2"></code> en gebruik <code>CG 1-20 PLAY 1</code> / <code>CG 1-20 STOP 1</code>.</p></li>
-              <li>Zorg dat de CasparCG-computer internet heeft, zodat de pagina's, de gegevens en het lettertype geladen worden.</li>
+              <li><b>Via de CasparCG Client:</b> sleep uit het paneel met hulpmiddelen (Tools) een <b>HTML</b>-item naar je rundown, vul het adres in, kies kanaal <code>1</code> en laag <code>20</code>, en speel het af. Laat het item gewoon doorlopen: de Now Playing komt vanzelf in en uit beeld, de tickertape zet je hier in en uit beeld.</li>
+              <li><b>Of als opdracht</b> (bijv. in een macro of via de AMCP-console): <div style="margin-top:6px"><code id="ovCmd"></code></div>
+                <p class="small muted" style="margin-top:6px">Met <code>CG 1-20 STOP 1</code> (als template geladen via <code id="ovCmd2"></code>) haal je alles in één keer weg; <code>CG 1-20 PLAY 1</code> geeft de bediening weer aan deze pagina.</p></li>
+              <li>Zorg dat de CasparCG-computer internet heeft, zodat de pagina, de gegevens en het lettertype geladen worden.</li>
             </ol>
+            <details>
+              <summary>Liever elk op een eigen laag?</summary>
+              <p class="small muted" style="margin-top:8px">Dezelfde pagina kan ook één van de twee tonen. Handig als je ze in CasparCG los wilt plaatsen of mixen.</p>
+              <p class="small" style="margin-top:10px"><b>Alleen Now Playing</b> (bijv. laag 21)</p>
+              <div class="copy-row"><code id="npTvUrl"></code><button class="btn ghost sm" data-copy="npTvUrl">Kopiëren</button></div>
+              <p class="small" style="margin-top:10px"><b>Alleen tickertape</b> (bijv. laag 20)</p>
+              <div class="copy-row"><code id="tkUrl"></code><button class="btn ghost sm" data-copy="tkUrl">Kopiëren</button></div>
+            </details>
           </section>
         </section>
 
@@ -880,12 +889,15 @@ function renderPlaylist() {
   const total = pl.items.reduce((s, i) => s + (i.duration || 0), 0);
   const left = pl.items.filter(i => !i.played && i.id !== pl.currentId).reduce((s, i) => s + (i.duration || 0), 0);
   $('#plSum').textContent = pl.items.length ? `${pl.items.length} nummers · ${mmss(total)} · nog ${mmss(left)} te gaan` : '';
+  if (plEditingId && pl.items.some(i => i.id === plEditingId)) return; // niet verversen terwijl je een titel bewerkt
+  plEditingId = null;
   $('#plList').innerHTML = pl.items.length ? pl.items.map((it, i) => `
-    <li class="${it.id === pl.currentId && cur ? 'current' : it.played ? 'played' : ''}">
+    <li class="${it.id === pl.currentId && cur ? 'current' : it.played ? 'played' : ''}" data-id="${it.id}">
       ${it.cover ? `<img src="${esc(it.cover)}" alt="">` : '<span class="noimg"></span>'}
-      <div class="grow"><p><strong>${esc(it.title)}</strong></p><p class="small muted">${esc(it.artist)}</p></div>
+      <div class="grow"><p><strong>${esc(it.title)}</strong></p><p class="small muted">${esc(it.artist)}${tooLong(it) ? ' · <span class="too-long" title="Deze titel of artiest past waarschijnlijk niet helemaal in de Now Playing in beeld. Klik op ✎ om hem in te korten.">⚠ te lang voor tv</span>' : ''}</p></div>
       <span class="dur">${it.duration ? mmss(it.duration) : '–'}</span>
       <span class="pl-btns">
+        <button class="icon-sm" data-pl-edit="${it.id}" title="Titel bewerken" aria-label="Titel bewerken">✎</button>
         <button class="icon-sm" data-pl-play="${it.id}" title="Nu draaien" aria-label="Nu draaien">▶</button>
         ${it.played && it.id !== pl.currentId ? `<button class="icon-sm" data-pl-unplayed="${it.id}" title="Terug op gepland" aria-label="Terug op gepland">↺</button>` : ''}
         <button class="icon-sm" data-pl-move="${it.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} title="Omhoog" aria-label="Omhoog">▲</button>
@@ -915,10 +927,58 @@ $('#plStop').onclick = () => plAction({ action: 'stop' });
 $('#plAuto').onchange = () => plAction({ action: 'auto', value: $('#plAuto').checked });
 $('#plReset').onclick = () => confirm('Alle nummers terug op "gepland" zetten en de playlist stoppen?') && plAction({ action: 'reset' });
 $('#plClear').onclick = () => confirm('De hele playlist leegmaken? Dit kan niet ongedaan worden gemaakt.') && plAction({ action: 'clear' });
+// ---- Titel/artiest bewerken (bijv. inkorten zodat hij in de Now Playing past) ----
+let plEditingId = null;
+const measureCtx = document.createElement('canvas').getContext('2d');
+function textWidth(text, font) { measureCtx.font = font; return measureCtx.measureText(text).width; }
+function tooLong(it) {
+  // Ruimte voor tekst in de Now Playing-kaart is ±580 px (titel 34px/800, artiest 24px/600, Montserrat)
+  return textWidth(it.title, '800 34px Montserrat') > 580 || textWidth(it.artist, '600 24px Montserrat') > 580;
+}
+function startEdit(id) {
+  const it = data.playlist.items.find(i => i.id === id);
+  const li = $(`#plList li[data-id="${id}"]`);
+  if (!it || !li) return;
+  plEditingId = id;
+  li.querySelector('.grow').innerHTML = `
+    <input type="text" class="pl-edit-title" value="${esc(it.title)}" maxlength="200" aria-label="Titel">
+    <input type="text" class="pl-edit-artist" value="${esc(it.artist)}" maxlength="200" aria-label="Artiest">
+    <p class="small pl-fit" aria-live="polite"></p>`;
+  li.querySelector('.pl-btns').innerHTML = `
+    <button class="btn sm" data-pl-save="${id}">Opslaan</button>
+    <button class="btn ghost sm" data-pl-cancel="${id}">Annuleren</button>`;
+  const t = li.querySelector('.pl-edit-title'), a = li.querySelector('.pl-edit-artist'), fit = li.querySelector('.pl-fit');
+  const check = () => {
+    const long = tooLong({ title: t.value, artist: a.value });
+    fit.textContent = long ? '⚠ Nog te lang voor de Now Playing in beeld' : '✓ Past in de Now Playing';
+    fit.className = 'small pl-fit ' + (long ? 'too-long' : 'fits');
+  };
+  [t, a].forEach(inp => {
+    inp.addEventListener('input', check);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); saveEdit(id); }
+      if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
+    });
+  });
+  check();
+  t.focus(); t.select();
+}
+async function saveEdit(id) {
+  const li = $(`#plList li[data-id="${id}"]`); if (!li) return;
+  const title = li.querySelector('.pl-edit-title').value.trim(), artist = li.querySelector('.pl-edit-artist').value.trim();
+  if (!title) { li.querySelector('.pl-edit-title').focus(); return; }
+  plEditingId = null;
+  await plAction({ action: 'edit', id, title, artist });
+}
+function cancelEdit() { plEditingId = null; renderPlaylist(); }
+
 $('#plList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (d.plPlay) plAction({ action: 'play', id: d.plPlay });
+  if (d.plEdit) { if (plEditingId) cancelEdit(); startEdit(d.plEdit); }
+  else if (d.plSave) saveEdit(d.plSave);
+  else if (d.plCancel) cancelEdit();
+  else if (d.plPlay) plAction({ action: 'play', id: d.plPlay });
   else if (d.plUnplayed) plAction({ action: 'unplayed', id: d.plUnplayed });
   else if (d.plMove) plAction({ action: 'move', id: d.plMove, dir: d.dir });
   else if (d.plDel) plAction({ action: 'remove', id: d.plDel });
@@ -958,8 +1018,10 @@ function renderTicker(t) {
   $('#tkToggle').className = 'btn sm' + (t.visible ? ' ghost' : '');
   const url = location.origin + '/tv/ticker';
   $('#tkUrl').textContent = url;
-  $('#tkCmd1').textContent = `PLAY 1-20 [HTML] "${url}"`;
-  $('#tkCmd2').textContent = `CG 1-20 ADD 1 "${url}" 0`;
+  const ov = location.origin + '/tv/overlay';
+  $('#ovUrl').textContent = ov;
+  $('#ovCmd').textContent = `PLAY 1-20 [HTML] "${ov}"`;
+  $('#ovCmd2').textContent = `CG 1-20 ADD 1 "${ov}" 1`;
   // Niet overschrijven terwijl je in dit onderdeel bezig bent, of terwijl er nog een opslag in de wachtrij staat
   if (tkEditing || tkBox.contains(document.activeElement) || tkTimer) return;
   tkItems = t.items.map(i => ({ ...i }));
@@ -1030,7 +1092,6 @@ function renderNpTv() {
   $('#npTvStatus').textContent = s.enabled ? 'Automatisch' : 'Uit';
   const url = location.origin + '/tv/nowplaying';
   $('#npTvUrl').textContent = url;
-  $('#npTvCmd').textContent = `PLAY 1-21 [HTML] "${url}"`;
   const np = data.nowPlaying;
   $('#npTvNow').innerHTML = np && np.title && np.source !== 'stream'
     ? `Wordt getoond: <b>${esc(np.artist ? np.artist + ' – ' : '')}${esc(np.title)}</b>`

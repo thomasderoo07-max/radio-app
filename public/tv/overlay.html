@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>TV-overlay</title>
+<!--
+  TV-overlay voor CasparCG (HTML-producer) — 1920×1080, doorzichtige achtergrond.
+  Bevat twee graphics die je in de beheerpagina (TV Vormgeving) elk apart bedient:
+    • Tickertape onderin   — in/uit beeld met de knop in de beheerpagina
+    • Now Playing rechtsboven — automatisch bij elk nummer, daarna elke X seconden terug tot de plaat is afgelopen
+
+  Adressen (dezelfde pagina):
+    /tv/overlay      beide graphics        →  PLAY 1-20 [HTML] "https://<jouw-app>/tv/overlay"
+    /tv/ticker       alleen de tickertape
+    /tv/nowplaying   alleen de Now Playing
+  Opties:  ?preview=ticker | ?preview=nowplaying | ?preview=1   vast in beeld als voorbeeld (beheerpagina)
+           ?always=1   tickertape altijd in beeld
+  CasparCG-templatefuncties: play() = weer bedienen vanuit de beheerpagina (en Now Playing tonen),
+                             stop() = alles verbergen en onderdrukken, next() = Now Playing nu tonen.
+  Let op: geschreven zonder nieuwe JavaScript-syntax, omdat CasparCG een oudere Chromium gebruikt.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
+  .hidden-part { display: none !important; }
+
+  /* ===== Tickertape ===== */
+  .bar {
+    position: absolute; left: 96px; right: 96px; bottom: 64px; height: 76px;
+    display: flex; align-items: stretch; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(10, 6, 40, .45);
+    transform: translateY(160px); opacity: 0;
+    transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
+  }
+  .bar.on { transform: translateY(0); opacity: 1; }
+  .label {
+    flex: none; display: flex; align-items: center; padding: 0 16px;
+    background: #06a099; color: #fff; font-weight: 800; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+  }
+  .clock {
+    flex: none; display: flex; align-items: center; padding: 0 22px;
+    background: #22155f; color: #fff; font-weight: 700; font-size: 28px; letter-spacing: .02em;
+    border-right: 3px solid #06a099;
+  }
+  .clock.off { display: none; }
+  .scroller { position: relative; flex: 1; overflow: hidden; background: linear-gradient(90deg, #2c2068 0%, #3f327e 100%); }
+  .scroller:before, .scroller:after { content: ""; position: absolute; top: 0; bottom: 0; width: 40px; z-index: 2; }
+  .scroller:before { left: 0; background: linear-gradient(90deg, #2c2068, rgba(44,32,104,0)); }
+  .scroller:after { right: 0; background: linear-gradient(270deg, #3f327e, rgba(63,50,126,0)); }
+  .track { position: absolute; left: 0; top: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
+  .item { display: inline-flex; align-items: center; color: #fff; font-weight: 600; font-size: 32px; padding: 0 8px; }
+  .sep { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #06a099; margin: 0 34px; flex: none; }
+
+  /* ===== Now Playing ===== */
+  .card {
+    position: absolute; top: 54px; right: 96px; max-width: 760px;
+    display: flex; align-items: center; gap: 22px;
+    padding: 14px 30px 14px 14px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(135deg, #22155f 0%, #3f327e 100%);
+    box-shadow: 0 14px 44px rgba(10, 6, 40, .5);
+    transform: translateX(140px); opacity: 0;
+    transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
+  }
+  .card.on { transform: translateX(0); opacity: 1; }
+  .card:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #06a099; }
+  .cover { width: 108px; height: 108px; border-radius: 12px; flex: none; background: #2c2068 center / cover no-repeat; margin-left: 6px; }
+  .cover.empty { background-image: none; }
+  .cover.empty:after { content: "\266B"; display: block; text-align: center; line-height: 108px; font-size: 52px; color: #5fe3d9; }
+  .text { min-width: 0; color: #fff; }
+  .np-label { display: flex; align-items: center; gap: 10px; color: #5fe3d9; font-size: 17px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .eq { display: inline-flex; gap: 3px; align-items: flex-end; height: 16px; }
+  .eq i { display: block; width: 4px; height: 6px; background: #5fe3d9; border-radius: 2px; animation: eq 1s infinite ease-in-out; }
+  .eq i:nth-child(2) { animation-delay: .2s; } .eq i:nth-child(3) { animation-delay: .4s; }
+  @keyframes eq { 0%, 100% { height: 5px; } 50% { height: 16px; } }
+  .np-title { font-size: 34px; font-weight: 800; line-height: 1.15; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np-artist { font-size: 24px; font-weight: 600; color: rgba(255,255,255,.8); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Now Playing rechtsboven -->
+  <div class="card" id="card">
+    <div class="cover empty" id="cover"></div>
+    <div class="text">
+      <div class="np-label"><span class="eq"><i></i><i></i><i></i></span>Nu op de radio</div>
+      <div class="np-title" id="npTitle"></div>
+      <div class="np-artist" id="npArtist"></div>
+    </div>
+  </div>
+
+  <!-- Tickertape onderin -->
+  <div class="bar" id="bar">
+    <div class="label"><span id="label">RTV PURMEREND</span></div>
+    <div class="clock" id="clock">--:--</div>
+    <div class="scroller"><div class="track" id="track"></div></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var path = location.pathname.replace(/\/+$/, '');
+  var SHOW_TICKER = !/\/tv\/nowplaying$/.test(path);
+  var SHOW_NP = !/\/tv\/ticker$/.test(path);
+  var previewParam = params.get('preview');
+  var PREVIEW_TICKER = previewParam === '1' || previewParam === 'ticker' || previewParam === 'all';
+  var PREVIEW_NP = previewParam === '1' || previewParam === 'nowplaying' || previewParam === 'all';
+  if (previewParam === 'ticker') SHOW_NP = false;
+  if (previewParam === 'nowplaying') SHOW_TICKER = false;
+  var ALWAYS = params.get('always') === '1';
+
+  var stage = document.getElementById('stage');
+  if (!SHOW_TICKER) document.getElementById('bar').className += ' hidden-part';
+  if (!SHOW_NP) document.getElementById('card').className += ' hidden-part';
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function getJSON(url, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.onload = function () { try { cb(JSON.parse(xhr.responseText)); } catch (e) {} };
+    xhr.send();
+  }
+  function live(url, cb) {
+    if (window.EventSource) {
+      var es = new EventSource(url + '/events');
+      es.onmessage = function (e) { try { cb(JSON.parse(e.data)); } catch (err) {} };
+    }
+    getJSON(url, cb);
+    setInterval(function () { getJSON(url, cb); }, 30000); // vangnet
+  }
+
+  /* ================= Tickertape ================= */
+  var T = { bar: document.getElementById('bar'), track: document.getElementById('track'), label: document.getElementById('label'), clock: document.getElementById('clock'),
+            serverVisible: false, override: null, speed: 110, x: 0, loopWidth: 0, pending: null, key: '' };
+
+  function tickClock() {
+    try { T.clock.textContent = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }); }
+    catch (e) { var d = new Date(); T.clock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  }
+  function tickerApplyVisible() {
+    var on = ALWAYS || PREVIEW_TICKER || (T.override !== null ? T.override : T.serverVisible);
+    T.bar.className = 'bar' + (on ? ' on' : '') + (SHOW_TICKER ? '' : ' hidden-part');
+  }
+  function tickerBuild(items) {
+    if (!items.length) { T.track.innerHTML = ''; T.loopWidth = 0; return; }
+    var one = items.map(function (it) { return '<span class="item">' + esc(it.text) + '</span><span class="sep"></span>'; }).join('');
+    T.track.innerHTML = one;
+    var w = T.track.scrollWidth || 1, reps = Math.max(1, Math.ceil(1800 / w)), seq = '';
+    for (var i = 0; i < reps; i++) seq += one;
+    T.track.innerHTML = seq + seq;
+    T.loopWidth = T.track.scrollWidth / 2;
+  }
+  function tickerApply(d) {
+    T.label.textContent = d.label || '';
+    T.label.parentNode.style.display = d.label ? '' : 'none';
+    T.clock.className = d.showClock ? 'clock' : 'clock off';
+    T.speed = d.speed || 110;
+    if (d.visible !== T.serverVisible) T.override = null; // beheerpagina neemt de bediening weer over
+    T.serverVisible = !!d.visible;
+    var key = JSON.stringify(d.items || []);
+    if (key !== T.key) { T.key = key; if (!T.loopWidth) { tickerBuild(d.items || []); T.x = 0; } else T.pending = d.items || []; }
+    tickerApplyVisible();
+  }
+  if (SHOW_TICKER) {
+    setInterval(tickClock, 1000); tickClock();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { if (T.key) { tickerBuild(JSON.parse(T.key)); T.x = T.x % (T.loopWidth || 1); } });
+    }
+    var last = null;
+    var frame = function (ts) {
+      if (last === null) last = ts;
+      var dt = Math.min(0.5, (ts - last) / 1000); last = ts; // tijdgebaseerd: juiste snelheid, ook als een beeld hapert
+      if (T.loopWidth) {
+        T.x -= T.speed * dt;
+        if (-T.x >= T.loopWidth) { T.x += T.loopWidth; if (T.pending) { tickerBuild(T.pending); T.pending = null; T.x = 0; } }
+        T.track.style.transform = 'translate3d(' + T.x.toFixed(2) + 'px,0,0)';
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    live('/api/ticker', tickerApply);
+  }
+
+  /* ================= Now Playing ================= */
+  var N = { card: document.getElementById('card'), cover: document.getElementById('cover'), title: document.getElementById('npTitle'), artist: document.getElementById('npArtist'),
+            data: null, offset: 0, key: '', visible: false, hideAt: 0, nextShowAt: 0, lastToken: null, suppressed: false };
+
+  function npNow() { return Date.now() + N.offset; }
+  function npTrack() { return N.data && N.data.track; }
+  function npSetContent(t) {
+    N.title.textContent = t ? t.title : '';
+    N.artist.textContent = t ? t.artist : '';
+    if (t && t.cover) { N.cover.className = 'cover'; N.cover.style.backgroundImage = 'url("' + String(t.cover).replace(/"/g, '%22') + '")'; }
+    else { N.cover.className = 'cover empty'; N.cover.style.backgroundImage = ''; }
+  }
+  function npEnoughTime() {
+    var t = npTrack();
+    if (!t) return false;
+    if (!t.endsAt) return true;
+    return npNow() + N.data.showSeconds * 1000 <= t.endsAt + 1000; // niet meer starten als de plaat bijna klaar is
+  }
+  function npShow(manual) {
+    var t = npTrack();
+    if (!t || N.suppressed) return;
+    if (!manual && !npEnoughTime()) return;
+    npSetContent(t);
+    N.visible = true; N.card.className = 'card on';
+    N.hideAt = npNow() + N.data.showSeconds * 1000;
+    N.nextShowAt = npNow() + N.data.intervalSeconds * 1000;
+  }
+  function npHide() { N.visible = false; N.card.className = 'card'; }
+  function npApply(d) {
+    if (d.serverNow) N.offset = d.serverNow - Date.now();
+    N.data = d;
+    if (PREVIEW_NP) { npSetContent(d.track || { title: 'Titel van het nummer', artist: 'Artiest', cover: '' }); N.card.className = 'card on'; return; }
+    if (N.lastToken === null) N.lastToken = d.showToken;
+    else if (d.showToken !== N.lastToken) { N.lastToken = d.showToken; npShow(true); } // "Nu tonen"
+    var t = d.track, key = t ? t.title + '|' + t.artist : '';
+    if (key !== N.key) {
+      N.key = key;
+      if (!key) { npHide(); return; }
+      if (N.visible) npSetContent(t);
+      else if (d.enabled) npShow(false);   // nieuw nummer: direct in beeld
+      else N.nextShowAt = npNow();
+    } else if (N.visible && t) npSetContent(t); // bijv. titel aangepast of hoes later bekend
+  }
+  if (SHOW_NP) {
+    setInterval(function () {
+      if (PREVIEW_NP || !N.data) return;
+      var t = npTrack();
+      if (N.visible && (npNow() >= N.hideAt || !t || (t.endsAt && npNow() > t.endsAt + 1000))) npHide();
+      if (!N.visible && t && N.data.enabled && !N.suppressed && npNow() >= N.nextShowAt && npEnoughTime()) npShow(false);
+    }, 250);
+    live('/api/tv/nowplaying', npApply);
+  }
+
+  /* ================= CasparCG-templatefuncties ================= */
+  window.play = function () {
+    T.override = SHOW_NP ? null : true;   // alleen-ticker: play = in beeld (zoals voorheen); overlay: beheerpagina bepaalt
+    tickerApplyVisible();
+    N.suppressed = false; if (SHOW_NP && npTrack()) npShow(true);
+  };
+  window.stop = function () { T.override = false; tickerApplyVisible(); N.suppressed = true; npHide(); };
+  window.next = function () { N.suppressed = false; npShow(true); };
+  window.update = function (data) { try { var d = JSON.parse(data); if (d.label !== undefined) T.label.textContent = d.label; } catch (e) {} };
+  window.remove = function () { window.stop(); };
+
+  // voor testen
+  window.__overlay = {
+    ticker: function () { return { on: T.bar.className.indexOf(' on') > -1, x: T.x, loopWidth: T.loopWidth, items: T.key }; },
+    np: function () { return { visible: N.visible, key: N.key, hideIn: Math.round((N.hideAt - npNow()) / 1000), nextIn: Math.round((N.nextShowAt - npNow()) / 1000), title: N.title.textContent }; }
+  };
+})();
+</script>
+</body>
+</html>

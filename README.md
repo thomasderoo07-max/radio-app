@@ -61,9 +61,15 @@ Ga in de beheerpagina naar **AerOn-koppeling** en vul het online adres van de ap
 
 Let op: de studio-pc moet de app via internet kunnen bereiken. `localhost` werkt dus alleen als de app op diezelfde pc draait.
 
-## TV Vormgeving: tickertape voor CasparCG
+## TV Vormgeving: overlay voor CasparCG
 
-`/tv/ticker` is een HTML-pagina van 1920×1080 met een doorzichtige achtergrond en onderin een lopende tekstbalk in de huisstijl. De inhoud en het in- of uit beeld zetten regel je in **Beheer → TV Vormgeving**. Wijzigingen komen direct binnen (Server-Sent Events), zonder herladen.
+**`/tv/overlay`** is één HTML-pagina (1920×1080, doorzichtig) met beide graphics: de tickertape onderin en de Now Playing rechtsboven. In **Beheer → TV Vormgeving** bedien je ze elk apart. Gebruik in CasparCG: `PLAY 1-20 [HTML] "https://<app>/tv/overlay"`.
+
+Wil je de twee op aparte lagen, dan toont dezelfde pagina via `/tv/ticker` alleen de tickertape en via `/tv/nowplaying` alleen de Now Playing. In de overlay geldt voor CasparCG: `stop()` verbergt alles, `play()` geeft de bediening terug aan de beheerpagina en `next()` toont de Now Playing direct.
+
+### Tickertape
+
+De tickertape is een een lopende tekstbalk in de huisstijl. De inhoud en het in- of uit beeld zetten regel je in **Beheer → TV Vormgeving**. Wijzigingen komen direct binnen (Server-Sent Events), zonder herladen.
 
 - **Afspelen in CasparCG:** `PLAY 1-20 [HTML] "https://<app>/tv/ticker"`. Je kunt hem ook als HTML-item in de CasparCG Client zetten.
 - **In/uit beeld vanuit CasparCG zelf:** `CG 1-20 ADD 1 "https://<app>/tv/ticker" 0`, gevolgd door `CG 1-20 PLAY 1` en `CG 1-20 STOP 1`. De pagina heeft de templatefuncties `play()`, `stop()`, `next()` en `update()`. Met `update` kun je JSON meesturen, bijvoorbeeld `{"label":"NIEUWS"}`. Een wijziging in de beheerpagina neemt de bediening daarna weer over.
@@ -72,10 +78,11 @@ Let op: de studio-pc moet de app via internet kunnen bereiken. `localhost` werkt
 
 ### Now Playing rechtsboven
 
-`/tv/nowplaying` is een kaart rechtsboven in beeld (1920×1080, doorzichtig) met hoes, titel en artiest van wat er nu speelt. Die informatie komt uit AerOn, je playlist, de muziekherkenning of wat je handmatig instelt.
+De Now Playing is een kaart rechtsboven in beeld met hoes, titel en artiest van wat er nu speelt. Die informatie komt uit AerOn, je playlist, de muziekherkenning of wat je handmatig instelt.
 
 - **Bij een nieuw nummer** komt de kaart direct in beeld voor 10 seconden. Daarna komt hij elke 60 seconden terug, tot de plaat is afgelopen. Beide tijden zijn instelbaar in **Beheer → TV Vormgeving**.
 - **Is het einde van de plaat bekend** (playlist, AerOn of herkenning), dan start de kaart niet meer als er minder tijd over is dan hij in beeld zou staan.
+- **Te lange titel?** In de playlist kun je titel en artiest bewerken met ✎. De app waarschuwt met "⚠ te lang voor tv" als iets waarschijnlijk niet in de kaart past.
 - **"Nu tonen"** zet hem direct in beeld. "Automatisch tonen" kun je uitzetten.
 - **CasparCG:** `PLAY 1-21 [HTML] "https://<app>/tv/nowplaying"`. De templatefunctie `stop()` verbergt hem en onderdrukt verdere vertoningen; `play()` en `next()` zetten hem weer in beeld.
 - **Compatibel met oudere browsers:** de pagina is geschreven zonder nieuwe JavaScript-syntax, omdat CasparCG een oudere Chromium gebruikt.

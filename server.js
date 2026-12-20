@@ -377,8 +377,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/beheer') pathname = '/admin.html';
-  if (pathname === '/tv/ticker') pathname = '/tv/ticker.html';
-  if (pathname === '/tv/nowplaying') pathname = '/tv/nowplaying.html';
+  // Eén overlay-pagina voor beide graphics; de pagina kijkt zelf naar het adres welke delen hij toont.
+  if (['/tv/overlay', '/tv/ticker', '/tv/nowplaying'].includes(pathname.replace(/\/+$/, ''))) pathname = '/tv/overlay.html';
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'Geen toegang' });
   fs.readFile(file, (err, data) => {
@@ -644,6 +644,15 @@ const server = http.createServer(async (req, res) => {
           case 'play': if (!playlistStart(b.id)) return send(res, 404, { error: 'Niet gevonden' }); break;
           case 'next': playlistNext(); break;
           case 'stop': playlist.currentId = null; playlist.startedAt = null; break;
+          case 'edit': { // titel/artiest aanpassen, bijv. inkorten voor de Now Playing in beeld
+            const i = find(b.id);
+            if (i < 0) return send(res, 404, { error: 'Niet gevonden' });
+            const title = clean(b.title, 200), artist = clean(b.artist, 200);
+            if (!title) return send(res, 400, { error: 'De titel mag niet leeg zijn' });
+            playlist.items[i].title = title;
+            if (b.artist !== undefined) playlist.items[i].artist = artist;
+            break;
+          }
           case 'unplayed': { const i = find(b.id); if (i >= 0) playlist.items[i].played = false; break; }
           case 'reset': playlist.items.forEach(i => i.played = false); playlist.currentId = null; playlist.startedAt = null; break;
           case 'clear': playlist.items = []; playlist.currentId = null; playlist.startedAt = null; break;
