@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Thomas In De Middag</title>
+  <meta name="description" content="Vraag een plaat aan, stuur een tip in en luister live mee met Thomas In De Middag op RTV Purmerend.">
+  <meta name="theme-color" content="#22155f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="topbar">
+      <div class="station">
+        <span class="station-dot" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>
+        </span>
+        RTV Purmerend
+      </div>
+      <span class="status-pill" id="statusPill">Offline</span>
+    </div>
+    <h1 id="programName">Thomas In De Middag</h1>
+    <p class="when">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span id="tagline">Elke zaterdagmiddag van 12:00 tot 14:00</span>
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 1. Nu op de radio -->
+  <section class="card" aria-labelledby="now-h">
+    <div class="card-head">
+      <span class="eyebrow" id="now-h">Nu op de radio</span>
+      <span class="eq" id="eq" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+    </div>
+    <div class="now" aria-live="polite">
+      <div class="cover" id="nowCover" aria-hidden="true"></div>
+      <div style="min-width:0">
+        <p class="now-title" id="nowTitle">RTV Purmerend</p>
+        <p class="now-artist" id="nowArtist">Luister live mee</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-request" aria-controls="panel-request" aria-selected="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      Plaat aanvragen
+    </button>
+    <button class="tab" role="tab" id="tab-tip" aria-controls="panel-tip" aria-selected="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+      Tip insturen
+    </button>
+  </div>
+
+  <!-- 2. Plaat aanvragen -->
+  <section class="card" id="panel-request" role="tabpanel" aria-labelledby="tab-request">
+    <div id="requestsClosed" class="empty" hidden>
+      <p><strong>Aanvragen zijn even gesloten.</strong></p>
+      <p class="small">Tijdens de volgende uitzending kun je weer een plaat aanvragen.</p>
+    </div>
+    <form id="requestForm" novalidate>
+      <h2>Welke plaat wil jij horen?</h2>
+      <p class="muted small" style="margin-top:4px">Zoek je favoriete nummer en wie weet hoor je het zaterdag op de radio.</p>
+      <label for="search" id="searchLabel">Zoek een nummer of artiest</label>
+      <div class="search-field" id="searchField">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Bijv. Golden Earring – Radar Love" autocomplete="off">
+      </div>
+      <ul class="results" id="results"></ul>
+      <div id="chosen" hidden></div>
+
+      <label for="rName">Je naam</label>
+      <input id="rName" maxlength="80" autocomplete="given-name" required>
+
+      <label for="rDedication">Opdracht <span class="opt">(optioneel)</span></label>
+      <textarea id="rDedication" maxlength="500" placeholder="Bijv. voor mijn moeder die vandaag jarig is!"></textarea>
+
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn block" type="submit">Aanvraag versturen</button>
+      <div id="requestMsg" role="status"></div>
+    </form>
+  </section>
+
+  <!-- 3. Tips insturen -->
+  <section class="card" id="panel-tip" role="tabpanel" aria-labelledby="tab-tip" hidden>
+    <form id="tipForm" novalidate>
+      <h2>Heb je een tip?</h2>
+      <p class="muted small" style="margin-top:4px">Nieuws uit je wijk, een mooi verhaal, of iemand die we echt moeten interviewen.</p>
+
+      <label>Waar gaat je tip over?</label>
+      <div class="seg" role="radiogroup">
+        <input type="radio" name="type" id="t-nieuws" value="nieuws" checked><label for="t-nieuws">Nieuws uit de wijk</label>
+        <input type="radio" name="type" id="t-interview" value="interview"><label for="t-interview">Interviewtip</label>
+        <input type="radio" name="type" id="t-overig" value="overig"><label for="t-overig">Iets anders</label>
+      </div>
+
+      <label for="tMessage">Je tip</label>
+      <textarea id="tMessage" maxlength="2000" required placeholder="Vertel zo veel mogelijk: wie, wat, waar en wanneer?"></textarea>
+
+      <label for="tName">Je naam <span class="opt">(optioneel)</span></label>
+      <input id="tName" maxlength="80" autocomplete="name">
+
+      <label for="tContact">E-mail of telefoon <span class="opt">(optioneel, als we contact mogen opnemen)</span></label>
+      <input id="tContact" maxlength="120" autocomplete="email">
+
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn block" type="submit">Tip versturen</button>
+      <div id="tipMsg" role="status"></div>
+    </form>
+  </section>
+
+  <p class="footer">Een programma van <a href="https://rtvpurmerend.nl" target="_blank" rel="noopener">RTV Purmerend</a></p>
+</main>
+
+<!-- Live-speler -->
+<div class="player">
+  <div class="player-inner">
+    <button class="play" id="playBtn" aria-label="Live radio afspelen">
+      <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <div class="grow">
+      <p><strong>RTV Purmerend</strong> · live</p>
+      <p class="sub" id="playerSub">Tik om live te luisteren</p>
+    </div>
+  </div>
+  <audio id="audio" preload="none"></audio>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const NOTE = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const PLUS = '<svg class="plus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+let streamUrl = '', schedule = null, playing = false;
+
+// ---------- Is het programma nu live? (Nederlandse tijd) ----------
+function isLive() {
+  if (!schedule) return false;
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Amsterdam', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday);
+  const hour = Number(parts.hour) + Number(parts.minute) / 60;
+  return day === schedule.day && hour >= schedule.start && hour < schedule.end;
+}
+function updateStatus() {
+  const live = isLive();
+  const pill = $('#statusPill');
+  pill.classList.toggle('on', live);
+  const DAYS = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+  pill.textContent = live ? 'Nu live' : schedule ? `${DAYS[schedule.day]} ${String(schedule.start).padStart(2, '0')}:00` : '';
+}
+
+// ---------- Info + nu op de radio ----------
+async function refresh() {
+  try {
+    const info = await (await fetch('/api/info')).json();
+    $('#programName').textContent = info.programName;
+    $('#tagline').textContent = info.tagline;
+    document.title = info.programName;
+    streamUrl = info.streamUrl;
+    schedule = info.schedule;
+    updateStatus();
+    $('#requestsClosed').hidden = info.requestsOpen;
+    $('#requestForm').hidden = !info.requestsOpen;
+
+    const np = info.nowPlaying;
+    $('#nowTitle').textContent = np?.title || 'RTV Purmerend';
+    $('#nowArtist').textContent = np?.title ? (np.artist || '') : 'Luister live mee';
+    $('#nowCover').innerHTML = np?.cover ? `<img class="cover" src="${esc(np.cover)}" alt="">` : NOTE;
+    $('#eq').hidden = !np?.title;
+    if (playing) $('#playerSub').textContent = np?.title ? `${np.artist ? np.artist + ' – ' : ''}${np.title}` : 'Je luistert live';
+  } catch {}
+}
+refresh();
+setInterval(refresh, 15000);
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on);
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  });
+}));
+
+// ---------- Zoeken (Deezer) ----------
+let chosen = null, timer;
+$('#search').addEventListener('input', e => {
+  clearTimeout(timer);
+  const q = e.target.value.trim();
+  if (q.length < 2) { $('#results').innerHTML = ''; return; }
+  timer = setTimeout(async () => {
+    const list = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json();
+    $('#results').innerHTML = list.length ? list.map((t, i) => `
+      <li><button type="button" class="result" data-i="${i}">
+        <img src="${esc(t.cover)}" alt="">
+        <span><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)} · ${esc(t.album)}</span></span>
+        ${PLUS}
+      </button></li>`).join('') : '<li class="muted small" style="padding:8px">Niets gevonden. Probeer een andere zoekterm.</li>';
+    $('#results').querySelectorAll('.result').forEach(b => b.onclick = () => choose(list[b.dataset.i]));
+  }, 300);
+});
+
+function choose(t) {
+  chosen = t;
+  $('#results').innerHTML = '';
+  $('#search').value = '';
+  $('#searchLabel').hidden = true;
+  $('#searchField').hidden = true;
+  $('#chosen').hidden = false;
+  $('#chosen').innerHTML = `<div class="chosen">
+    <img src="${esc(t.cover)}" alt="">
+    <div class="grow"><strong>${esc(t.title)}</strong><p class="small muted">${esc(t.artist)}</p></div>
+    <button type="button" class="btn ghost sm" id="change">Wijzig</button></div>`;
+  $('#change').onclick = resetChoice;
+}
+function resetChoice() {
+  chosen = null;
+  $('#chosen').hidden = true;
+  $('#searchLabel').hidden = false;
+  $('#searchField').hidden = false;
+}
+
+function notice(el, ok, text) {
+  el.innerHTML = `<div class="notice ${ok ? 'ok' : 'err'}">${ok ? CHECK : ''}<span>${esc(text)}</span></div>`;
+}
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Er ging iets mis.');
+}
+
+$('#requestForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#requestMsg'), btn = e.target.querySelector('[type=submit]');
+  if (!chosen) return notice(msg, false, 'Zoek en kies eerst een plaat.');
+  if (!$('#rName').value.trim()) return notice(msg, false, 'Vul je naam in.');
+  btn.disabled = true;
+  try {
+    await post('/api/requests', {
+      title: chosen.title, artist: chosen.artist, cover: chosen.cover, link: chosen.link,
+      name: $('#rName').value, dedication: $('#rDedication').value, website: e.target.website.value,
+    });
+    notice(msg, true, 'Bedankt! Je aanvraag is binnen. Blijf luisteren!');
+    $('#rDedication').value = '';
+    resetChoice();
+  } catch (err) { notice(msg, false, err.message); }
+  btn.disabled = false;
+});
+
+$('#tipForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#tipMsg'), btn = e.target.querySelector('[type=submit]');
+  if ($('#tMessage').value.trim().length < 10) return notice(msg, false, 'Vertel iets meer over je tip (minimaal 10 tekens).');
+  btn.disabled = true;
+  try {
+    await post('/api/tips', {
+      type: e.target.type.value, message: $('#tMessage').value,
+      name: $('#tName').value, contact: $('#tContact').value, website: e.target.website.value,
+    });
+    notice(msg, true, 'Bedankt voor je tip! We gaan ermee aan de slag.');
+    e.target.reset();
+  } catch (err) { notice(msg, false, err.message); }
+  btn.disabled = false;
+});
+
+// ---------- Live-speler ----------
+const audio = $('#audio');
+const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+$('#playBtn').addEventListener('click', async () => {
+  if (!playing) {
+    audio.src = streamUrl + (streamUrl.includes('?') ? '&' : '?') + 't=' + Date.now(); // altijd live, niet uit buffer
+    $('#playerSub').textContent = 'Verbinden…';
+    try { await audio.play(); } catch { $('#playerSub').textContent = 'Afspelen lukte niet. Probeer opnieuw.'; return; }
+    playing = true;
+    $('#playIcon').innerHTML = PAUSE;
+    $('#playBtn').setAttribute('aria-label', 'Live radio stoppen');
+    $('#playerSub').textContent = 'Je luistert live';
+    refresh();
+  } else {
+    playing = false;
+    audio.pause(); audio.removeAttribute('src'); audio.load();
+    $('#playIcon').innerHTML = PLAY;
+    $('#playBtn').setAttribute('aria-label', 'Live radio afspelen');
+    $('#playerSub').textContent = 'Tik om live te luisteren';
+  }
+});
+</script>
+</body>
+</html>

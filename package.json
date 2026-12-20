@@ -1,0 +1,9 @@
+{
+  "name": "radio-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Webapp voor mijn radioprogramma op RTV Purmerend",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

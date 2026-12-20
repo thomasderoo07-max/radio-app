@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beheer</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .wrap { max-width: 760px; padding-bottom: 40px; }
+    .brand { display: flex; align-items: center; gap: 12px; margin: 0 -16px 20px; padding: 16px; background: var(--hero); color: #fff; border-radius: 0 0 20px 20px; }
+    .brand h1 { font-size: 1.25rem; }
+    .brand p { font-size: .875rem; color: rgba(255,255,255,.75); }
+    .brand .btn.ghost { background: rgba(255,255,255,.14); color: #fff; white-space: nowrap; }
+    @media (max-width: 420px) { .brand .btn.sm { padding: 6px 9px; font-size: .8rem; } .brand p { display: none; } }
+    .brand-mark { width: 42px; height: 42px; border-radius: 12px; flex: none; background: rgba(255,255,255,.14); display: grid; place-items: center; }
+    @media (min-width: 792px) { .brand { margin: -20px 0 20px; } }
+    .stat b { font-family: "Montserrat", sans-serif; color: var(--accent); }
+    .conn { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+    .conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .conn.ok { color: var(--teal-ink); } .conn.ok::before { background: var(--teal); }
+    .conn.warn { color: #b26a00; } .conn.warn::before { background: #f0a020; }
+    details { margin-top: 14px; }
+    summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+    .steps { padding-left: 20px; margin: 16px 0; display: grid; gap: 14px; }
+    .steps ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; background: var(--surface-2); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    .stat b { display: block; font-size: 1.6rem; line-height: 1.1; }
+    .item { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .item:first-child { border-top: 0; }
+    .item img { width: 52px; height: 52px; border-radius: 10px; flex: none; }
+    .item .grow { flex: 1; min-width: 0; }
+    .item.done { opacity: .5; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .badge.new { background: var(--accent); color: var(--accent-ink); }
+    .dedication { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 10px 10px 0; white-space: pre-wrap; }
+    .msg { white-space: pre-wrap; margin-top: 4px; }
+    .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 180px; }
+    .switch { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-weight: 600; }
+    .switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+    .filter { display: flex; gap: 8px; align-items: center; }
+    .filter input { width: auto; }
+    .filter label { margin: 0; font-weight: 500; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <!-- Inloggen -->
+  <section id="login" class="card" style="max-width:380px;margin:12vh auto" hidden>
+    <h2>Beheer</h2>
+    <form id="loginForm">
+      <label for="pw">Wachtwoord</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button class="btn block">Inloggen</button>
+      <div id="loginMsg" role="status"></div>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <div id="app" hidden>
+    <header class="brand" style="justify-content:space-between">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>
+        </div>
+        <div><h1>Studio</h1><p id="progName"></p></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a class="btn ghost sm" href="/" target="_blank">Bekijk app</a>
+        <button class="btn ghost sm" id="logout">Uitloggen</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><b id="sReq">0</b><span class="muted small">nieuwe aanvragen</span></div>
+      <div class="stat"><b id="sTip">0</b><span class="muted small">nieuwe tips</span></div>
+    </div>
+
+    <!-- Nu op de radio -->
+    <section class="card">
+      <div class="card-head"><h2>Nu op de radio</h2><span class="small muted" id="npSource"></span></div>
+      <div class="now" id="npNow"></div>
+      <label for="npSearch">Zelf instellen: zoek een nummer</label>
+      <input id="npSearch" type="search" placeholder="Zoek op Deezer…" autocomplete="off">
+      <ul class="results" id="npResults"></ul>
+      <div class="actions"><button class="btn ghost sm" id="npClear">Leegmaken</button></div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-controls="pReq" aria-selected="true">Aanvragen</button>
+      <button class="tab" role="tab" aria-controls="pTip" aria-selected="false">Tips</button>
+    </div>
+
+    <section class="card" id="pReq" role="tabpanel">
+      <div class="card-head">
+        <h2>Plaataanvragen</h2>
+        <div class="filter"><input type="checkbox" id="showDoneReq"><label for="showDoneReq">Toon afgehandeld</label></div>
+      </div>
+      <div id="reqList"></div>
+    </section>
+
+    <section class="card" id="pTip" role="tabpanel" hidden>
+      <div class="card-head">
+        <h2>Tips</h2>
+        <div class="filter"><input type="checkbox" id="showDoneTip"><label for="showDoneTip">Toon afgehandeld</label></div>
+      </div>
+      <div id="tipList"></div>
+    </section>
+
+    <!-- AerOn -->
+    <section class="card" id="aeronCard">
+      <div class="card-head">
+        <h2>AerOn-koppeling</h2>
+        <span class="conn" id="aeronStatus"></span>
+      </div>
+      <p class="small muted">AerOn stuurt na elke trackwissel automatisch artiest en titel naar de app. Je stelt dit één keer in op de studio-pc.</p>
+      <details id="aeronSetup">
+        <summary>Instellen of bestanden opnieuw downloaden</summary>
+        <div class="row">
+          <div><label for="aBase">Adres van deze app</label><input id="aBase" placeholder="https://jouw-app.nl"></div>
+          <div><label for="aFolder">AerOn Export-map op de studio-pc</label><input id="aFolder" value="P:\AerOn Studio Data\Export"></div>
+        </div>
+        <button class="btn ghost sm" id="aGen" style="margin-top:12px">Bestanden maken</button>
+        <div id="aFiles" hidden>
+          <ol class="steps">
+            <li>Zet <code>NuOpDeRadio.txt</code> en <code>NuOpDeRadioOnAir.txt</code> in de map <code class="fld">Source</code>.
+              <div class="actions"><button class="btn sm" data-dl="header">NuOpDeRadio.txt</button><button class="btn sm" data-dl="item">NuOpDeRadioOnAir.txt</button></div></li>
+            <li>Zet <code>NuOpDeRadio.bat</code> ook in de map <code class="fld">Source</code>.
+              <div class="actions"><button class="btn sm" data-dl="bat">NuOpDeRadio.bat</button></div>
+              <p class="small muted">Dit bestand bevat je geheime sleutel: deel het niet.</p></li>
+            <li>Ga in AerOn naar <b>Instellingen → Automatisering → Export HTML/XML/Tekst</b> en voeg een sjabloon toe:
+              <ul class="small">
+                <li>Bronsjabloon: <code class="fld-src">…\Source\NuOpDeRadio.txt</code></li>
+                <li>Doelbestand: <code class="fld-tgt">…\Target\NuOpDeRadio.txt</code></li>
+                <li>Vink <b>Actief</b> aan</li>
+                <li>Bij <b>Uitvoeren met actief sjabloon</b> (Run): <code class="fld-bat">"…\Source\NuOpDeRadio.bat"</code></li>
+              </ul></li>
+            <li>Start een plaat in AerOn. Hierboven verschijnt dan binnen een paar seconden <b>Verbonden</b>.</li>
+          </ol>
+          <button class="btn ghost sm" id="aNewKey">Nieuwe geheime sleutel maken</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- Instellingen -->
+    <section class="card">
+      <h2>Instellingen</h2>
+      <form id="settingsForm">
+        <div class="row">
+          <div><label for="setName">Naam programma</label><input id="setName" maxlength="80"></div>
+          <div><label for="setTag">Ondertitel</label><input id="setTag" maxlength="140"></div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setOpen"> Aanvragen staan open</label>
+        <button class="btn" style="margin-top:14px">Opslaan</button>
+        <span id="setMsg" class="small muted" role="status" style="margin-left:10px"></span>
+      </form>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
+let data = null;
+
+async function api(url, method = 'GET', body) {
+  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { showLogin(); throw new Error('login'); }
+  return r.json();
+}
+function showLogin() { $('#login').hidden = false; $('#app').hidden = true; }
+
+async function load() {
+  try { data = await api('/api/admin/data'); } catch { return; }
+  $('#login').hidden = true; $('#app').hidden = false;
+  render();
+}
+
+function render() {
+  const { requests, tips, settings, nowPlaying, streamTitle } = data;
+  $('#progName').textContent = settings.programName;
+  $('#sReq').textContent = requests.filter(r => r.status === 'nieuw').length;
+  $('#sTip').textContent = tips.filter(t => t.status === 'nieuw').length;
+
+  // Nu op de radio
+  $('#npSource').textContent = { aeron: 'automatisch via AerOn', stream: 'automatisch uit de stream', manual: 'handmatig ingesteld' }[nowPlaying?.source] || '';
+
+  // AerOn-status
+  const last = data.aeron?.lastSignal ? Date.parse(data.aeron.lastSignal) : 0;
+  const mins = last ? (Date.now() - last) / 60000 : Infinity;
+  const st = $('#aeronStatus');
+  st.className = 'conn ' + (mins < 15 ? 'ok' : last ? 'warn' : '');
+  st.textContent = mins < 15 ? `Verbonden · ${time(data.aeron.lastSignal).split(' ').pop()}`
+    : last ? `Laatste signaal ${time(data.aeron.lastSignal)}` : 'Nog niet gekoppeld';
+  if (!last && !render.opened) { $('#aeronSetup').open = true; render.opened = true; }
+  $('#npNow').innerHTML = nowPlaying
+    ? `${nowPlaying.cover ? `<img class="cover" src="${esc(nowPlaying.cover)}" alt="">` : '<div class="cover"></div>'}
+       <div><p class="now-title">${esc(nowPlaying.title)}</p><p class="now-artist">${esc(nowPlaying.artist)}</p></div>`
+    : '<p class="muted">Niets ingesteld. Luisteraars zien nu "RTV Purmerend – Luister live mee".</p>';
+  $('#npClear').hidden = !nowPlaying || nowPlaying.source !== 'manual';
+
+  // Aanvragen
+  const showReq = $('#showDoneReq').checked;
+  const reqs = requests.filter(r => showReq || r.status === 'nieuw');
+  $('#reqList').innerHTML = reqs.length ? reqs.map(r => `
+    <div class="item ${r.status !== 'nieuw' ? 'done' : ''}">
+      ${r.cover ? `<img src="${esc(r.cover)}" alt="">` : ''}
+      <div class="grow">
+        <span class="badge ${r.status === 'nieuw' ? 'new' : ''}">${esc(r.status)}</span>
+        <p><strong>${esc(r.title)}</strong> · ${esc(r.artist)}</p>
+        <p class="small muted">Van ${esc(r.name)} · ${time(r.createdAt)}</p>
+        ${r.dedication ? `<div class="dedication">${esc(r.dedication)}</div>` : ''}
+        <div class="actions">
+          ${r.status === 'nieuw' ? `<button class="btn sm" data-play="${r.id}">▶ Nu draaien</button>
+          <button class="btn ghost sm" data-req="${r.id}" data-s="overgeslagen">Overslaan</button>`
+          : `<button class="btn ghost sm" data-req="${r.id}" data-s="nieuw">Terugzetten</button>`}
+          <button class="btn ghost sm" data-delreq="${r.id}">Verwijderen</button>
+        </div>
+      </div>
+    </div>`).join('') : '<p class="empty">Nog geen nieuwe aanvragen.</p>';
+
+  // Tips
+  const showTip = $('#showDoneTip').checked;
+  const tipsList = tips.filter(t => showTip || t.status === 'nieuw');
+  $('#tipList').innerHTML = tipsList.length ? tipsList.map(t => `
+    <div class="item ${t.status !== 'nieuw' ? 'done' : ''}">
+      <div class="grow">
+        <span class="badge ${t.status === 'nieuw' ? 'new' : ''}">${esc(TYPE[t.type] || t.type)}</span>
+        <p class="msg">${esc(t.message)}</p>
+        <p class="small muted" style="margin-top:6px">${t.name ? esc(t.name) : 'Anoniem'}${t.contact ? ' · ' + esc(t.contact) : ''} · ${time(t.createdAt)}</p>
+        <div class="actions">
+          ${t.status === 'nieuw'
+            ? `<button class="btn sm" data-tip="${t.id}" data-s="afgehandeld">Afgehandeld</button>`
+            : `<button class="btn ghost sm" data-tip="${t.id}" data-s="nieuw">Terugzetten</button>`}
+          <button class="btn ghost sm" data-deltip="${t.id}">Verwijderen</button>
+        </div>
+      </div>
+    </div>`).join('') : '<p class="empty">Nog geen nieuwe tips.</p>';
+
+  // Instellingen (alleen invullen als je er niet in aan het typen bent)
+  if (!$('#settingsForm').contains(document.activeElement)) {
+    $('#setName').value = settings.programName;
+    $('#setTag').value = settings.tagline;
+    $('#setOpen').checked = settings.requestsOpen;
+  }
+}
+
+// Knoppen in de lijsten
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.play) {
+    const r = data.requests.find(x => x.id === d.play);
+    await api('/api/admin/now-playing', 'POST', { title: r.title, artist: r.artist, cover: r.cover });
+    await api('/api/admin/requests/' + r.id, 'PATCH', { status: 'gedraaid' });
+  } else if (d.req) await api('/api/admin/requests/' + d.req, 'PATCH', { status: d.s });
+  else if (d.tip) await api('/api/admin/tips/' + d.tip, 'PATCH', { status: d.s });
+  else if (d.delreq) { if (!confirm('Deze aanvraag verwijderen?')) return; await api('/api/admin/requests/' + d.delreq, 'DELETE'); }
+  else if (d.deltip) { if (!confirm('Deze tip verwijderen?')) return; await api('/api/admin/tips/' + d.deltip, 'DELETE'); }
+  else return;
+  load();
+});
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.setAttribute('aria-selected', t === tab);
+    document.getElementById(t.getAttribute('aria-controls')).hidden = t !== tab;
+  });
+}));
+$('#showDoneReq').onchange = render;
+$('#showDoneTip').onchange = render;
+
+// Nu op de radio handmatig zoeken
+let npTimer;
+$('#npSearch').addEventListener('input', e => {
+  clearTimeout(npTimer);
+  const q = e.target.value.trim();
+  if (q.length < 2) { $('#npResults').innerHTML = ''; return; }
+  npTimer = setTimeout(async () => {
+    const list = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json();
+    $('#npResults').innerHTML = list.map((t, i) => `<li><button type="button" class="result" data-np="${i}">
+      <img src="${esc(t.cover)}" alt=""><span><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span></button></li>`).join('');
+    $('#npResults').querySelectorAll('[data-np]').forEach(btn => btn.onclick = async () => {
+      const t = list[btn.dataset.np];
+      await api('/api/admin/now-playing', 'POST', { title: t.title, artist: t.artist, cover: t.cover });
+      $('#npSearch').value = ''; $('#npResults').innerHTML = '';
+      load();
+    });
+  }, 300);
+});
+$('#npClear').onclick = async () => { await api('/api/admin/now-playing', 'POST', {}); load(); };
+
+// AerOn-bestanden maken en downloaden
+let aeronFiles = null;
+$('#aBase').value = location.origin;
+async function genAeron() {
+  const q = new URLSearchParams({ base: $('#aBase').value.trim(), folder: $('#aFolder').value.trim() });
+  aeronFiles = await api('/api/admin/aeron-files?' + q);
+  const f = aeronFiles.folder;
+  document.querySelectorAll('.fld').forEach(el => el.textContent = f + '\\Source');
+  $('.fld-src').textContent = f + '\\Source\\NuOpDeRadio.txt';
+  $('.fld-tgt').textContent = f + '\\Target\\NuOpDeRadio.txt';
+  $('.fld-bat').textContent = `"${f}\\Source\\NuOpDeRadio.bat"`;
+  $('#aFiles').hidden = false;
+}
+$('#aGen').onclick = genAeron;
+document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
+  const names = { header: 'NuOpDeRadio.txt', item: 'NuOpDeRadioOnAir.txt', bat: 'NuOpDeRadio.bat' };
+  const blob = new Blob([aeronFiles[b.dataset.dl]], { type: 'text/plain' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: names[b.dataset.dl] });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#aNewKey').onclick = async () => {
+  if (!confirm('Nieuwe sleutel maken? Het oude NuOpDeRadio.bat werkt daarna niet meer; download het opnieuw en vervang het op de studio-pc.')) return;
+  await api('/api/admin/aeron-key', 'POST');
+  await genAeron();
+};
+
+// Instellingen
+$('#settingsForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  await api('/api/admin/settings', 'POST', { programName: $('#setName').value, tagline: $('#setTag').value, requestsOpen: $('#setOpen').checked });
+  $('#setMsg').textContent = 'Opgeslagen ✓';
+  setTimeout(() => $('#setMsg').textContent = '', 2000);
+  document.activeElement.blur();
+  load();
+});
+
+// Inloggen / uitloggen
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  if (r.ok) { $('#pw').value = ''; load(); }
+  else $('#loginMsg').innerHTML = '<div class="notice err">Onjuist wachtwoord.</div>';
+});
+$('#logout').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST' }); showLogin(); };
+
+load();
+setInterval(() => { if (!$('#app').hidden) load(); }, 10000); // ververs elke 10 sec tijdens de uitzending
+</script>
+</body>
+</html>

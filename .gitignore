@@ -1,0 +1,5 @@
+# Gegevens (aanvragen, tips, geheime sleutel) horen niet in git
+data/
+node_modules/
+*.log
+.env

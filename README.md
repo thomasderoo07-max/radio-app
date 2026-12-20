@@ -1,0 +1,60 @@
+# Radio-app (RTV Purmerend)
+
+Webapp voor luisteraars met drie onderdelen:
+
+1. **Nu op de radio**: welk nummer er nu speelt, plus een knop om live mee te luisteren.
+2. **Plaat aanvragen**: luisteraars zoeken via Deezer (titel en artiest zijn dus altijd goed gespeld) en voegen eventueel een opdracht toe.
+3. **Tips insturen**: nieuws uit de wijk, interviewtips of iets anders.
+
+Daarnaast is er een **beheerpagina** op `/beheer` (met wachtwoord), waar jij alle aanvragen en tips ziet.
+
+## Lokaal starten
+
+Je hebt alleen [Node.js](https://nodejs.org) (versie 18 of hoger) nodig. Er hoeven geen extra pakketten geïnstalleerd te worden.
+
+```bash
+cd radio-app
+node server.js
+```
+
+Open daarna:
+
+- http://localhost:3000 voor de app voor luisteraars
+- http://localhost:3000/beheer voor de beheerpagina (standaardwachtwoord: `verander-mij`)
+
+## Instellingen (omgevingsvariabelen)
+
+| Variabele        | Betekenis                                | Standaard |
+|------------------|------------------------------------------|-----------|
+| `ADMIN_PASSWORD` | Wachtwoord voor de beheerpagina. **Verplicht aanpassen!** | `verander-mij` |
+| `PORT`           | Poort waarop de server draait            | `3000` |
+| `STREAM_URL`     | Live-stream van RTV Purmerend            | `https://radiostream.rtvpurmerend.nl/radiopurmerend_bb` |
+
+De naam en de ondertitel van het programma pas je aan in de beheerpagina, onder Instellingen. Daar kun je ook aanvragen openen of sluiten.
+
+## Hoe "Nu op de radio" werkt
+
+De app heeft drie bronnen:
+
+1. **AerOn (aanbevolen).** Na elke trackwissel schrijft AerOn een klein exportbestand en start het `NuOpDeRadio.bat`. Dat script stuurt het bestand met `curl` (dat al in Windows 10/11 zit) naar `POST /api/aeron`, beveiligd met een geheime sleutel. De app zoekt de albumhoes er zelf bij via Deezer. Na afloop van de plaat (de lengte plus 90 seconden marge) verdwijnt hij automatisch, zodat er nooit een oud nummer blijft hangen.
+2. **Handmatig**, via de beheerpagina: met **"▶ Nu draaien"** bij een aanvraag, of door te zoeken. Het nieuwste van AerOn en handmatig wint, dus je kunt AerOn altijd even overrulen. Een handmatig ingesteld nummer verdwijnt na 20 minuten.
+3. **De streamtitel** (ICY *StreamTitle*). Die wordt alleen gebruikt als er niets anders is. Bij RTV Purmerend is hij op dit moment leeg.
+
+### AerOn instellen (eenmalig, op de studio-pc)
+
+Ga in de beheerpagina naar **AerOn-koppeling** en vul het online adres van de app en de Export-map van AerOn in. Klik daarna op **Bestanden maken** en volg de stappen. Kort samengevat:
+
+- `NuOpDeRadio.txt` (hoofdsjabloon) en `NuOpDeRadioOnAir.txt` (sjabloon voor het actieve item, met `<#Artist>`, `<#Title>`, `<#Track_Start>`, `<#Track_Length>` en `<#SongType>`) gaan in `Export\Source`.
+- `NuOpDeRadio.bat` gaat ook in `Export\Source`. Dit bestand bevat de geheime sleutel.
+- In AerOn: **Instellingen → Automatisering → Export HTML/XML/Tekst**. Kies daar `NuOpDeRadio.txt` als bron en `Export\Target\NuOpDeRadio.txt` als doel, vink **Actief** aan en vul bij **Uitvoeren met actief sjabloon** het pad naar `NuOpDeRadio.bat` in.
+- Werkt het niet? Kijk dan in `Export\Source\NuOpDeRadio-log.txt`. Daar staat het antwoord van de app.
+
+Let op: de studio-pc moet de app via internet kunnen bereiken. `localhost` werkt dus alleen als de app op diezelfde pc draait.
+
+## Opslag
+
+Aanvragen, tips, instellingen (inclusief de AerOn-sleutel) en het laatste AerOn-nummer worden opgeslagen in de map `data/`, als JSON-bestanden. Maak daar af en toe een back-up van, en deel de map niet.
+
+## Online zetten
+
+De app is één Node.js-server. Hij draait op elke host die Node.js ondersteunt en **een blijvende schijf** heeft voor de map `data/`, bijvoorbeeld een kleine VPS, Railway (met een volume) of Fly.io (met een volume). Stel op die host `ADMIN_PASSWORD` in en zorg voor HTTPS.

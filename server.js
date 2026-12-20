@@ -1,0 +1,373 @@
+// Radio-app server — geen externe packages nodig (alleen Node.js 18+).
+// Start:  node server.js      (of: ADMIN_PASSWORD=geheim PORT=3000 node server.js)
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+// ---------- Instellingen ----------
+const PORT = Number(process.env.PORT) || 3000;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'verander-mij';
+const STREAM_URL = process.env.STREAM_URL || 'https://radiostream.rtvpurmerend.nl/radiopurmerend_bb';
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data'); // op Railway: het pad van het volume
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const IS_ONLINE = !!(process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV === 'production');
+
+if (ADMIN_PASSWORD === 'verander-mij' || ADMIN_PASSWORD.length < 8) {
+  if (IS_ONLINE) {
+    console.error('❌ Stel een eigen wachtwoord in met ADMIN_PASSWORD (minimaal 8 tekens). De app start niet zonder.');
+    process.exit(1);
+  }
+  console.warn('⚠️  Let op: stel een eigen wachtwoord in met ADMIN_PASSWORD voordat je de app online zet.');
+}
+
+// ---------- Opslag (simpele JSON-bestanden) ----------
+fs.mkdirSync(DATA_DIR, { recursive: true });
+function load(name, fallback) {
+  try { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, name + '.json'), 'utf8')); }
+  catch { return fallback; }
+}
+function save(name, value) {
+  const file = path.join(DATA_DIR, name + '.json');
+  fs.writeFileSync(file + '.tmp', JSON.stringify(value, null, 2));
+  fs.renameSync(file + '.tmp', file);
+}
+const db = {
+  requests: load('requests', []),
+  tips: load('tips', []),
+  settings: {
+    programName: 'Thomas In De Middag',
+    tagline: 'Elke zaterdagmiddag van 12:00 tot 14:00',
+    schedule: { day: 6, start: 12, end: 14 }, // dag 0 = zondag … 6 = zaterdag; uren in Nederlandse tijd
+    requestsOpen: true,
+    manualNowPlaying: null, // { title, artist, cover, setAt }
+    ...load('settings', {}),
+  },
+};
+
+// ---------- Nu op de radio ----------
+// 1) Probeer de titel uit de stream zelf te lezen (ICY-metadata).
+// 2) Is die leeg, dan geldt wat de beheerder handmatig heeft ingesteld.
+let streamTitle = '';
+async function readStreamTitle() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch(STREAM_URL, { headers: { 'Icy-MetaData': '1' }, signal: ctrl.signal });
+    const metaint = Number(res.headers.get('icy-metaint'));
+    if (!metaint) return;
+    const reader = res.body.getReader();
+    let buf = Buffer.alloc(0);
+    while (buf.length < metaint + 1) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      buf = Buffer.concat([buf, Buffer.from(value)]);
+    }
+    const len = buf[metaint] * 16;
+    while (buf.length < metaint + 1 + len) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf = Buffer.concat([buf, Buffer.from(value)]);
+    }
+    reader.cancel().catch(() => {});
+    const meta = buf.slice(metaint + 1, metaint + 1 + len).toString('utf8');
+    const m = meta.match(/StreamTitle='(.*?)';/);
+    streamTitle = m ? m[1].trim() : '';
+  } catch { /* stream even niet bereikbaar: laat de vorige waarde staan */ }
+  finally { clearTimeout(timer); ctrl.abort(); }
+}
+readStreamTitle();
+setInterval(readStreamTitle, 20000);
+
+// ---------- AerOn-koppeling ----------
+// AerOn schrijft na elke trackwissel een exportbestand (zie /beheer → AerOn-koppeling) en
+// een klein .bat-script stuurt dat met curl naar POST /api/aeron. Elke wissel komt dus direct binnen.
+if (!db.settings.aeronKey) { db.settings.aeronKey = crypto.randomBytes(18).toString('hex'); save('settings', db.settings); }
+let aeron = load('aeron', null); // { artist, title, start, length, type, cover, receivedAt, expiresAt }
+let aeronLastSignal = aeron?.receivedAt || null;
+const coverCache = new Map();
+
+function decodeText(buf) {
+  // AerOn kan UTF-8 of Windows-1252 (ANSI) schrijven; probeer UTF-8 eerst.
+  const utf8 = buf.toString('utf8');
+  return utf8.includes('�') ? new TextDecoder('windows-1252').decode(buf) : utf8.replace(/^﻿/, '');
+}
+function parseDuration(s) { // "00:03:25", "03:25" of "3:25.4" → seconden
+  const parts = String(s || '').trim().split(':').map(Number);
+  if (!parts.length || parts.some(isNaN)) return 0;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+function parseAeron(text) {
+  const out = {};
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  for (const l of lines) {
+    const m = l.match(/^([A-Z_]+)=(.*)$/);
+    if (m) out[m[1].toLowerCase()] = m[2].trim();
+  }
+  if (!out.title && !out.artist && lines.length >= 2 && !lines[0].includes('=')) { // simpel formaat: regel 1 artiest, regel 2 titel
+    out.artist = lines[0]; out.title = lines[1];
+  }
+  return out;
+}
+async function lookupCover(artist, title) {
+  const key = (artist + '|' + title).toLowerCase();
+  if (coverCache.has(key)) return coverCache.get(key);
+  let cover = '';
+  try {
+    const r = await fetch('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(`artist:"${artist}" track:"${title}"`));
+    cover = (await r.json()).data?.[0]?.album?.cover_medium || '';
+    if (!cover) {
+      const r2 = await fetch('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(`${artist} ${title}`));
+      cover = (await r2.json()).data?.[0]?.album?.cover_medium || '';
+    }
+  } catch {}
+  if (coverCache.size > 500) coverCache.clear();
+  coverCache.set(key, cover);
+  return cover;
+}
+const MANUAL_TTL = 20 * 60 * 1000; // handmatig ingesteld nummer verdwijnt na 20 minuten
+
+function nowPlaying() {
+  const now = Date.now();
+  const candidates = [];
+  if (aeron && aeron.title && now < aeron.expiresAt)
+    candidates.push({ source: 'aeron', title: aeron.title, artist: aeron.artist, cover: aeron.cover, at: aeron.receivedAt });
+  const m = db.settings.manualNowPlaying;
+  if (m && now - Date.parse(m.setAt) < MANUAL_TTL)
+    candidates.push({ source: 'manual', title: m.title, artist: m.artist, cover: m.cover, at: m.setAt });
+  // De meest recente van AerOn en handmatig wint, zodat je AerOn altijd even kunt overrulen.
+  candidates.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  if (candidates[0]) { const { at, ...np } = candidates[0]; return np; }
+  if (streamTitle) {
+    const [artist, ...rest] = streamTitle.split(' - ');
+    return rest.length
+      ? { source: 'stream', artist: artist.trim(), title: rest.join(' - ').trim() }
+      : { source: 'stream', artist: '', title: streamTitle };
+  }
+  return null;
+}
+
+// ---------- Hulpfuncties ----------
+const sessions = new Set();
+function isAdmin(req) {
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)admin=([a-f0-9]+)/);
+  return !!(m && sessions.has(m[1]));
+}
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
+  res.end(typeof body === 'string' ? body : JSON.stringify(body));
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', c => { data += c; if (data.length > 20000) { reject(new Error('te groot')); req.destroy(); } });
+    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new Error('ongeldige JSON')); } });
+  });
+}
+function readRaw(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > 20000) { reject(new Error('te groot')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+  });
+}
+const clean = (v, max) => String(v ?? '').trim().slice(0, max);
+
+// Eenvoudige bescherming tegen spam: max. 5 inzendingen per 10 minuten per IP.
+const hits = new Map();
+function rateLimited(req) {
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  list.push(now); hits.set(ip, list);
+  return list.length > 5;
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+function serveStatic(req, res, pathname) {
+  if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/beheer') pathname = '/admin.html';
+  const file = path.normalize(path.join(PUBLIC_DIR, pathname));
+  if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'Geen toegang' });
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, { error: 'Niet gevonden' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+// ---------- Routes ----------
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const p = url.pathname;
+  try {
+    // --- Openbaar ---
+    if (p === '/api/info' && req.method === 'GET') {
+      const { programName, tagline, schedule, requestsOpen } = db.settings;
+      return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying() });
+    }
+
+    if (p === '/api/search' && req.method === 'GET') {
+      const q = clean(url.searchParams.get('q'), 100);
+      if (q.length < 2) return send(res, 200, []);
+      const r = await fetch('https://api.deezer.com/search?limit=8&q=' + encodeURIComponent(q));
+      const json = await r.json();
+      return send(res, 200, (json.data || []).map(t => ({
+        id: t.id, title: t.title, artist: t.artist?.name, album: t.album?.title,
+        cover: t.album?.cover_medium, preview: t.preview, link: t.link,
+      })));
+    }
+
+    if (p === '/api/requests' && req.method === 'POST') {
+      if (!db.settings.requestsOpen) return send(res, 403, { error: 'Aanvragen zijn op dit moment gesloten.' });
+      if (rateLimited(req)) return send(res, 429, { error: 'Even rustig aan! Probeer het over een paar minuten opnieuw.' });
+      const b = await readBody(req);
+      if (b.website) return send(res, 200, { ok: true }); // honeypot voor spambots
+      const item = {
+        id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'nieuw',
+        title: clean(b.title, 200), artist: clean(b.artist, 200), cover: clean(b.cover, 500), link: clean(b.link, 500),
+        name: clean(b.name, 80), dedication: clean(b.dedication, 500),
+      };
+      if (!item.title || !item.artist) return send(res, 400, { error: 'Kies eerst een plaat.' });
+      if (!item.name) return send(res, 400, { error: 'Vul je naam in.' });
+      db.requests.unshift(item); save('requests', db.requests);
+      return send(res, 201, { ok: true });
+    }
+
+    if (p === '/api/tips' && req.method === 'POST') {
+      if (rateLimited(req)) return send(res, 429, { error: 'Even rustig aan! Probeer het over een paar minuten opnieuw.' });
+      const b = await readBody(req);
+      if (b.website) return send(res, 200, { ok: true });
+      const item = {
+        id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'nieuw',
+        type: ['nieuws', 'interview', 'overig'].includes(b.type) ? b.type : 'overig',
+        message: clean(b.message, 2000), name: clean(b.name, 80), contact: clean(b.contact, 120),
+      };
+      if (item.message.length < 10) return send(res, 400, { error: 'Vertel iets meer over je tip (minimaal 10 tekens).' });
+      db.tips.unshift(item); save('tips', db.tips);
+      return send(res, 201, { ok: true });
+    }
+
+    // --- AerOn stuurt hier na elke trackwissel het exportbestand naartoe ---
+    if (p === '/api/aeron' && req.method === 'POST') {
+      const key = req.headers['x-api-key'] || url.searchParams.get('key') || '';
+      const a = Buffer.from(String(key)), e = Buffer.from(db.settings.aeronKey);
+      if (a.length !== e.length || !crypto.timingSafeEqual(a, e)) return send(res, 401, { error: 'Ongeldige sleutel' });
+      const raw = await readRaw(req);
+      const d = parseAeron(decodeText(raw));
+      const now = Date.now();
+      aeronLastSignal = new Date(now).toISOString();
+      // Geen titel (bijv. jingle die niet gepubliceerd mag worden, of externe audio): niets tonen.
+      if (!d.title) {
+        aeron = { title: '', artist: '', receivedAt: aeronLastSignal, expiresAt: 0 };
+      } else {
+        const length = parseDuration(d.length);
+        aeron = {
+          artist: clean(d.artist, 200), title: clean(d.title, 200), start: clean(d.start, 20), length: clean(d.length, 20), type: clean(d.type, 40),
+          cover: await lookupCover(d.artist || '', d.title),
+          receivedAt: aeronLastSignal,
+          expiresAt: now + (length > 0 ? (length + 90) * 1000 : 10 * 60 * 1000), // na afloop van de plaat (+ marge) niet meer tonen
+        };
+      }
+      save('aeron', aeron);
+      return send(res, 200, { ok: true, nowPlaying: nowPlaying() });
+    }
+
+    // --- Beheer ---
+    if (p === '/api/admin/login' && req.method === 'POST') {
+      const b = await readBody(req);
+      const a = Buffer.from(String(b.password || '')), e = Buffer.from(ADMIN_PASSWORD);
+      if (a.length !== e.length || !crypto.timingSafeEqual(a, e)) {
+        await new Promise(r => setTimeout(r, 800));
+        return send(res, 401, { error: 'Onjuist wachtwoord.' });
+      }
+      const token = crypto.randomBytes(24).toString('hex');
+      sessions.add(token);
+      const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+      return send(res, 200, { ok: true }, { 'Set-Cookie': `admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000${secure}` });
+    }
+
+    if (p.startsWith('/api/admin/')) {
+      if (!isAdmin(req)) return send(res, 401, { error: 'Log eerst in.' });
+
+      if (p === '/api/admin/data' && req.method === 'GET') {
+        const { aeronKey, ...settings } = db.settings;
+        return send(res, 200, { requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, aeron: { lastSignal: aeronLastSignal, current: aeron } });
+      }
+
+      // Kant-en-klare bestanden voor AerOn, met het juiste adres en de geheime sleutel erin.
+      if (p === '/api/admin/aeron-files' && req.method === 'GET') {
+        const base = clean(url.searchParams.get('base'), 300).replace(/\/+$/, '') || `http://${req.headers.host}`;
+        const folder = clean(url.searchParams.get('folder'), 300).replace(/\\+$/, '') || 'P:\\AerOn Studio Data\\Export';
+        return send(res, 200, {
+          header: '<#ItemsOnAir_NuOpDeRadioOnAir>\r\n',
+          item: 'ARTIST=<#Artist>\r\nTITLE=<#Title>\r\nSTART=<#Track_Start>\r\nLENGTH=<#Track_Length>\r\nTYPE=<#SongType>\r\n',
+          bat: [
+            '@echo off',
+            'rem Stuurt "nu op de radio" van AerOn naar de app. Wordt door AerOn gestart na elke trackwissel.',
+            `set "EXPORT=${folder}\\Target\\NuOpDeRadio.txt"`,
+            `set "URL=${base}/api/aeron"`,
+            `set "KEY=${db.settings.aeronKey}"`,
+            'curl.exe -s -m 5 --retry 2 --retry-delay 1 -X POST -H "X-Api-Key: %KEY%" -H "Content-Type: text/plain" --data-binary "@%EXPORT%" "%URL%" > "%~dp0NuOpDeRadio-log.txt" 2>&1',
+            '',
+          ].join('\r\n'),
+          folder,
+        });
+      }
+
+      if (p === '/api/admin/aeron-key' && req.method === 'POST') {
+        db.settings.aeronKey = crypto.randomBytes(18).toString('hex');
+        save('settings', db.settings);
+        return send(res, 200, { ok: true });
+      }
+
+      const m = p.match(/^\/api\/admin\/(requests|tips)\/([\w-]+)$/);
+      if (m) {
+        const list = db[m[1]];
+        const i = list.findIndex(x => x.id === m[2]);
+        if (i < 0) return send(res, 404, { error: 'Niet gevonden' });
+        if (req.method === 'DELETE') list.splice(i, 1);
+        else if (req.method === 'PATCH') {
+          const b = await readBody(req);
+          if (['nieuw', 'gedraaid', 'afgehandeld', 'overgeslagen'].includes(b.status)) list[i].status = b.status;
+        }
+        save(m[1], list);
+        return send(res, 200, { ok: true });
+      }
+
+      if (p === '/api/admin/now-playing' && req.method === 'POST') {
+        const b = await readBody(req);
+        db.settings.manualNowPlaying = b.title
+          ? { title: clean(b.title, 200), artist: clean(b.artist, 200), cover: clean(b.cover, 500), setAt: new Date().toISOString() }
+          : null;
+        save('settings', db.settings);
+        return send(res, 200, { ok: true });
+      }
+
+      if (p === '/api/admin/settings' && req.method === 'POST') {
+        const b = await readBody(req);
+        if (b.programName !== undefined) db.settings.programName = clean(b.programName, 80) || db.settings.programName;
+        if (b.tagline !== undefined) db.settings.tagline = clean(b.tagline, 140);
+        if (b.requestsOpen !== undefined) db.settings.requestsOpen = !!b.requestsOpen;
+        save('settings', db.settings);
+        return send(res, 200, { ok: true });
+      }
+
+      if (p === '/api/admin/logout' && req.method === 'POST') {
+        const m2 = (req.headers.cookie || '').match(/(?:^|;\s*)admin=([a-f0-9]+)/);
+        if (m2) sessions.delete(m2[1]);
+        return send(res, 200, { ok: true }, { 'Set-Cookie': 'admin=; Path=/; Max-Age=0' });
+      }
+      return send(res, 404, { error: 'Onbekende actie' });
+    }
+
+    if (req.method === 'GET') return serveStatic(req, res, p);
+    send(res, 404, { error: 'Niet gevonden' });
+  } catch (err) {
+    console.error(err);
+    send(res, 500, { error: 'Er ging iets mis. Probeer het opnieuw.' });
+  }
+});
+
+server.listen(PORT, () => console.log(`📻 Radio-app draait op http://localhost:${PORT}  (beheer: /beheer)`));
