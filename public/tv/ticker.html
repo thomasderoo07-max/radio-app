@@ -27,10 +27,9 @@
   .bar.on { transform: translateY(0); opacity: 1; }
 
   .label {
-    flex: none; display: flex; align-items: center; gap: 14px; padding: 0 26px;
-    background: #06a099; color: #fff; font-weight: 800; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+    flex: none; display: flex; align-items: center; padding: 0 16px;
+    background: #06a099; color: #fff; font-weight: 800; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
   }
-  .label .waves { width: 30px; height: 30px; }
   .clock {
     flex: none; display: flex; align-items: center; padding: 0 22px;
     background: #22155f; color: #fff; font-weight: 700; font-size: 28px; letter-spacing: .02em;
@@ -57,10 +56,7 @@
 <body>
 <div id="stage">
   <div class="bar" id="bar">
-    <div class="label">
-      <svg class="waves" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>
-      <span id="label">RTV PURMEREND</span>
-    </div>
+    <div class="label"><span id="label">RTV PURMEREND</span></div>
     <div class="clock" id="clock">--:--</div>
     <div class="scroller" id="scroller"><div class="track" id="track"></div></div>
   </div>
