@@ -118,6 +118,32 @@
   .prog-chip.own b { color: #fff; }
   .prog-none { font-size: 26px; color: rgba(255,255,255,.5); font-weight: 600; }
 
+  /* 4b. Programmering per dag */
+  .slide > * { min-width: 0; max-width: 100%; }
+  .dayview { width: 100%; }
+  .dayview h2 { margin: 0 0 22px; font-size: 60px; font-weight: 900; letter-spacing: -.01em; }
+  .dayview h2 small { display: block; font-size: 28px; font-weight: 700; color: #5fe3d9; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
+  .pgrid { display: grid; gap: 12px; }
+  .prow { display: flex; align-items: center; gap: 36px; padding: 14px 28px; border-radius: 20px; background: rgba(255,255,255,.07); border: 2px solid transparent; min-width: 0; }
+  .prow.own { background: rgba(6,160,153,.28); border-color: #06a099; }
+  .prow.now { border-color: #ff5c8a; }
+  .ptime { width: 230px; flex: none; font-size: 40px; font-weight: 800; color: #5fe3d9; white-space: nowrap; }
+  .ptime small { font-size: 28px; color: rgba(255,255,255,.5); font-weight: 600; }
+  .pmain { min-width: 0; flex: 1; }
+  .ptitle { font-size: 44px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pdesc { font-size: 26px; font-weight: 600; color: rgba(255,255,255,.7); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pbadge { flex: none; padding: 8px 18px; border-radius: 999px; background: #e0245e; font-size: 24px; font-weight: 800; letter-spacing: .08em; }
+  .ptitle { font-size: 40px; }
+  .pdesc { font-size: 24px; }
+  .dayview.compact .prow { padding: 9px 24px; }
+  .dayview.compact .ptime { font-size: 32px; }
+  .dayview.compact .ptitle { font-size: 33px; }
+  .dayview.compact .pdesc { font-size: 21px; margin-top: 2px; }
+  .dayview.dense .pgrid { gap: 8px; }
+  .dayview.dense .prow { padding: 8px 24px; }
+  .dayview.dense .ptitle { font-size: 30px; }
+  .dayview.dense .pdesc { display: none; }
+
   /* 5. Straks in de playlist */
   .up { width: 100%; }
   .up h2 { margin: 0 0 36px; font-size: 64px; font-weight: 900; }
@@ -262,6 +288,24 @@
         '<div class="sub">Scan de QR-code met je telefoon, kies je favoriete nummer en zet er eventueel een groet bij.</div></div>' +
         '<div class="qr-card"><div class="qr-box">' + qrHtml(url) + '</div><div class="qr-hint">Richt je camera op de code</div></div></div>';
     }
+    if (s.type === 'scheduleday') {
+      var day = (d.guide || [])[s.day];
+      if (!day) return '';
+      var heading = s.day === 0 ? 'Vandaag' : s.day === 1 ? 'Morgen' : day.label.charAt(0).toUpperCase() + day.label.slice(1);
+      var t = amsterdam(), nowStr = two(t.h) + ':' + two(t.m);
+      var items = day.items, rowsHtml = '';
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k], end = items[k + 1] ? items[k + 1].time : null;
+        var isNow = s.day === 0 && it.time <= nowStr && (!end || nowStr < end);
+        rowsHtml += '<div class="prow' + (it.own ? ' own' : '') + (isNow ? ' now' : '') + '">' +
+          '<div class="ptime">' + esc(it.time) + (end ? '<small> – ' + esc(end) + '</small>' : '') + '</div>' +
+          '<div class="pmain"><div class="ptitle">' + esc(it.title) + '</div>' + (it.desc ? '<div class="pdesc">' + esc(it.desc) + '</div>' : '') + '</div>' +
+          (isNow ? '<div class="pbadge">NU</div>' : '') + '</div>';
+      }
+      if (!items.length) rowsHtml = '<div class="prow"><div class="pmain"><div class="ptitle">De hele dag de lekkerste muziek NON-Stop</div></div></div>';
+      return '<div class="dayview' + (items.length > 6 ? ' compact dense' : items.length > 5 ? ' compact' : '') + '"><h2><small>Programmering RTV Purmerend</small>' + esc(heading) + (s.day > 1 ? '' : ' <span class="teal">' + esc(day.label.split(' ').slice(1).join(' ')) + '</span>') + '</h2>' +
+        '<div class="pgrid">' + rowsHtml + '</div></div>';
+    }
     if (s.type === 'schedule') {
       var rows = '', g = d.guide || [];
       for (var i = 0; i < g.length && i < 7; i++) {
@@ -284,15 +328,37 @@
     }
     return '';
   }
-  // Alleen dia's tonen waar iets in staat
+  // Alleen dia's tonen waar iets in staat. De programmering wordt opgesplitst in één dia per dag.
+  var roundPos = 0; // bij 'één dag per ronde': welke dag is nu aan de beurt
+  function scheduleDays(d) {
+    var out = [], g = d.guide || [];
+    for (var i = 0; i < g.length; i++) if (!d.skipEmptyDays || g[i].items.length) out.push(i);
+    return out;
+  }
   function available(d) {
-    return (d.slides || []).filter(function (s) {
-      if (s.type === 'nowplaying') return !!d.track;
-      if (s.type === 'upnext') return d.upnext && d.upnext.length > 0;
-      if (s.type === 'schedule') return d.guide && d.guide.length > 0;
-      if (s.type === 'custom') return !!(s.title || s.text);
-      return true;
+    var res = [];
+    if (FIXED && /^schedule(-\d+)?$/.test(FIXED)) { // voorbeeld van één dag (beheerpagina)
+      return [{ id: FIXED, type: 'scheduleday', day: FIXED === 'schedule' ? 0 : +FIXED.split('-')[1] }];
+    }
+    (d.slides || []).forEach(function (s) {
+      if (s.type === 'nowplaying' && !d.track) return;
+      if (s.type === 'upnext' && !(d.upnext && d.upnext.length)) return;
+      if (s.type === 'custom' && !(s.title || s.text)) return;
+      if (s.type === 'schedule') {
+        var days = scheduleDays(d);
+        if (!days.length) return;
+        if (d.scheduleMode === 'round') res.push({ id: 'schedule', type: 'scheduleday', day: days[roundPos % days.length] });
+        else days.forEach(function (i) { res.push({ id: 'schedule-' + i, type: 'scheduleday', day: i }); });
+        return;
+      }
+      res.push(s);
     });
+    return res;
+  }
+  function nowIndex(day) { // welk programma loopt nu (alleen vandaag)
+    var t = amsterdam(), n = two(t.h) + ':' + two(t.m), idx = -1;
+    for (var i = 0; i < day.items.length; i++) if (day.items[i].time <= n) idx = i;
+    return idx;
   }
 
   // ---------- Diashow ----------
@@ -302,6 +368,7 @@
     if (s.type === 'program') return s.id + '|' + d.programName + '|' + d.onAir + '|' + JSON.stringify(d.schedule);
     if (s.type === 'upnext') return s.id + '|' + JSON.stringify(d.upnext);
     if (s.type === 'schedule') return s.id + '|' + JSON.stringify(d.guide);
+    if (s.type === 'scheduleday') { var dy = (d.guide || [])[s.day]; return s.id + '|' + s.day + '|' + JSON.stringify(dy) + '|' + (s.day === 0 && dy ? nowIndex(dy) : ''); }
     if (s.type === 'request') return s.id + '|' + (d.qrUrl || location.origin);
     return s.id + '|' + s.title + '|' + s.text;
   }
@@ -310,7 +377,7 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) s = list[i];
     if (!s) return;
     var el = document.createElement('div');
-    var base = s.type === 'schedule' ? 'slide top' : 'slide';   // programmering bovenaan uitlijnen
+    var base = s.type === 'schedule' || s.type === 'scheduleday' ? 'slide top' : 'slide';   // programmering bovenaan uitlijnen
     el.className = base;
     el.innerHTML = slideHtml(s, data);
     $('slides').appendChild(el);
@@ -323,6 +390,10 @@
   }
   function nextSlide() {
     if (!list.length) return;
+    if (curId === 'schedule' && data && data.scheduleMode === 'round') { // volgende ronde: volgende dag
+      roundPos++;
+      list = available(data);
+    }
     var idx = -1;
     for (var i = 0; i < list.length; i++) if (list[i].id === curId) idx = i;
     show(list[(idx + 1) % list.length].id);

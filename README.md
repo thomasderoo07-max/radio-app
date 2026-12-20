@@ -96,11 +96,21 @@ Bovenaan staat een vaste kop met RTV Purmerend, de programmanaam, de **ON AIR**-
 1. **Programma:** Thomas In De Middag, elke zaterdag van 12:00 tot 14:00 op RTV Purmerend, met een aftelling ("Live over 5 dagen") of "We zijn nu live".
 2. **Nu op de radio:** grote hoes, titel, artiest en voortgang. Bij een nieuw nummer springt de diashow hier direct naartoe (in te stellen).
 3. **Vraag je plaat aan:** met een **QR-code** naar de app. Die wordt gemaakt met *qrcode-generator* via cdnjs. Standaard is het adres van de app; je kunt een ander adres instellen.
-4. **Programmering RTV Purmerend:** de rest van de week. Die wordt elke 3 uur automatisch opgehaald van `rtvpurmerend.nl/radio/gids?date=…`, en "NON-Stop" laat je optioneel weg.
+4. **Programmering RTV Purmerend:** **één dia per dag** (vandaag, morgen, enz.) met tijd, programma, omschrijving, je eigen programma uitgelicht en "NU" bij wat er op dat moment loopt. Kies tussen *alle dagen achter elkaar* of *één dag per ronde*, hoeveel dagen vooruit, en of lege dagen worden overgeslagen.
 5. **Straks in de playlist:** de volgende 3 nummers.
 6. **Eigen dia's:** een titel en tekst, bijvoorbeeld "Vandaag te gast: …".
 
 Een dia zonder inhoud (bijvoorbeeld geen nummer bekend) wordt vanzelf overgeslagen. **Groeten** (📺 Op scherm) verschijnen over de diashow heen en verdwijnen na het ingestelde aantal seconden. Met `?slide=<id>` toon je één dia vast (dat doet het 👁-voorbeeld), en met `?debug=1` krijg je een diagnose in beeld. CasparCG `next()` gaat naar de volgende dia.
+
+## Programmering (eigen weekschema)
+
+Onder **Beheer → Programmering** beheer je zelf het vaste weekschema (ma t/m zo): begintijd, naam en een korte omschrijving per programma. Een programma loopt tot het volgende begint. Bij de eerste start wordt het schema eenmalig gevuld met wat er op rtvpurmerend.nl staat; daarna pas je het zelf aan. Je kunt ook:
+
+- de programmering van de website opnieuw **overnemen** (vervangt je eigen schema);
+- **kopiëren naar ma–vr** voor programma's die elke werkdag hetzelfde zijn;
+- als bron de **website** kiezen (die wordt elke 3 uur opgehaald) in plaats van je eigen schema.
+
+Rechts zie je meteen hoe de gekozen dag op het studioscherm staat.
 
 ## Opslag
 

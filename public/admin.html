@@ -215,6 +215,19 @@
     .st-greet-now .grow { flex: 1; min-width: 0; }
     .st-greet-now .grow p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+    /* ---------- Programmering ---------- */
+    .pr-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
+    .pr-days button { border: 0; background: transparent; color: var(--muted); padding: 8px 4px; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; }
+    .pr-days button small { display: block; font-weight: 500; font-size: .72rem; }
+    .pr-days button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+    .pr-days button[aria-selected="true"] small { color: inherit; opacity: .85; }
+    .pr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .pr-list li { display: grid; grid-template-columns: 110px 1fr auto; gap: 6px; align-items: start; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+    .pr-list li input { padding: 8px 10px; background: var(--surface); }
+    .pr-list li .pr-desc { grid-column: 2 / 3; font-size: .88rem; }
+    .pr-list li.own { outline: 2px solid var(--teal); }
+    #prEditor.readonly .pr-list, #prEditor.readonly .actions { opacity: .45; pointer-events: none; }
+
     /* ---------- Playlist ---------- */
     .pl-progress { margin-top: 14px; }
     .pl-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
@@ -298,6 +311,9 @@
         <li><a href="#studio" data-view="studio" title="Studio Vormgeving">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="9" height="7" rx="1.5"/><rect x="13" y="4" width="9" height="7" rx="1.5"/><path d="M6.5 11v3M17.5 11v3M4 20h16M12 14v6"/></svg>
           <span class="label">Studio Vormgeving</span> <span class="dot" id="navOnAir"></span></a></li>
+        <li><a href="#programmering" data-view="programmering" title="Programmering">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h6"/></svg>
+          <span class="label">Programmering</span></a></li>
         <li><a href="#aeron" data-view="aeron" title="AerOn Connectie">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>
           <span class="label">AerOn Connectie</span> <span class="dot" id="navDot"></span></a></li>
@@ -605,7 +621,17 @@
                 </div>
                 <label class="switch"><input type="checkbox" id="stJump"> Bij een nieuw nummer direct naar "Nu op de radio"</label>
                 <label class="switch"><input type="checkbox" id="stClock"> Klok in de kop</label>
-                <label class="switch"><input type="checkbox" id="stNonStop"> "NON-Stop" weglaten uit de programmering</label>
+                <h3 class="tk-sub">Programmering</h3>
+                <div class="seg" role="radiogroup" aria-label="Weergave programmering" style="margin-top:8px">
+                  <input type="radio" name="stSchedMode" id="sm-seq" value="sequence"><label for="sm-seq">Alle dagen achter elkaar</label>
+                  <input type="radio" name="stSchedMode" id="sm-round" value="round"><label for="sm-round">Eén dag per ronde</label>
+                </div>
+                <div class="row" style="margin-top:4px">
+                  <div><label for="stSchedDays">Aantal dagen vooruit</label><input id="stSchedDays" type="number" min="1" max="7"></div>
+                </div>
+                <label class="switch"><input type="checkbox" id="stSkipEmpty"> Dagen zonder programma's overslaan</label>
+                <label class="switch"><input type="checkbox" id="stNonStop"> "NON-Stop" weglaten (alleen bij de website als bron)</label>
+                <p class="small muted" style="margin-top:6px">Het weekschema zelf pas je aan onder <a href="#programmering">Programmering</a>.</p>
                 <label for="stQr">QR-code verwijst naar</label>
                 <input id="stQr" maxlength="300" placeholder="Leeg = het adres van deze app">
                 <p class="small muted" style="margin-top:6px" id="stGuideInfo"></p>
@@ -618,6 +644,44 @@
                 <p class="small muted" style="margin-top:8px">Laat het item gewoon doorlopen: alles wat je hier wijzigt, staat binnen een paar seconden op de schermen. Lukt iets niet? Zet <code>?debug=1</code> achter het adres.</p>
               </section>
             </div>
+          </div>
+        </section>
+
+        <!-- ===== Programmering ===== -->
+        <section class="view" data-view="programmering" aria-labelledby="h-programmering" hidden>
+          <div class="page-head">
+            <div><h1 id="h-programmering">Programmering</h1><p>Het weekschema van RTV Purmerend, zoals het op de studioschermen staat.</p></div>
+          </div>
+
+          <section class="card">
+            <div class="card-head"><h2>Bron</h2><span class="small muted" id="prSaved" role="status"></span></div>
+            <div class="seg" role="radiogroup" aria-label="Bron van de programmering">
+              <input type="radio" name="prSource" id="pr-manual" value="manual"><label for="pr-manual">Eigen programmering</label>
+              <input type="radio" name="prSource" id="pr-website" value="website"><label for="pr-website">Website rtvpurmerend.nl</label>
+            </div>
+            <p class="small muted" style="margin-top:10px" id="prSourceHelp"></p>
+            <div class="actions" style="margin-top:10px">
+              <button class="btn ghost sm" id="prImport">Programmering van de website overnemen</button>
+              <button class="btn ghost sm" id="prRefresh">Website opnieuw ophalen</button>
+            </div>
+          </section>
+
+          <div class="tv-grid">
+            <section class="card" id="prEditor">
+              <div class="card-head"><h2>Weekschema</h2></div>
+              <div class="pr-days" role="tablist" id="prDays"></div>
+              <ul class="pr-list" id="prList"></ul>
+              <div class="actions" style="margin-top:12px">
+                <button class="btn ghost sm" id="prAdd">+ Programma toevoegen</button>
+                <button class="btn ghost sm" id="prCopyWeekdays" title="Zet de programma's van deze dag ook op maandag t/m vrijdag">Kopieer naar ma–vr</button>
+              </div>
+              <p class="small muted" style="margin-top:10px">Een programma loopt tot het volgende begint. Wijzigingen worden automatisch opgeslagen en staan binnen een paar seconden op de schermen.</p>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Zo staat het in beeld</h2></div>
+              <div class="tv-preview studio-preview"><iframe id="prPreview" title="Voorbeeld programmering" tabindex="-1"></iframe></div>
+              <p class="small muted" style="margin-top:8px" id="prPreviewInfo"></p>
+            </section>
           </div>
         </section>
 
@@ -716,7 +780,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
-const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', playlist: 'Playlist', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
+const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', playlist: 'Playlist', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
 
 // ---------- Menubalk in-/uitklappen (onthouden per apparaat) ----------
@@ -861,6 +925,7 @@ function render() {
   renderTicker(settings.ticker);
   renderNpTv();
   renderStudio();
+  renderProgramming();
   renderPlaylist();
 
   // Instellingen (alleen invullen als je er niet in aan het typen bent)
@@ -1223,6 +1288,8 @@ function renderStudio() {
   document.querySelectorAll('[name=stOnAir]').forEach(r => r.checked = r.value === s.onAir);
   $('#stClock').checked = s.showClock; $('#stJump').checked = s.jumpToNowPlaying; $('#stNonStop').checked = s.hideNonStop;
   $('#stSec').value = s.slideSeconds; $('#stQr').value = s.qrUrl || '';
+  document.querySelectorAll('[name=stSchedMode]').forEach(r => r.checked = r.value === (s.scheduleMode || 'sequence'));
+  $('#stSchedDays').value = s.scheduleDays || 7; $('#stSkipEmpty').checked = s.skipEmptyDays !== false;
   $('#stGSec').value = s.greetingSeconds;
   stSlides = (s.slides || []).map(x => ({ ...x }));
   drawSlides();
@@ -1233,7 +1300,7 @@ const SLIDE_INFO = {
   program: ['📻', 'Programma', 'Thomas In De Middag, elke zaterdag 12–14 op RTV Purmerend, met aftellen of "nu live"'],
   nowplaying: ['🎵', 'Nu op de radio', 'Hoes, titel, artiest en voortgang (alleen als er een nummer bekend is)'],
   request: ['📱', 'Vraag je plaat aan', 'Met QR-code naar de app'],
-  schedule: ['📅', 'Programmering RTV Purmerend', 'De rest van de week, automatisch van rtvpurmerend.nl'],
+  schedule: ['📅', 'Programmering RTV Purmerend', 'Eén dia per dag, uit je eigen weekschema (Programmering)'],
   upnext: ['⏭️', 'Straks in de playlist', 'De volgende 3 nummers uit je playlist'],
 };
 let stSlides = [], stSlidesTimer = null, stPreviewSlide = null;
@@ -1309,7 +1376,9 @@ async function saveStudio(patch, msg) {
   return r;
 }
 document.querySelectorAll('[name=stOnAir]').forEach(r => r.onchange = () => saveStudio({ onAir: r.value }));
-[['#stClock', 'showClock'], ['#stJump', 'jumpToNowPlaying'], ['#stNonStop', 'hideNonStop']].forEach(([sel, key]) => {
+document.querySelectorAll('[name=stSchedMode]').forEach(r => r.onchange = () => { r.blur(); saveStudio({ scheduleMode: r.value }); });
+$('#stSchedDays').onchange = () => saveStudio({ scheduleDays: Number($('#stSchedDays').value) });
+[['#stClock', 'showClock'], ['#stJump', 'jumpToNowPlaying'], ['#stNonStop', 'hideNonStop'], ['#stSkipEmpty', 'skipEmptyDays']].forEach(([sel, key]) => {
   $(sel).onchange = () => saveStudio({ [key]: $(sel).checked });
 });
 $('#stSec').onchange = () => saveStudio({ slideSeconds: Number($('#stSec').value) });
@@ -1333,6 +1402,121 @@ async function greetFromRequest(id) {
   const req = data.requests.find(x => x.id === id); if (req) req.onScreenAt = new Date().toISOString();
   renderStudio();
 }
+
+// ---------- Programmering (eigen weekschema) ----------
+const prBox = $('section.view[data-view="programmering"]');
+const WD = [['Zo', 'zondag'], ['Ma', 'maandag'], ['Di', 'dinsdag'], ['Wo', 'woensdag'], ['Do', 'donderdag'], ['Vr', 'vrijdag'], ['Za', 'zaterdag']];
+const WD_ORDER = [1, 2, 3, 4, 5, 6, 0]; // maandag eerst
+let prWeek = null, prDay = null, prTimer = null, prPreviewKey = '';
+function renderProgramming() {
+  const pr = data.settings.programming; if (!pr) return;
+  const today = amsterdamNow().day;
+  if (prDay === null) prDay = today;
+  document.querySelectorAll('[name=prSource]').forEach(r => { if (document.activeElement !== r) r.checked = r.value === pr.source; });
+  const fetched = data.studio && data.studio.guideFetchedAt ? time(new Date(data.studio.guideFetchedAt).toISOString()) : 'nog niet';
+  $('#prSourceHelp').textContent = pr.source === 'manual'
+    ? 'De studioschermen tonen jouw eigen weekschema hieronder. De website wordt alleen gebruikt als je hem overneemt.'
+    : `De studioschermen tonen de programmering van rtvpurmerend.nl (laatst opgehaald: ${fetched}). Het weekschema hieronder wordt dan niet gebruikt.`;
+  $('#prEditor').classList.toggle('readonly', pr.source !== 'manual');
+
+  // dag-tabs
+  $('#prDays').innerHTML = WD_ORDER.map(d => {
+    const n = (pr.week[d] || []).length;
+    return `<button role="tab" aria-selected="${d === prDay}" data-pr-day="${d}">${WD[d][0]}<small>${d === today ? 'vandaag' : n + ' prog.'}</small></button>`;
+  }).join('');
+
+  // voorbeeld van de dia voor de gekozen dag (de eerstvolgende keer dat die dag voorkomt)
+  const offset = (prDay - today + 7) % 7;
+  const key = 'schedule-' + offset;
+  if (key !== prPreviewKey) { prPreviewKey = key; $('#prPreview').src = '/tv/studio?slide=' + key; }
+  $('#prPreviewInfo').textContent = `Voorbeeld van ${offset === 0 ? 'vandaag' : offset === 1 ? 'morgen' : WD[prDay][1]} op het studioscherm.`;
+
+  if (prBox.contains(document.activeElement) || prTimer) return; // niet overschrijven terwijl je typt
+  prWeek = {}; for (let d = 0; d < 7; d++) prWeek[d] = (pr.week[d] || []).map(x => ({ ...x })).sort((a, b) => a.time.localeCompare(b.time));
+  drawProgramList();
+}
+function drawProgramList() {
+  const list = prWeek[prDay] || [];
+  const own = String(data.settings.programName || '').toLowerCase().trim();
+  $('#prList').innerHTML = list.length ? list.map((x, i) => `
+    <li class="${String(x.title).toLowerCase().trim() === own ? 'own' : ''}">
+      <input type="time" data-pr-time="${i}" value="${esc(x.time)}" aria-label="Begintijd">
+      <input type="text" data-pr-title="${i}" value="${esc(x.title)}" maxlength="80" placeholder="Naam programma" aria-label="Naam programma">
+      <button class="icon-sm" data-pr-del="${i}" title="Verwijderen" aria-label="Verwijderen">✕</button>
+      <input type="text" class="pr-desc" data-pr-desc="${i}" value="${esc(x.desc || '')}" maxlength="200" placeholder="Korte omschrijving of presentator (optioneel)" aria-label="Omschrijving">
+    </li>`).join('') : `<li class="muted small" style="display:block">Nog geen programma's op ${WD[prDay][1]}. Op de studioschermen wordt deze dag dan overgeslagen.</li>`;
+}
+function savePrSoon(delay) {
+  clearTimeout(prTimer);
+  prTimer = setTimeout(async () => {
+    try {
+      const r = await api('/api/admin/programming', 'POST', { week: prWeek });
+      if (r.programming) data.settings.programming = r.programming;
+      $('#prSaved').textContent = 'Opgeslagen ✓';
+      clearTimeout(savePrSoon.t); savePrSoon.t = setTimeout(() => $('#prSaved').textContent = '', 2000);
+    } finally { prTimer = null; }
+  }, delay == null ? 700 : delay);
+}
+$('#prDays').addEventListener('click', e => {
+  const b = e.target.closest('[data-pr-day]'); if (!b) return;
+  prDay = +b.dataset.prDay;
+  if (document.activeElement && prBox.contains(document.activeElement)) document.activeElement.blur();
+  renderProgramming(); drawProgramList();
+});
+$('#prList').addEventListener('input', e => {
+  const d = e.target.dataset, list = prWeek[prDay];
+  if (d.prTime !== undefined) list[d.prTime].time = e.target.value;
+  else if (d.prTitle !== undefined) list[d.prTitle].title = e.target.value;
+  else if (d.prDesc !== undefined) list[d.prDesc].desc = e.target.value;
+  else return;
+  savePrSoon();
+});
+$('#prList').addEventListener('focusout', e => { // na het wijzigen van een tijd: op volgorde zetten
+  if (e.target.dataset.prTime === undefined) return;
+  setTimeout(() => {
+    if (prBox.querySelector('#prList').contains(document.activeElement)) return;
+    prWeek[prDay].sort((a, b) => a.time.localeCompare(b.time)); drawProgramList();
+  }, 0);
+});
+$('#prList').addEventListener('click', e => {
+  const b = e.target.closest('[data-pr-del]'); if (!b) return;
+  const x = prWeek[prDay][+b.dataset.prDel];
+  if (x.title && !confirm(`"${x.title}" verwijderen van ${WD[prDay][1]}?`)) return;
+  prWeek[prDay].splice(+b.dataset.prDel, 1); drawProgramList(); savePrSoon(0);
+});
+$('#prAdd').onclick = () => {
+  const list = prWeek[prDay];
+  const last = list[list.length - 1];
+  const t = last ? String((+last.time.slice(0, 2) + 2) % 24).padStart(2, '0') + ':00' : '12:00';
+  list.push({ id: 'p' + Date.now().toString(36), time: t, title: '', desc: '' });
+  drawProgramList();
+  $(`[data-pr-title="${list.length - 1}"]`).focus();
+};
+$('#prCopyWeekdays').onclick = () => {
+  if (!confirm(`De programma's van ${WD[prDay][1]} ook op maandag t/m vrijdag zetten? Wat daar nu staat wordt vervangen.`)) return;
+  for (const d of [1, 2, 3, 4, 5]) if (d !== prDay) prWeek[d] = prWeek[prDay].map(x => ({ ...x, id: 'p' + Math.random().toString(36).slice(2, 10) }));
+  savePrSoon(0); renderProgramming();
+};
+document.querySelectorAll('[name=prSource]').forEach(r => r.onchange = async () => {
+  const res = await api('/api/admin/programming', 'POST', { source: r.value });
+  if (res.programming) data.settings.programming = res.programming;
+  r.blur(); renderProgramming();
+});
+$('#prImport').onclick = async () => {
+  if (!confirm('De programmering van rtvpurmerend.nl overnemen in je eigen weekschema? Wat je nu hebt staan wordt vervangen.')) return;
+  const res = await api('/api/admin/programming', 'POST', { importWebsite: true });
+  if (res.error) return alert(res.error);
+  data.settings.programming = res.programming; prTimer = null;
+  document.activeElement.blur(); renderProgramming();
+  $('#prSaved').textContent = 'Overgenomen ✓';
+};
+$('#prRefresh').onclick = async () => {
+  $('#prRefresh').disabled = true; $('#prRefresh').textContent = 'Bezig met ophalen…';
+  const res = await api('/api/admin/programming', 'POST', { refreshWebsite: true });
+  if (data.studio) data.studio.guideFetchedAt = res.guideFetchedAt;
+  $('#prRefresh').disabled = false; $('#prRefresh').textContent = 'Website opnieuw ophalen';
+  renderProgramming();
+};
 
 // ---------- TV Vormgeving: Now Playing rechtsboven ----------
 function renderNpTv() {

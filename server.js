@@ -78,6 +78,9 @@ db.settings.studio = {
   jumpToNowPlaying: true, // bij een nieuw nummer direct naar de Now Playing-dia
   hideNonStop: true,      // "NON-Stop" niet tonen in de programmering
   qrUrl: '',              // leeg = het adres van deze app
+  scheduleDays: 7,        // hoeveel dagen vooruit in de programmering
+  scheduleMode: 'sequence', // 'sequence' = alle dagen achter elkaar, 'round' = één dag per ronde
+  skipEmptyDays: true,    // dagen zonder programma's overslaan
   ...(db.settings.studio || {}),
 };
 // Dia's: ingebouwde dia's altijd aanwezig, eigen dia's (type 'custom') erbij
@@ -502,6 +505,49 @@ async function refreshGuide() {
 }
 refreshGuide();
 setInterval(refreshGuide, 3 * 60 * 60 * 1000);
+
+// ---------- Eigen programmering (vast weekschema, zelf te beheren) ----------
+// week: { 0: [...], 1: [...], … 6: [...] }  (0 = zondag … 6 = zaterdag), items: { id, time 'HH:MM', title, desc }
+if (!db.settings.programming) db.settings.programming = { source: 'manual', autoSeed: true };
+db.settings.programming.week = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], ...(db.settings.programming.week || {}) };
+const sortByTime = list => list.slice().sort((a, b) => a.time.localeCompare(b.time));
+function seedFromWebsite() { // programmering van de website overnemen als vast weekschema (per weekdag)
+  const week = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  for (const d of guide.days) {
+    const wd = new Date(d.date + 'T12:00:00').getDay();
+    week[wd] = d.items.filter(x => !/^non-?stop$/i.test(x.title))
+      .map(x => ({ id: crypto.randomUUID(), time: x.time, title: x.title, desc: x.desc || '' }));
+  }
+  db.settings.programming.week = week;
+  delete db.settings.programming.autoSeed;
+  save('settings', db.settings);
+}
+// Eenmalig: eigen programmering vullen zodra de website-gids binnen is (daarna pas je hem zelf aan)
+const seedTimer = setInterval(() => {
+  const pr = db.settings.programming;
+  if (!pr.autoSeed) return clearInterval(seedTimer);
+  const empty = Object.values(pr.week).every(l => !l.length);
+  if (!empty) { delete pr.autoSeed; save('settings', db.settings); return clearInterval(seedTimer); }
+  if (guide.days.some(d => d.items.length)) { seedFromWebsite(); clearInterval(seedTimer); }
+}, 5000);
+function programmingDays(n) { // de komende n dagen volgens de gekozen bron
+  const pr = db.settings.programming, st = db.settings.studio, days = [];
+  const ownName = String(db.settings.programName || '').toLowerCase().trim();
+  const isOwn = t => String(t || '').toLowerCase().trim() === ownName;
+  for (let i = 0; i < n; i++) {
+    const date = amsterdamDate(i);
+    const label = new Date(date + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+    let items;
+    if (pr.source === 'website') {
+      const day = guide.days.find(d => d.date === date);
+      items = day ? day.items.filter(x => !(st.hideNonStop && /^non-?stop$/i.test(x.title))) : [];
+    } else {
+      items = sortByTime(pr.week[new Date(date + 'T12:00:00').getDay()] || []);
+    }
+    days.push({ date, label, items: items.map(x => ({ time: x.time, title: x.title, desc: x.desc || '', own: isOwn(x.title) })) });
+  }
+  return days;
+}
 setInterval(() => { if (guide.days[0] && guide.days[0].date !== amsterdamDate(0)) refreshGuide(); }, 10 * 60 * 1000); // nieuwe dag: meteen verversen
 
 // ---------- Studioscherm (Channel 2): inhoud + live-updates ----------
@@ -529,11 +575,8 @@ function studioPayload() {
     slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
     track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
     upnext: playlistUpcomingList(3),
-    guide: guide.days.filter(d => d.date >= today).map(d => ({
-      date: d.date, label: d.label,
-      items: d.items.filter(i => !(st.hideNonStop && /^non-?stop$/i.test(i.title)))
-        .map(i => ({ time: i.time, title: i.title, own: own(i.title) === own(db.settings.programName) })),
-    })),
+    guide: programmingDays(st.scheduleDays),
+    scheduleMode: st.scheduleMode, skipEmptyDays: st.skipEmptyDays,
     greeting: g ? { id: g.id, name: g.name, text: g.text, song: g.song, until: g.until } : null,
   };
 }
@@ -796,12 +839,39 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true, playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() }, nowPlaying: nowPlaying() });
       }
 
+      if (p === '/api/admin/programming' && req.method === 'POST') {
+        const b = await readBody(req);
+        const pr = db.settings.programming;
+        if (['manual', 'website'].includes(b.source)) pr.source = b.source;
+        if (b.importWebsite) {
+          if (!guide.days.some(d => d.items.length)) return send(res, 400, { error: 'De programmering van de website is nog niet opgehaald. Probeer het zo opnieuw.' });
+          seedFromWebsite();
+        }
+        if (b.week && typeof b.week === 'object') { // volledig weekschema opslaan
+          const week = {};
+          for (let d = 0; d < 7; d++) {
+            const list = Array.isArray(b.week[d]) ? b.week[d] : [];
+            week[d] = sortByTime(list.slice(0, 40)
+              .filter(x => /^\d{2}:\d{2}$/.test(x.time) && String(x.title || '').trim())
+              .map(x => ({ id: /^[\w-]{1,40}$/.test(x.id) ? x.id : crypto.randomUUID(), time: x.time, title: clean(x.title, 80), desc: clean(x.desc, 200) })));
+          }
+          pr.week = week;
+        }
+        if (b.refreshWebsite) await refreshGuide();
+        save('settings', db.settings);
+        broadcastStudio(true);
+        return send(res, 200, { ok: true, programming: pr, guideFetchedAt: guide.fetchedAt, days: programmingDays(7) });
+      }
+
       if (p === '/api/admin/studio' && req.method === 'POST') {
         const b = await readBody(req);
         const st = db.settings.studio;
         if (['auto', 'on', 'off'].includes(b.onAir)) st.onAir = b.onAir;
         for (const k of ['showClock', 'jumpToNowPlaying', 'hideNonStop']) if (b[k] !== undefined) st[k] = !!b[k];
         if (b.slideSeconds !== undefined) st.slideSeconds = Math.max(5, Math.min(120, Math.round(Number(b.slideSeconds) || 12)));
+        if (b.scheduleDays !== undefined) st.scheduleDays = Math.max(1, Math.min(7, Math.round(Number(b.scheduleDays) || 7)));
+        if (['sequence', 'round'].includes(b.scheduleMode)) st.scheduleMode = b.scheduleMode;
+        if (b.skipEmptyDays !== undefined) st.skipEmptyDays = !!b.skipEmptyDays;
         if (b.qrUrl !== undefined) st.qrUrl = /^https?:\/\//i.test(String(b.qrUrl).trim()) || !String(b.qrUrl).trim() ? clean(b.qrUrl, 300) : st.qrUrl;
         if (Array.isArray(b.slides)) { // volgorde, aan/uit en eigen dia's
           const builtinIds = BUILTIN_SLIDES.map(s => s.id);
