@@ -34,7 +34,11 @@ De naam en de ondertitel van het programma pas je aan in de beheerpagina, onder 
 
 ## Hoe "Nu op de radio" werkt
 
-De app heeft vier bronnen. AerOn gaat altijd voor de muziekherkenning; van de overige wint de nieuwste:
+De app heeft vijf bronnen. AerOn en je **playlist** gaan altijd voor de muziekherkenning. Van AerOn, de playlist en handmatig wint de nieuwste.
+
+0. **Playlist** (Beheer → Playlist). Zet vooraf je nummers klaar via Deezer, met hoes en lengte, of zet aanvragen erin met **+ Playlist**. Tijdens de uitzending gebruik je **▶ Volgende** of klik je op een nummer. Met **automatisch doorschuiven** start na afloop vanzelf het volgende nummer. Een nummer blijft tot 30 seconden na zijn lengte staan. Zolang de playlist speelt, staat de muziekherkenning stil.
+
+De overige bronnen:
 
 1. **AerOn (aanbevolen).** Na elke trackwissel schrijft AerOn een klein exportbestand en start het `NuOpDeRadio.bat`. Dat script stuurt het bestand met `curl` (dat al in Windows 10/11 zit) naar `POST /api/aeron`, beveiligd met een geheime sleutel. De app zoekt de albumhoes er zelf bij via Deezer. Na afloop van de plaat (de lengte plus 90 seconden marge) verdwijnt hij automatisch, zodat er nooit een oud nummer blijft hangen.
 2. **Handmatig**, via de beheerpagina: met **"▶ Nu draaien"** bij een aanvraag, of door te zoeken. Het nieuwste van AerOn en handmatig wint, dus je kunt AerOn altijd even overrulen. Een handmatig ingesteld nummer verdwijnt na 20 minuten.

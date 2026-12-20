@@ -197,6 +197,24 @@
     input[type=range] { padding: 0; background: transparent; accent-color: var(--accent); }
     .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .copy-row code { flex: 1; min-width: 0; padding: 9px 12px; font-size: .85rem; }
+    /* ---------- Playlist ---------- */
+    .pl-progress { margin-top: 14px; }
+    .pl-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .pl-bar span { display: block; height: 100%; width: 0; background: var(--teal); border-radius: 999px; transition: width 1s linear; }
+    .pl-times { display: flex; justify-content: space-between; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .pl-list { list-style: none; margin: 0; padding: 0; counter-reset: pl; }
+    .pl-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; counter-increment: pl; }
+    .pl-list li + li { margin-top: 2px; }
+    .pl-list li::before { content: counter(pl); width: 22px; flex: none; text-align: right; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+    .pl-list li.current { background: var(--brand-light); outline: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+    .pl-list li.current::before { content: "▶"; color: var(--accent); }
+    .pl-list li.played { opacity: .5; }
+    .pl-list img, .pl-list .noimg { width: 42px; height: 42px; border-radius: 8px; flex: none; background: var(--surface-2); }
+    .pl-list .grow { flex: 1; min-width: 0; }
+    .pl-list .grow p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pl-list .dur { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; flex: none; }
+    .pl-list .pl-btns { display: flex; gap: 4px; flex: none; }
+    .result .add { margin-left: auto; flex: none; }
     .soon { text-align: center; padding: 36px 20px; }
     .soon .ico { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; display: grid; place-items: center; background: var(--brand-light); color: var(--accent); }
     .ideas { text-align: left; max-width: 520px; margin: 18px auto 0; display: grid; gap: 10px; padding: 0; list-style: none; }
@@ -246,6 +264,9 @@
         <li><a href="#luisteraars" data-view="luisteraars" title="Input Luisteraars">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
           <span class="label">Input Luisteraars</span> <span class="count" id="navCount" hidden></span></a></li>
+        <li><a href="#playlist" data-view="playlist" title="Playlist">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 12h12M3 18h8"/><path d="M17 18V8l4-1v9"/><circle cx="15.5" cy="18" r="1.5"/><circle cx="19.5" cy="16" r="1.5"/></svg>
+          <span class="label">Playlist</span> <span class="dot" id="navPlDot"></span></a></li>
         <li><a href="#tv" data-view="tv" title="TV Vormgeving">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
           <span class="label">TV Vormgeving</span></a></li>
@@ -298,8 +319,9 @@
 
           <div class="grid-2">
             <section class="card">
-              <div class="card-head"><h2>Nu op de radio</h2><a class="small" href="#luisteraars">Wijzigen</a></div>
+              <div class="card-head"><h2>Nu op de radio</h2><a class="small" href="#playlist">Playlist</a></div>
               <div class="now" id="homeNow"></div>
+              <p class="small muted" id="homeNext" style="margin-top:10px"></p>
             </section>
             <section class="card">
               <div class="card-head"><h2>Snel</h2></div>
@@ -363,6 +385,48 @@
             </div>
             <div id="tipList"></div>
           </section>
+        </section>
+
+        <!-- ===== Playlist ===== -->
+        <section class="view" data-view="playlist" aria-labelledby="h-playlist" hidden>
+          <div class="page-head">
+            <div><h1 id="h-playlist">Playlist</h1><p>Bouw je playlist vooraf op. "Nu op de radio" volgt dan je playlist, ook in de app en de tickertape.</p></div>
+          </div>
+
+          <section class="card pl-now">
+            <div class="card-head"><h2>Nu</h2><span class="conn" id="plStatus"></span></div>
+            <div class="now" id="plNow"></div>
+            <div class="pl-progress" id="plProgressWrap" hidden>
+              <div class="pl-bar"><span id="plBar"></span></div>
+              <div class="pl-times small muted"><span id="plElapsed">0:00</span><span id="plTotal">0:00</span></div>
+            </div>
+            <p class="small muted" id="plNext" style="margin-top:10px"></p>
+            <div class="actions" style="margin-top:14px;align-items:center">
+              <button class="btn" id="plNextBtn">▶ Volgende</button>
+              <button class="btn ghost" id="plStop">■ Stop</button>
+              <label class="switch" style="margin:0 0 0 8px"><input type="checkbox" id="plAuto"> Automatisch doorschuiven als het nummer afgelopen is</label>
+            </div>
+          </section>
+
+          <div class="tv-grid">
+            <section class="card">
+              <div class="card-head"><h2>Playlist</h2><span class="small muted" id="plSum"></span></div>
+              <ol class="pl-list" id="plList"></ol>
+              <div class="actions" style="margin-top:12px">
+                <button class="btn ghost sm" id="plReset">Alles terug op 'gepland'</button>
+                <button class="btn ghost sm" id="plClear">Playlist leegmaken</button>
+              </div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Nummer toevoegen</h2></div>
+              <div class="search-field">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="plSearch" type="search" placeholder="Zoek op Deezer…" autocomplete="off" aria-label="Nummer zoeken">
+              </div>
+              <ul class="results" id="plResults"></ul>
+              <p class="small muted" style="margin-top:10px">Tip: aanvragen zet je met <b>+ Playlist</b> bij Input Luisteraars ook direct in je playlist.</p>
+            </section>
+          </div>
         </section>
 
         <!-- ===== TV Vormgeving ===== -->
@@ -521,7 +585,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
-const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', tv: 'TV Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
+const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', playlist: 'Playlist', tv: 'TV Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
 
 // ---------- Menubalk in-/uitklappen (onthouden per apparaat) ----------
@@ -590,7 +654,7 @@ function render() {
   $('#navCount').setAttribute('aria-label', `${newReq + newTip} nieuw`);
 
   // Nu op de radio
-  $('#npSource').textContent = { aeron: 'automatisch via AerOn', recognized: 'herkend uit de stream', stream: 'automatisch uit de stream', manual: 'handmatig ingesteld' }[nowPlaying?.source] || '';
+  $('#npSource').textContent = { aeron: 'automatisch via AerOn', playlist: 'uit je playlist', recognized: 'herkend uit de stream', stream: 'automatisch uit de stream', manual: 'handmatig ingesteld' }[nowPlaying?.source] || '';
   $('#npNow').innerHTML = nowPlaying
     ? `${nowPlaying.cover ? `<img class="cover" src="${esc(nowPlaying.cover)}" alt="">` : '<div class="cover"></div>'}
        <div><p class="now-title">${esc(nowPlaying.title)}</p><p class="now-artist">${esc(nowPlaying.artist)}</p></div>`
@@ -635,6 +699,7 @@ function render() {
         ${r.dedication ? `<div class="dedication">${esc(r.dedication)}</div>` : ''}
         <div class="actions">
           ${r.status === 'nieuw' ? `<button class="btn sm" data-play="${r.id}">▶ Nu draaien</button>
+          ${inPlaylist(r) ? '<span class="badge">In playlist</span>' : `<button class="btn ghost sm" data-addpl="${r.id}">+ Playlist</button>`}
           <button class="btn ghost sm" data-req="${r.id}" data-s="overgeslagen">Overslaan</button>`
           : `<button class="btn ghost sm" data-req="${r.id}" data-s="nieuw">Terugzetten</button>`}
           <button class="btn ghost sm" data-delreq="${r.id}">Verwijderen</button>
@@ -662,6 +727,7 @@ function render() {
 
   renderHome(newReq, newTip, cls, rc);
   renderTicker(settings.ticker);
+  renderPlaylist();
 
   // Instellingen (alleen invullen als je er niet in aan het typen bent)
   if (!$('#settingsForm').contains(document.activeElement)) {
@@ -722,6 +788,8 @@ function renderHome(newReq, newTip, aeronCls, rc) {
     ? `${nowPlaying.cover ? `<img class="cover" src="${esc(nowPlaying.cover)}" alt="">` : '<div class="cover"></div>'}
        <div style="min-width:0"><p class="now-title">${esc(nowPlaying.title)}</p><p class="now-artist">${esc(nowPlaying.artist)}</p></div>`
     : '<p class="muted">Niets ingesteld.</p>';
+  const nxt = data.playlist?.items?.length ? plUpcoming() : null;
+  $('#homeNext').innerHTML = nxt ? `Volgende in je playlist: <b>${esc(nxt.artist)} – ${esc(nxt.title)}</b>` : '';
 
   // Snel: aanvragen open/dicht
   if (document.activeElement !== $('#homeOpen')) $('#homeOpen').checked = settings.requestsOpen;
@@ -742,6 +810,109 @@ function renderHome(newReq, newTip, aeronCls, rc) {
     </div></div>`).join('') : '<p class="muted small">Geen nieuwe tips.</p>';
 }
 $('#homeOpen').onchange = async () => { await api('/api/admin/settings', 'POST', { requestsOpen: $('#homeOpen').checked }); $('#homeOpen').blur(); load(); };
+
+// ---------- Playlist ----------
+let clockOffset = 0; // verschil tussen de klok van de server en deze computer
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const norm = s => String(s || '').toLowerCase().trim();
+function inPlaylist(r) {
+  return (data.playlist?.items || []).some(i => !i.played && norm(i.title) === norm(r.title) && norm(i.artist) === norm(r.artist));
+}
+function plCurrent() {
+  const pl = data.playlist; if (!pl || !pl.playing) return null;
+  return pl.items.find(i => i.id === pl.currentId) || null;
+}
+function plUpcoming() {
+  const pl = data.playlist; if (!pl) return null;
+  const idx = pl.items.findIndex(i => i.id === pl.currentId);
+  const after = pl.items.slice(idx + 1);
+  return after.find(i => !i.played) || after[0] || null;
+}
+function renderPlaylist() {
+  const pl = data.playlist; if (!pl) return;
+  clockOffset = (pl.serverNow || Date.now()) - Date.now();
+  const cur = plCurrent(), next = plUpcoming();
+  $('#plStatus').className = 'conn ' + (cur ? 'ok' : '');
+  $('#plStatus').textContent = cur ? 'Speelt' : 'Gestopt';
+  $('#navPlDot').className = 'dot ' + (cur ? 'ok' : '');
+  $('#navPlDot').title = cur ? 'Playlist speelt' : 'Playlist gestopt';
+  $('#plNow').innerHTML = cur
+    ? `${cur.cover ? `<img class="cover" src="${esc(cur.cover)}" alt="">` : '<div class="cover"></div>'}
+       <div style="min-width:0"><p class="now-title">${esc(cur.title)}</p><p class="now-artist">${esc(cur.artist)}</p></div>`
+    : `<p class="muted">${pl.items.length ? 'De playlist staat stil. Klik op ▶ Volgende of op een nummer om te beginnen.' : 'Je playlist is nog leeg. Voeg rechts nummers toe.'}</p>`;
+  $('#plProgressWrap').hidden = !(cur && cur.duration);
+  $('#plNext').innerHTML = next ? `Volgende: <b>${esc(next.artist)} – ${esc(next.title)}</b>` : (pl.items.length ? 'Dit is het laatste nummer.' : '');
+  $('#plNextBtn').textContent = cur ? '▶ Volgende' : '▶ Start playlist';
+  $('#plNextBtn').disabled = !pl.items.length || (!next && !cur);
+  $('#plStop').disabled = !cur;
+  if (document.activeElement !== $('#plAuto')) $('#plAuto').checked = pl.auto;
+  updateProgress();
+
+  const total = pl.items.reduce((s, i) => s + (i.duration || 0), 0);
+  const left = pl.items.filter(i => !i.played && i.id !== pl.currentId).reduce((s, i) => s + (i.duration || 0), 0);
+  $('#plSum').textContent = pl.items.length ? `${pl.items.length} nummers · ${mmss(total)} · nog ${mmss(left)} te gaan` : '';
+  $('#plList').innerHTML = pl.items.length ? pl.items.map((it, i) => `
+    <li class="${it.id === pl.currentId && cur ? 'current' : it.played ? 'played' : ''}">
+      ${it.cover ? `<img src="${esc(it.cover)}" alt="">` : '<span class="noimg"></span>'}
+      <div class="grow"><p><strong>${esc(it.title)}</strong></p><p class="small muted">${esc(it.artist)}</p></div>
+      <span class="dur">${it.duration ? mmss(it.duration) : '–'}</span>
+      <span class="pl-btns">
+        <button class="icon-sm" data-pl-play="${it.id}" title="Nu draaien" aria-label="Nu draaien">▶</button>
+        ${it.played && it.id !== pl.currentId ? `<button class="icon-sm" data-pl-unplayed="${it.id}" title="Terug op gepland" aria-label="Terug op gepland">↺</button>` : ''}
+        <button class="icon-sm" data-pl-move="${it.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} title="Omhoog" aria-label="Omhoog">▲</button>
+        <button class="icon-sm" data-pl-move="${it.id}" data-dir="down" ${i === pl.items.length - 1 ? 'disabled' : ''} title="Omlaag" aria-label="Omlaag">▼</button>
+        <button class="icon-sm" data-pl-del="${it.id}" title="Verwijderen" aria-label="Verwijderen">✕</button>
+      </span>
+    </li>`).join('') : '<li class="muted small" style="justify-content:center">Nog geen nummers.</li>';
+}
+function updateProgress() {
+  const cur = plCurrent(); if (!cur || !cur.duration) return;
+  const elapsed = (Date.now() + clockOffset - data.playlist.startedAt) / 1000;
+  $('#plBar').style.width = Math.min(100, elapsed / cur.duration * 100) + '%';
+  $('#plElapsed').textContent = mmss(Math.min(elapsed, cur.duration));
+  $('#plTotal').textContent = '-' + mmss(cur.duration - elapsed);
+  // Na afloop: bij automatisch doorschuiven even verversen om het volgende nummer te tonen
+  if (data.playlist.auto && elapsed >= cur.duration + 1 && !updateProgress.pending) { updateProgress.pending = true; setTimeout(() => { updateProgress.pending = false; load(); }, 1500); }
+}
+setInterval(() => { if (data && !$('#app').hidden) updateProgress(); }, 1000);
+
+async function plAction(body) {
+  const r = await api('/api/admin/playlist', 'POST', body);
+  if (r.playlist) { data.playlist = r.playlist; if (r.nowPlaying !== undefined) data.nowPlaying = r.nowPlaying; render(); }
+  return r;
+}
+$('#plNextBtn').onclick = () => plAction({ action: 'next' });
+$('#plStop').onclick = () => plAction({ action: 'stop' });
+$('#plAuto').onchange = () => plAction({ action: 'auto', value: $('#plAuto').checked });
+$('#plReset').onclick = () => confirm('Alle nummers terug op "gepland" zetten en de playlist stoppen?') && plAction({ action: 'reset' });
+$('#plClear').onclick = () => confirm('De hele playlist leegmaken? Dit kan niet ongedaan worden gemaakt.') && plAction({ action: 'clear' });
+$('#plList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.plPlay) plAction({ action: 'play', id: d.plPlay });
+  else if (d.plUnplayed) plAction({ action: 'unplayed', id: d.plUnplayed });
+  else if (d.plMove) plAction({ action: 'move', id: d.plMove, dir: d.dir });
+  else if (d.plDel) plAction({ action: 'remove', id: d.plDel });
+});
+let plTimer, plFound = [];
+$('#plSearch').addEventListener('input', e => {
+  clearTimeout(plTimer);
+  const q = e.target.value.trim();
+  if (q.length < 2) { $('#plResults').innerHTML = ''; return; }
+  plTimer = setTimeout(async () => {
+    plFound = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json();
+    $('#plResults').innerHTML = plFound.length ? plFound.map((t, i) => `<li><button type="button" class="result" data-pladd="${i}">
+      <img src="${esc(t.cover)}" alt=""><span><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)} · ${mmss(t.duration)}</span></span>
+      <span class="btn sm add">+</span></button></li>`).join('') : '<li class="muted small">Niets gevonden.</li>';
+  }, 300);
+});
+$('#plResults').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pladd]'); if (!b) return;
+  const t = plFound[b.dataset.pladd];
+  b.disabled = true;
+  await plAction({ action: 'add', track: { title: t.title, artist: t.artist, cover: t.cover, duration: t.duration } });
+  b.querySelector('.add').textContent = '✓';
+});
 
 // ---------- TV Vormgeving: tickertape ----------
 let tk = null, tkItems = [], tkTimer = null, tkEditing = false;
@@ -838,6 +1009,10 @@ document.addEventListener('click', async e => {
     const r = data.requests.find(x => x.id === d.play);
     await api('/api/admin/now-playing', 'POST', { title: r.title, artist: r.artist, cover: r.cover });
     await api('/api/admin/requests/' + r.id, 'PATCH', { status: 'gedraaid' });
+  } else if (d.addpl) {
+    const r = data.requests.find(x => x.id === d.addpl);
+    b.disabled = true; b.textContent = 'Toevoegen…';
+    await api('/api/admin/playlist', 'POST', { action: 'add', track: { title: r.title, artist: r.artist, cover: r.cover } });
   } else if (d.req) await api('/api/admin/requests/' + d.req, 'PATCH', { status: d.s });
   else if (d.tip) await api('/api/admin/tips/' + d.tip, 'PATCH', { status: d.s });
   else if (d.delreq) { if (!confirm('Deze aanvraag verwijderen?')) return; await api('/api/admin/requests/' + d.delreq, 'DELETE'); }

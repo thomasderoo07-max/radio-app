@@ -143,6 +143,55 @@ async function lookupCover(artist, title) {
 }
 const MANUAL_TTL = 20 * 60 * 1000; // handmatig ingesteld nummer verdwijnt na 20 minuten
 
+// ---------- Playlist (vooraf opgebouwd, voor betrouwbaar "Nu op de radio") ----------
+// items: { id, title, artist, cover, duration (sec), played }
+// currentId + startedAt = wat er nu speelt. auto = na afloop automatisch het volgende nummer.
+const playlist = { items: [], currentId: null, startedAt: null, auto: false, ...load('playlist', {}) };
+const savePlaylist = () => save('playlist', playlist);
+
+async function lookupTrack(artist, title) { // hoes + lengte via Deezer
+  try {
+    const r = await fetch('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(`artist:"${artist}" track:"${title}"`));
+    let t = (await r.json()).data?.[0];
+    if (!t) t = (await (await fetch('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(`${artist} ${title}`))).json()).data?.[0];
+    return t ? { cover: t.album?.cover_medium || '', duration: t.duration || 0 } : { cover: '', duration: 0 };
+  } catch { return { cover: '', duration: 0 }; }
+}
+function playlistCurrent() {
+  const it = playlist.items.find(i => i.id === playlist.currentId);
+  if (!it || !playlist.startedAt) return null;
+  const endsAt = playlist.startedAt + (it.duration ? (it.duration + 30) * 1000 : MANUAL_TTL);
+  return Date.now() < endsAt ? it : null; // na afloop (+30 s marge) niet meer tonen
+}
+function playlistStart(id) {
+  const it = playlist.items.find(i => i.id === id);
+  if (!it) return false;
+  const prev = playlist.items.find(i => i.id === playlist.currentId);
+  if (prev) prev.played = true;
+  it.played = true;
+  playlist.currentId = id;
+  playlist.startedAt = Date.now();
+  savePlaylist();
+  return true;
+}
+function playlistNext() {
+  const idx = playlist.items.findIndex(i => i.id === playlist.currentId);
+  // het eerstvolgende nummer na het huidige dat nog niet gespeeld is (anders gewoon het volgende)
+  const after = playlist.items.slice(idx + 1);
+  const next = after.find(i => !i.played) || after[0];
+  if (next) return playlistStart(next.id);
+  const prev = playlist.items.find(i => i.id === playlist.currentId);
+  if (prev) prev.played = true;
+  playlist.currentId = null; playlist.startedAt = null; savePlaylist();
+  return false;
+}
+// Automatisch doorschuiven als het nummer is afgelopen
+setInterval(() => {
+  if (!playlist.auto || !playlist.currentId || !playlist.startedAt) return;
+  const it = playlist.items.find(i => i.id === playlist.currentId);
+  if (it && it.duration && Date.now() >= playlist.startedAt + it.duration * 1000) playlistNext();
+}, 1000);
+
 // ---------- Muziekherkenning ("Shazam" op de stream) via AudD ----------
 // Neemt ~10 seconden van de stream op en laat AudD het nummer herkennen.
 // Zuinig: als een nummer herkend is, kijkt de server pas weer rond het einde van dat nummer.
@@ -160,6 +209,7 @@ function amsterdamNow() {
 function recognitionActive() {
   if (!AUDD_TOKEN) return false;
   if (aeronLastSignal && Date.now() - Date.parse(aeronLastSignal) < 15 * 60 * 1000) return false; // AerOn levert al: niet dubbel betalen
+  if (playlistCurrent()) return false; // de playlist loopt: herkenning niet nodig
   if (db.settings.recognizeUntil && Date.now() < db.settings.recognizeUntil) return true; // tijdelijk aangezet in de beheerpagina
   if (db.settings.recognizeMode === 'off') return false;
   if (db.settings.recognizeMode === 'always') return true;
@@ -252,12 +302,15 @@ function nowPlaying() {
   const candidates = [];
   if (aeron && aeron.title && now < aeron.expiresAt)
     candidates.push({ source: 'aeron', title: aeron.title, artist: aeron.artist, cover: aeron.cover, at: aeron.receivedAt });
-  if (recognized && recognized.title && now < recognized.expiresAt && !(aeron && now < aeron.expiresAt && aeron.title))
+  const pl = playlistCurrent();
+  if (pl) candidates.push({ source: 'playlist', title: pl.title, artist: pl.artist, cover: pl.cover, at: new Date(playlist.startedAt).toISOString() });
+  // Muziekherkenning alleen als reserve: niet als AerOn of je playlist al levert.
+  if (recognized && recognized.title && now < recognized.expiresAt && !pl && !(aeron && now < aeron.expiresAt && aeron.title))
     candidates.push({ source: 'recognized', title: recognized.title, artist: recognized.artist, cover: recognized.cover, at: recognized.firstSeenAt });
   const m = db.settings.manualNowPlaying;
   if (m && now - Date.parse(m.setAt) < MANUAL_TTL)
     candidates.push({ source: 'manual', title: m.title, artist: m.artist, cover: m.cover, at: m.setAt });
-  // De meest recente van AerOn en handmatig wint, zodat je AerOn altijd even kunt overrulen.
+  // De meest recente van AerOn, playlist en handmatig wint, zodat je altijd even kunt overrulen.
   candidates.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   if (candidates[0]) { const { at, ...np } = candidates[0]; return np; }
   if (streamTitle) {
@@ -377,7 +430,7 @@ const server = http.createServer(async (req, res) => {
       const json = await r.json();
       return send(res, 200, (json.data || []).map(t => ({
         id: t.id, title: t.title, artist: t.artist?.name, album: t.album?.title,
-        cover: t.album?.cover_medium, preview: t.preview, link: t.link,
+        cover: t.album?.cover_medium, preview: t.preview, link: t.link, duration: t.duration || 0,
       })));
     }
 
@@ -459,6 +512,7 @@ const server = http.createServer(async (req, res) => {
           requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle,
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
+          playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
         });
       }
 
@@ -528,6 +582,39 @@ const server = http.createServer(async (req, res) => {
         }
         save('settings', db.settings);
         return send(res, 200, { ok: true });
+      }
+
+      if (p === '/api/admin/playlist' && req.method === 'POST') {
+        const b = await readBody(req);
+        const find = id => playlist.items.findIndex(i => i.id === id);
+        switch (b.action) {
+          case 'add': {
+            const t = b.track || {};
+            if (!t.title) return send(res, 400, { error: 'Geen nummer opgegeven' });
+            if (playlist.items.length >= 300) return send(res, 400, { error: 'De playlist is vol (max. 300)' });
+            const item = { id: crypto.randomUUID(), title: clean(t.title, 200), artist: clean(t.artist, 200), cover: clean(t.cover, 500), duration: Math.max(0, Math.round(Number(t.duration) || 0)), played: false };
+            if (!item.duration || !item.cover) { const x = await lookupTrack(item.artist, item.title); item.duration ||= x.duration; item.cover ||= x.cover; }
+            playlist.items.push(item);
+            break;
+          }
+          case 'remove': { const i = find(b.id); if (i >= 0) { if (playlist.items[i].id === playlist.currentId) { playlist.currentId = null; playlist.startedAt = null; } playlist.items.splice(i, 1); } break; }
+          case 'move': {
+            const i = find(b.id), j = i + (b.dir === 'up' ? -1 : 1);
+            if (i >= 0 && j >= 0 && j < playlist.items.length) [playlist.items[i], playlist.items[j]] = [playlist.items[j], playlist.items[i]];
+            break;
+          }
+          case 'play': if (!playlistStart(b.id)) return send(res, 404, { error: 'Niet gevonden' }); break;
+          case 'next': playlistNext(); break;
+          case 'stop': playlist.currentId = null; playlist.startedAt = null; break;
+          case 'unplayed': { const i = find(b.id); if (i >= 0) playlist.items[i].played = false; break; }
+          case 'reset': playlist.items.forEach(i => i.played = false); playlist.currentId = null; playlist.startedAt = null; break;
+          case 'clear': playlist.items = []; playlist.currentId = null; playlist.startedAt = null; break;
+          case 'auto': playlist.auto = !!b.value; break;
+          default: return send(res, 400, { error: 'Onbekende actie' });
+        }
+        savePlaylist();
+        broadcastTicker(false);
+        return send(res, 200, { ok: true, playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() }, nowPlaying: nowPlaying() });
       }
 
       if (p === '/api/admin/ticker' && req.method === 'POST') {
