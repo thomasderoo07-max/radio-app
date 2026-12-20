@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Now Playing</title>
+<!--
+  Now Playing-graphic voor CasparCG (HTML-producer) — 1920×1080, doorzichtige achtergrond, kaart rechtsboven.
+  Bij een nieuw nummer ~10 s in beeld, daarna elke 60 s opnieuw tot de plaat is afgelopen (instelbaar in de beheerpagina).
+  Gebruik:  PLAY 1-21 [HTML] "https://<jouw-app>/tv/nowplaying"
+  CasparCG-templatefuncties: play() = toestaan, stop() = verbergen en niet meer tonen.
+  Opties in de URL:  ?preview=1  vast in beeld als voorbeeld (beheerpagina)
+  Let op: geschreven zonder nieuwe JavaScript-syntax, omdat CasparCG een oudere Chromium gebruikt.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
+
+  .card {
+    position: absolute; top: 54px; right: 96px; max-width: 760px;
+    display: flex; align-items: center; gap: 22px;
+    padding: 14px 30px 14px 14px; border-radius: 18px; overflow: hidden;
+    background: linear-gradient(135deg, #22155f 0%, #3f327e 100%);
+    box-shadow: 0 14px 44px rgba(10, 6, 40, .5);
+    transform: translateX(140px); opacity: 0;
+    transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
+  }
+  .card.on { transform: translateX(0); opacity: 1; }
+  .card:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #06a099; }
+
+  .cover { width: 108px; height: 108px; border-radius: 12px; flex: none; background: #2c2068 center / cover no-repeat; margin-left: 6px; }
+  .cover.empty { background-image: none; }
+  .cover.empty:after { content: "\266B"; display: block; text-align: center; line-height: 108px; font-size: 52px; color: #5fe3d9; }
+
+  .text { min-width: 0; color: #fff; }
+  .label { display: flex; align-items: center; gap: 10px; color: #5fe3d9; font-size: 17px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .eq { display: inline-flex; gap: 3px; align-items: flex-end; height: 16px; }
+  .eq i { display: block; width: 4px; height: 6px; background: #5fe3d9; border-radius: 2px; animation: eq 1s infinite ease-in-out; }
+  .eq i:nth-child(2) { animation-delay: .2s; } .eq i:nth-child(3) { animation-delay: .4s; }
+  @keyframes eq { 0%, 100% { height: 5px; } 50% { height: 16px; } }
+  .title { font-size: 34px; font-weight: 800; line-height: 1.15; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .artist { font-size: 24px; font-weight: 600; color: rgba(255,255,255,.8); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="card" id="card">
+    <div class="cover empty" id="cover"></div>
+    <div class="text">
+      <div class="label"><span class="eq"><i></i><i></i><i></i></span>Nu op de radio</div>
+      <div class="title" id="title"></div>
+      <div class="artist" id="artist"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+  var stage = document.getElementById('stage');
+  var card = document.getElementById('card');
+  var coverEl = document.getElementById('cover');
+  var titleEl = document.getElementById('title');
+  var artistEl = document.getElementById('artist');
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  var data = null, offset = 0, curKey = '', visible = false, hideAt = 0, nextShowAt = 0, lastToken = null, casparOverride = null;
+  function now() { return Date.now() + offset; }
+  function track() { return data && data.track; }
+
+  function setContent(t) {
+    titleEl.textContent = t ? t.title : '';
+    artistEl.textContent = t ? t.artist : '';
+    if (t && t.cover) {
+      coverEl.className = 'cover';
+      coverEl.style.backgroundImage = 'url("' + String(t.cover).replace(/"/g, '%22') + '")';
+    } else {
+      coverEl.className = 'cover empty';
+      coverEl.style.backgroundImage = '';
+    }
+  }
+  function enoughTimeLeft() {
+    var t = track();
+    if (!t) return false;
+    if (!t.endsAt) return true;                       // einde onbekend: blijven terugkomen zolang het nummer er is
+    return now() + data.showSeconds * 1000 <= t.endsAt + 1000; // niet meer starten als de plaat bijna klaar is
+  }
+  function show(manual) {
+    var t = track();
+    if (!t || casparOverride === false) return;
+    if (!manual && !enoughTimeLeft()) return;
+    setContent(t);
+    visible = true;
+    card.className = 'card on';
+    hideAt = now() + data.showSeconds * 1000;
+    nextShowAt = now() + data.intervalSeconds * 1000;
+  }
+  function hide() { visible = false; card.className = 'card'; }
+
+  function apply(d) {
+    if (d.serverNow) offset = d.serverNow - Date.now();
+    data = d;
+    if (PREVIEW) {
+      setContent(d.track || { title: 'Titel van het nummer', artist: 'Artiest', cover: '' });
+      card.className = 'card on';
+      return;
+    }
+    // "Nu tonen" in de beheerpagina
+    if (lastToken === null) lastToken = d.showToken;
+    else if (d.showToken !== lastToken) { lastToken = d.showToken; show(true); }
+
+    var t = d.track, key = t ? t.title + '|' + t.artist : '';
+    if (key !== curKey) {
+      curKey = key;
+      if (!key) { hide(); return; }
+      if (visible) setContent(t);          // al in beeld: tekst bijwerken
+      else if (d.enabled) show(false);     // nieuw nummer: direct in beeld
+      else nextShowAt = now();
+    } else if (visible && t) {
+      setContent(t);                       // bijv. hoes later bekend
+    }
+  }
+
+  // Elke kwart seconde kijken of hij weg moet of terug mag komen
+  setInterval(function () {
+    if (PREVIEW || !data) return;
+    var t = track();
+    if (visible && (now() >= hideAt || !t || (t.endsAt && now() > t.endsAt + 1000))) hide();
+    if (!visible && t && data.enabled && casparOverride !== false && now() >= nextShowAt && enoughTimeLeft()) show(false);
+  }, 250);
+
+  // ---------- Gegevens van de server (live) ----------
+  function poll() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/tv/nowplaying', true);
+    xhr.onload = function () { try { apply(JSON.parse(xhr.responseText)); } catch (e) {} };
+    xhr.send();
+  }
+  if (window.EventSource) {
+    var es = new EventSource('/api/tv/nowplaying/events');
+    es.onmessage = function (e) { try { apply(JSON.parse(e.data)); } catch (err) {} };
+  }
+  poll();
+  setInterval(poll, 30000); // vangnet
+
+  // ---------- CasparCG-templatefuncties ----------
+  window.play = function () { casparOverride = null; if (track()) show(true); };
+  window.stop = function () { casparOverride = false; hide(); };
+  window.next = function () { show(true); };
+  window.update = function () {};
+  window.remove = function () { window.stop(); };
+  window.__np = { state: function () { return { visible: visible, curKey: curKey, hideIn: Math.round((hideAt - now()) / 1000), nextIn: Math.round((nextShowAt - now()) / 1000) }; } }; // voor testen
+})();
+</script>
+</body>
+</html>

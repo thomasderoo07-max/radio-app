@@ -435,6 +435,34 @@
             <div><h1 id="h-tv">TV Vormgeving</h1><p>Graphics voor de visual radio via CasparCG.</p></div>
           </div>
 
+          <!-- Now Playing rechtsboven -->
+          <section class="card">
+            <div class="card-head">
+              <h2>Now Playing <span class="small muted" style="font-weight:500">rechtsboven</span></h2>
+              <div class="recog-row">
+                <span class="conn" id="npTvStatus"></span>
+                <button class="btn sm" id="npTvShow">Nu tonen</button>
+              </div>
+            </div>
+            <div class="tv-grid">
+              <div>
+                <div class="tv-preview" aria-label="Voorbeeld Now Playing">
+                  <iframe id="npTvPreview" src="/tv/nowplaying?preview=1" title="Voorbeeld Now Playing" tabindex="-1"></iframe>
+                </div>
+                <p class="small muted" style="margin-top:8px" id="npTvNow"></p>
+              </div>
+              <div>
+                <label class="switch" style="margin-top:0"><input type="checkbox" id="npTvEnabled"> Automatisch tonen bij elk nummer</label>
+                <div class="row" style="margin-top:6px">
+                  <div><label for="npTvShowSec">In beeld (seconden)</label><input id="npTvShowSec" type="number" min="3" max="60"></div>
+                  <div><label for="npTvInterval">Komt terug elke (seconden)</label><input id="npTvInterval" type="number" min="15" max="600"></div>
+                </div>
+                <p class="small muted" style="margin-top:10px">Bij een nieuw nummer komt de kaart direct in beeld en daarna steeds terug, tot de plaat is afgelopen. Vlak voor het einde van de plaat komt hij niet meer in beeld.</p>
+                <span class="small muted" id="npTvSaved" role="status"></span>
+              </div>
+            </div>
+          </section>
+
           <!-- Tickertape -->
           <section class="card">
             <div class="card-head">
@@ -454,13 +482,7 @@
             <section class="card">
               <div class="card-head"><h2>Berichten</h2><span class="small muted" id="tkSaved" role="status"></span></div>
               <ul class="tk-list" id="tkList"></ul>
-              <button class="btn ghost sm" id="tkAdd" style="margin-top:10px">+ Bericht toevoegen</button>
-
-              <h3 class="tk-sub">Automatisch</h3>
-              <label class="switch"><input type="checkbox" id="tkNp"> "Nu op de radio" met artiest en titel</label>
-              <label class="switch"><input type="checkbox" id="tkCta"> Oproep om een plaat aan te vragen</label>
-              <input id="tkCtaText" maxlength="200" placeholder="Leeg laten: 'Vraag je favoriete plaat aan via …' met het adres van de app" style="margin-top:8px">
-            </section>
+              <button class="btn ghost sm" id="tkAdd" style="margin-top:10px">+ Bericht toevoegen</button>            </section>
 
             <section class="card">
               <div class="card-head"><h2>Weergave</h2></div>
@@ -475,17 +497,23 @@
           <!-- CasparCG -->
           <section class="card">
             <div class="card-head"><h2>In CasparCG gebruiken</h2></div>
-            <p class="small muted">De tickertape is een HTML-pagina met een doorzichtige achtergrond. Gebruik dit adres:</p>
+            <p class="small muted">Beide graphics zijn HTML-pagina's met een doorzichtige achtergrond. Zet ze elk op een eigen laag:</p>
+            <p class="small" style="margin-top:12px"><b>Now Playing</b> (laag 21)</p>
+            <div class="copy-row">
+              <code id="npTvUrl"></code>
+              <button class="btn ghost sm" data-copy="npTvUrl">Kopiëren</button>
+            </div>
+            <p class="small" style="margin-top:12px"><b>Tickertape</b> (laag 20)</p>
             <div class="copy-row">
               <code id="tkUrl"></code>
-              <button class="btn ghost sm" id="tkCopy">Kopiëren</button>
+              <button class="btn ghost sm" data-copy="tkUrl">Kopiëren</button>
             </div>
             <ol class="steps">
-              <li><b>Via de CasparCG Client:</b> sleep uit het paneel met hulpmiddelen (Tools) een <b>HTML</b>-item naar je rundown en vul dit adres in, kies kanaal <code>1</code> en laag <code>20</code>, en speel het af. Je kunt het item in je rundown laten staan; in en uit beeld zetten doe je dan hier.</li>
+              <li><b>Via de CasparCG Client:</b> sleep uit het paneel met hulpmiddelen (Tools) een <b>HTML</b>-item naar je rundown, vul het adres in, kies kanaal <code>1</code> en de laag hierboven, en speel het af. Laat de items gewoon doorlopen: de Now Playing komt vanzelf in en uit beeld, de tickertape bedien je hier.</li>
               <li><b>Of als opdracht</b> (bijv. in een macro of via de AMCP-console):
-                <div style="margin-top:6px"><code id="tkCmd1"></code></div>
-                <p class="small muted" style="margin-top:6px">Wil je in/uit beeld juist vanuit CasparCG bedienen? Laad hem dan als template: <code id="tkCmd2"></code> en gebruik <code>CG 1-20 PLAY 1</code> / <code>CG 1-20 STOP 1</code>.</p></li>
-              <li>Zorg dat de CasparCG-computer internet heeft, zodat de pagina, de berichten en het lettertype geladen worden.</li>
+                <div style="margin-top:6px;display:grid;gap:6px"><code id="npTvCmd"></code><code id="tkCmd1"></code></div>
+                <p class="small muted" style="margin-top:6px">Tickertape juist vanuit CasparCG bedienen? Laad hem als template: <code id="tkCmd2"></code> en gebruik <code>CG 1-20 PLAY 1</code> / <code>CG 1-20 STOP 1</code>.</p></li>
+              <li>Zorg dat de CasparCG-computer internet heeft, zodat de pagina's, de gegevens en het lettertype geladen worden.</li>
             </ol>
           </section>
         </section>
@@ -727,6 +755,7 @@ function render() {
 
   renderHome(newReq, newTip, cls, rc);
   renderTicker(settings.ticker);
+  renderNpTv();
   renderPlaylist();
 
   // Instellingen (alleen invullen als je er niet in aan het typen bent)
@@ -935,10 +964,6 @@ function renderTicker(t) {
   if (tkEditing || tkBox.contains(document.activeElement) || tkTimer) return;
   tkItems = t.items.map(i => ({ ...i }));
   drawTkList();
-  $('#tkNp').checked = t.autoNowPlaying;
-  $('#tkCta').checked = t.autoRequestCta;
-  $('#tkCtaText').value = t.ctaText;
-  $('#tkCtaText').disabled = !t.autoRequestCta;
   $('#tkLabel').value = t.label;
   $('#tkSpeed').value = t.speed;
   $('#tkSpeedVal').textContent = speedName(t.speed);
@@ -988,18 +1013,45 @@ $('#tkList').addEventListener('click', e => {
   else return;
   drawTkList(); saveItemsSoon();
 });
-$('#tkNp').onchange = () => saveTicker({ autoNowPlaying: $('#tkNp').checked });
-$('#tkCta').onchange = () => { $('#tkCtaText').disabled = !$('#tkCta').checked; saveTicker({ autoRequestCta: $('#tkCta').checked }); };
-$('#tkCtaText').onchange = () => saveTicker({ ctaText: $('#tkCtaText').value });
 $('#tkLabel').onchange = () => saveTicker({ label: $('#tkLabel').value });
 $('#tkSpeed').oninput = () => $('#tkSpeedVal').textContent = speedName($('#tkSpeed').value);
 $('#tkSpeed').onchange = () => saveTicker({ speed: Number($('#tkSpeed').value) });
 $('#tkClock').onchange = () => saveTicker({ showClock: $('#tkClock').checked });
-$('#tkCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('#tkUrl').textContent); $('#tkCopy').textContent = 'Gekopieerd ✓'; }
-  catch { $('#tkCopy').textContent = 'Selecteer en kopieer'; }
-  setTimeout(() => $('#tkCopy').textContent = 'Kopiëren', 1800);
-};
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Gekopieerd ✓'; }
+  catch { b.textContent = 'Selecteer en kopieer'; }
+  setTimeout(() => b.textContent = 'Kopiëren', 1800);
+});
+
+// ---------- TV Vormgeving: Now Playing rechtsboven ----------
+function renderNpTv() {
+  const s = data.settings.tvNowPlaying; if (!s) return;
+  $('#npTvStatus').className = 'conn ' + (s.enabled ? 'ok' : '');
+  $('#npTvStatus').textContent = s.enabled ? 'Automatisch' : 'Uit';
+  const url = location.origin + '/tv/nowplaying';
+  $('#npTvUrl').textContent = url;
+  $('#npTvCmd').textContent = `PLAY 1-21 [HTML] "${url}"`;
+  const np = data.nowPlaying;
+  $('#npTvNow').innerHTML = np && np.title && np.source !== 'stream'
+    ? `Wordt getoond: <b>${esc(np.artist ? np.artist + ' – ' : '')}${esc(np.title)}</b>`
+    : 'Er is nu geen nummer bekend, dus de kaart blijft uit beeld. Het voorbeeld laat zien hoe hij eruitziet.';
+  if (!tkBox.contains(document.activeElement)) {
+    $('#npTvEnabled').checked = s.enabled;
+    $('#npTvShowSec').value = s.showSeconds;
+    $('#npTvInterval').value = s.intervalSeconds;
+  }
+}
+async function saveNpTv(patch) {
+  const r = await api('/api/admin/tv-nowplaying', 'POST', patch);
+  if (r.tvNowPlaying) data.settings.tvNowPlaying = r.tvNowPlaying;
+  renderNpTv();
+  $('#npTvSaved').textContent = patch.showNow ? 'Komt nu in beeld ✓' : 'Opgeslagen ✓';
+  clearTimeout(saveNpTv.t); saveNpTv.t = setTimeout(() => $('#npTvSaved').textContent = '', 2000);
+}
+$('#npTvEnabled').onchange = () => saveNpTv({ enabled: $('#npTvEnabled').checked });
+$('#npTvShowSec').onchange = () => saveNpTv({ showSeconds: Number($('#npTvShowSec').value) });
+$('#npTvInterval').onchange = () => saveNpTv({ intervalSeconds: Number($('#npTvInterval').value) });
+$('#npTvShow').onclick = () => saveNpTv({ showNow: true });
 
 // Knoppen in de lijsten
 document.addEventListener('click', async e => {

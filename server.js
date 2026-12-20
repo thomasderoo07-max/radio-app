@@ -52,13 +52,20 @@ db.settings.ticker = {
   label: 'RTV PURMEREND',
   speed: 110,               // pixels per seconde
   showClock: true,
-  autoNowPlaying: true,     // "Nu op de radio: …"
-  autoRequestCta: true,     // "Vraag een plaat aan via …"
-  ctaText: '',              // leeg = automatisch met het adres van de app
   items: [
     { id: 'welkom', text: 'Welkom bij Thomas In De Middag – elke zaterdag van 12:00 tot 14:00', on: true },
   ],
   ...(db.settings.ticker || {}),
+};
+delete db.settings.ticker.autoNowPlaying; delete db.settings.ticker.autoRequestCta; delete db.settings.ticker.ctaText; // vervangen door de Now Playing-graphic
+
+// Now Playing-graphic rechtsboven (TV Vormgeving)
+db.settings.tvNowPlaying = {
+  enabled: true,        // automatisch tonen bij een nieuw nummer
+  showSeconds: 10,      // hoe lang in beeld
+  intervalSeconds: 60,  // komt elke … seconden terug tot de plaat is afgelopen
+  showToken: 0,         // wordt opgehoogd bij "Nu tonen"
+  ...(db.settings.tvNowPlaying || {}),
 };
 
 // ---------- Nu op de radio ----------
@@ -189,7 +196,7 @@ function playlistNext() {
 setInterval(() => {
   if (!playlist.auto || !playlist.currentId || !playlist.startedAt) return;
   const it = playlist.items.find(i => i.id === playlist.currentId);
-  if (it && it.duration && Date.now() >= playlist.startedAt + it.duration * 1000) playlistNext();
+  if (it && it.duration && Date.now() >= playlist.startedAt + it.duration * 1000) { playlistNext(); broadcastNpTv(false); }
 }, 1000);
 
 // ---------- Muziekherkenning ("Shazam" op de stream) via AudD ----------
@@ -276,6 +283,8 @@ async function recognitionTick() {
         title: clean(res.title, 200), artist: clean(res.artist, 200), cover: clean(cover, 500),
         firstSeenAt: same ? recognized.firstSeenAt : new Date(now).toISOString(),
         expiresAt: now + (remaining ? remaining + 40000 : 4 * 60 * 1000),
+        endsAt: remaining ? now + remaining + 10000 : null, // verwacht einde van de plaat
+        startedAt: same && recognized.startedAt ? recognized.startedAt : (posMs ? now - posMs - 10000 : now),
       };
       recogStats.lastResult = `Herkend: ${recognized.artist} – ${recognized.title}`;
       // Pas rond het einde van het nummer opnieuw kijken (min. 30 s, max. 6 min).
@@ -300,16 +309,22 @@ if (AUDD_TOKEN) setTimeout(recognitionTick, 3000);
 function nowPlaying() {
   const now = Date.now();
   const candidates = [];
-  if (aeron && aeron.title && now < aeron.expiresAt)
-    candidates.push({ source: 'aeron', title: aeron.title, artist: aeron.artist, cover: aeron.cover, at: aeron.receivedAt });
+  // startedAt / endsAt (ms) waar bekend: gebruikt door de Now Playing-graphic om te weten wanneer de plaat afloopt
+  if (aeron && aeron.title && now < aeron.expiresAt) {
+    const len = parseDuration(aeron.length) * 1000;
+    candidates.push({ source: 'aeron', title: aeron.title, artist: aeron.artist, cover: aeron.cover, at: aeron.receivedAt,
+      startedAt: Date.parse(aeron.receivedAt), endsAt: len ? Date.parse(aeron.receivedAt) + len : null });
+  }
   const pl = playlistCurrent();
-  if (pl) candidates.push({ source: 'playlist', title: pl.title, artist: pl.artist, cover: pl.cover, at: new Date(playlist.startedAt).toISOString() });
+  if (pl) candidates.push({ source: 'playlist', title: pl.title, artist: pl.artist, cover: pl.cover, at: new Date(playlist.startedAt).toISOString(),
+    startedAt: playlist.startedAt, endsAt: pl.duration ? playlist.startedAt + pl.duration * 1000 : null });
   // Muziekherkenning alleen als reserve: niet als AerOn of je playlist al levert.
   if (recognized && recognized.title && now < recognized.expiresAt && !pl && !(aeron && now < aeron.expiresAt && aeron.title))
-    candidates.push({ source: 'recognized', title: recognized.title, artist: recognized.artist, cover: recognized.cover, at: recognized.firstSeenAt });
+    candidates.push({ source: 'recognized', title: recognized.title, artist: recognized.artist, cover: recognized.cover, at: recognized.firstSeenAt,
+      startedAt: recognized.startedAt || Date.parse(recognized.firstSeenAt), endsAt: recognized.endsAt || null });
   const m = db.settings.manualNowPlaying;
   if (m && now - Date.parse(m.setAt) < MANUAL_TTL)
-    candidates.push({ source: 'manual', title: m.title, artist: m.artist, cover: m.cover, at: m.setAt });
+    candidates.push({ source: 'manual', title: m.title, artist: m.artist, cover: m.cover, at: m.setAt, startedAt: Date.parse(m.setAt), endsAt: null });
   // De meest recente van AerOn, playlist en handmatig wint, zodat je altijd even kunt overrulen.
   candidates.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   if (candidates[0]) { const { at, ...np } = candidates[0]; return np; }
@@ -363,6 +378,7 @@ function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/beheer') pathname = '/admin.html';
   if (pathname === '/tv/ticker') pathname = '/tv/ticker.html';
+  if (pathname === '/tv/nowplaying') pathname = '/tv/nowplaying.html';
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'Geen toegang' });
   fs.readFile(file, (err, data) => {
@@ -377,15 +393,7 @@ let tickerHost = '';
 function tickerPayload() {
   const t = db.settings.ticker;
   const items = [];
-  if (t.autoNowPlaying) {
-    const np = nowPlaying();
-    if (np && np.title) items.push({ kind: 'np', text: `Nu op de radio: ${np.artist ? np.artist + ' – ' : ''}${np.title}` });
-  }
   for (const it of t.items) if (it.on && it.text.trim()) items.push({ kind: 'msg', text: it.text.trim() });
-  if (t.autoRequestCta) {
-    const text = t.ctaText.trim() || (tickerHost ? `Vraag je favoriete plaat aan via ${tickerHost}` : 'Vraag je favoriete plaat aan via onze app');
-    items.push({ kind: 'cta', text });
-  }
   return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items };
 }
 const tickerClients = new Set();
@@ -396,8 +404,28 @@ function broadcastTicker(force) {
   lastTickerJson = json;
   for (const res of tickerClients) res.write(`data: ${json}\n\n`);
 }
-setInterval(() => broadcastTicker(false), 5000); // bijv. nieuw nummer bij "Nu op de radio"
-setInterval(() => { for (const res of tickerClients) res.write(': ping\n\n'); }, 25000); // verbinding openhouden
+setInterval(() => broadcastTicker(false), 5000);
+setInterval(() => { for (const res of [...tickerClients, ...npTvClients]) res.write(': ping\n\n'); }, 25000); // verbinding openhouden
+
+// ---------- Now Playing-graphic: inhoud + live-updates ----------
+function npTvPayload() {
+  const s = db.settings.tvNowPlaying;
+  const np = nowPlaying();
+  const track = np && np.title && np.source !== 'stream'
+    ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null }
+    : null;
+  return { enabled: s.enabled, showSeconds: s.showSeconds, intervalSeconds: s.intervalSeconds, showToken: s.showToken, track };
+}
+const npTvClients = new Set();
+let lastNpTvJson = '';
+function broadcastNpTv(force) {
+  const json = JSON.stringify(npTvPayload());
+  if (!force && json === lastNpTvJson) return;
+  lastNpTvJson = json;
+  const msg = json.slice(0, -1) + `,"serverNow":${Date.now()}}`; // servertijd meesturen tegen klokverschil
+  for (const res of npTvClients) res.write(`data: ${msg}\n\n`);
+}
+setInterval(() => broadcastNpTv(false), 2000); // nieuw nummer binnen ~2 seconden in beeld
 
 // ---------- Routes ----------
 const server = http.createServer(async (req, res) => {
@@ -408,6 +436,14 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/ticker') || p.startsWith('/tv/')) {
       const host = req.headers['x-forwarded-host'] || req.headers.host || '';
       if (host && !/^(localhost|127\.|\[::1\])/.test(host)) tickerHost = host.split(',')[0].trim();
+    }
+    if (p === '/api/tv/nowplaying' && req.method === 'GET') return send(res, 200, { ...npTvPayload(), serverNow: Date.now() }, { 'Cache-Control': 'no-store' });
+    if (p === '/api/tv/nowplaying/events' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write(`retry: 3000\ndata: ${JSON.stringify({ ...npTvPayload(), serverNow: Date.now() })}\n\n`);
+      npTvClients.add(res);
+      req.on('close', () => npTvClients.delete(res));
+      return;
     }
     if (p === '/api/ticker' && req.method === 'GET') return send(res, 200, tickerPayload(), { 'Cache-Control': 'no-store' });
     if (p === '/api/ticker/events' && req.method === 'GET') {
@@ -486,6 +522,7 @@ const server = http.createServer(async (req, res) => {
         };
       }
       save('aeron', aeron);
+      broadcastNpTv(false);
       return send(res, 200, { ok: true, nowPlaying: nowPlaying() });
     }
 
@@ -562,6 +599,7 @@ const server = http.createServer(async (req, res) => {
           ? { title: clean(b.title, 200), artist: clean(b.artist, 200), cover: clean(b.cover, 500), setAt: new Date().toISOString() }
           : null;
         save('settings', db.settings);
+        broadcastNpTv(false);
         return send(res, 200, { ok: true });
       }
 
@@ -613,8 +651,20 @@ const server = http.createServer(async (req, res) => {
           default: return send(res, 400, { error: 'Onbekende actie' });
         }
         savePlaylist();
-        broadcastTicker(false);
+        broadcastNpTv(false);
         return send(res, 200, { ok: true, playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() }, nowPlaying: nowPlaying() });
+      }
+
+      if (p === '/api/admin/tv-nowplaying' && req.method === 'POST') {
+        const b = await readBody(req);
+        const s = db.settings.tvNowPlaying;
+        if (b.enabled !== undefined) s.enabled = !!b.enabled;
+        if (b.showSeconds !== undefined) s.showSeconds = Math.max(3, Math.min(60, Math.round(Number(b.showSeconds) || 10)));
+        if (b.intervalSeconds !== undefined) s.intervalSeconds = Math.max(15, Math.min(600, Math.round(Number(b.intervalSeconds) || 60)));
+        if (b.showNow) s.showToken = (s.showToken || 0) + 1;
+        save('settings', db.settings);
+        broadcastNpTv(true);
+        return send(res, 200, { ok: true, tvNowPlaying: s });
       }
 
       if (p === '/api/admin/ticker' && req.method === 'POST') {
@@ -624,9 +674,6 @@ const server = http.createServer(async (req, res) => {
         if (b.label !== undefined) t.label = clean(b.label, 40);
         if (b.speed !== undefined) t.speed = Math.max(30, Math.min(400, Number(b.speed) || 110));
         if (b.showClock !== undefined) t.showClock = !!b.showClock;
-        if (b.autoNowPlaying !== undefined) t.autoNowPlaying = !!b.autoNowPlaying;
-        if (b.autoRequestCta !== undefined) t.autoRequestCta = !!b.autoRequestCta;
-        if (b.ctaText !== undefined) t.ctaText = clean(b.ctaText, 200);
         if (Array.isArray(b.items)) {
           t.items = b.items.slice(0, 50).map(it => ({
             id: /^[\w-]{1,40}$/.test(it.id) ? it.id : crypto.randomUUID(),
