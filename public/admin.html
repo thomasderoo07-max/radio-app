@@ -745,7 +745,7 @@ $('#homeOpen').onchange = async () => { await api('/api/admin/settings', 'POST',
 
 // ---------- TV Vormgeving: tickertape ----------
 let tk = null, tkItems = [], tkTimer = null, tkEditing = false;
-const tkBox = $('[data-view="tv"]');
+const tkBox = $('section.view[data-view="tv"]'); // de pagina zelf, niet de menulink met hetzelfde data-view
 tkBox.addEventListener('focusin', () => tkEditing = true);
 tkBox.addEventListener('focusout', () => setTimeout(() => tkEditing = tkBox.contains(document.activeElement), 0));
 
@@ -760,7 +760,8 @@ function renderTicker(t) {
   $('#tkUrl').textContent = url;
   $('#tkCmd1').textContent = `PLAY 1-20 [HTML] "${url}"`;
   $('#tkCmd2').textContent = `CG 1-20 ADD 1 "${url}" 0`;
-  if (tkEditing) return; // niet overschrijven terwijl je typt
+  // Niet overschrijven terwijl je in dit onderdeel bezig bent, of terwijl er nog een opslag in de wachtrij staat
+  if (tkEditing || tkBox.contains(document.activeElement) || tkTimer) return;
   tkItems = t.items.map(i => ({ ...i }));
   drawTkList();
   $('#tkNp').checked = t.autoNowPlaying;
@@ -791,7 +792,7 @@ async function saveTicker(patch, quiet) {
 }
 function saveItemsSoon() {
   clearTimeout(tkTimer);
-  tkTimer = setTimeout(() => saveTicker({ items: tkItems }), 600);
+  tkTimer = setTimeout(async () => { try { await saveTicker({ items: tkItems }); } finally { tkTimer = null; } }, 600);
 }
 $('#tkToggle').onclick = async () => { await saveTicker({ visible: !tk.visible }, true); renderTicker(data.settings.ticker); };
 $('#tkAdd').onclick = () => {
