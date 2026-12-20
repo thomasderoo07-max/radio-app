@@ -23,18 +23,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
-  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
   .hidden-part { display: none !important; }
+  #debug { position: absolute; left: 96px; top: 54px; max-width: 900px; padding: 14px 18px; border-radius: 10px; background: rgba(0,0,0,.75); color: #0f0; font: 600 22px/1.45 Consolas, monospace; white-space: pre-wrap; display: none; }
 
   /* ===== Tickertape ===== */
   .bar {
     position: absolute; left: 96px; right: 96px; bottom: 64px; height: 76px;
     display: flex; align-items: stretch; border-radius: 14px; overflow: hidden;
     box-shadow: 0 10px 40px rgba(10, 6, 40, .45);
-    transform: translateY(160px); opacity: 0;
+    -webkit-transform: translateY(160px); transform: translateY(160px); opacity: 0;
+    -webkit-transition: -webkit-transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
     transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
   }
-  .bar.on { transform: translateY(0); opacity: 1; }
+  .bar.on { -webkit-transform: translateY(0); transform: translateY(0); opacity: 1; }
   .label {
     flex: none; display: flex; align-items: center; padding: 0 16px;
     background: #06a099; color: #fff; font-weight: 800; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
@@ -60,10 +62,11 @@
     padding: 14px 30px 14px 14px; border-radius: 18px; overflow: hidden;
     background: linear-gradient(135deg, #22155f 0%, #3f327e 100%);
     box-shadow: 0 14px 44px rgba(10, 6, 40, .5);
-    transform: translateX(140px); opacity: 0;
+    -webkit-transform: translateX(140px); transform: translateX(140px); opacity: 0;
+    -webkit-transition: -webkit-transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
     transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
   }
-  .card.on { transform: translateX(0); opacity: 1; }
+  .card.on { -webkit-transform: translateX(0); transform: translateX(0); opacity: 1; }
   .card:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #06a099; }
   .cover { width: 108px; height: 108px; border-radius: 12px; flex: none; background: #2c2068 center / cover no-repeat; margin-left: 6px; }
   .cover.empty { background-image: none; }
@@ -80,6 +83,7 @@
 </head>
 <body>
 <div id="stage">
+  <div id="debug"></div>
   <!-- Now Playing rechtsboven -->
   <div class="card" id="card">
     <div class="cover empty" id="cover"></div>
@@ -100,7 +104,11 @@
 
 <script>
 (function () {
-  var params = new URLSearchParams(location.search);
+  // Eenvoudige vervanger voor URLSearchParams (bestaat niet in heel oude CasparCG-versies)
+  var params = { get: function (name) {
+    var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  } };
   var path = location.pathname.replace(/\/+$/, '');
   var SHOW_TICKER = !/\/tv\/nowplaying$/.test(path);
   var SHOW_NP = !/\/tv\/ticker$/.test(path);
@@ -110,6 +118,22 @@
   if (previewParam === 'ticker') SHOW_NP = false;
   if (previewParam === 'nowplaying') SHOW_TICKER = false;
   var ALWAYS = params.get('always') === '1';
+  var DEBUG = params.get('debug') === '1';
+  var debugInfo = { start: new Date().toLocaleTimeString(), ticker: 'nog geen gegevens', np: 'nog geen gegevens', build: '-', errors: '' };
+  var NL = String.fromCharCode(10);
+  window.onerror = function (msg, src, line) { debugInfo.errors += msg + ' (regel ' + line + ')' + NL; };
+  function debugRender() {
+    if (!DEBUG) return;
+    var el = document.getElementById('debug');
+    el.style.display = 'block';
+    el.textContent = 'OVERLAY DIAGNOSE  (' + location.pathname + ')' + NL +
+      'geladen: ' + debugInfo.start + '   venster: ' + window.innerWidth + 'x' + window.innerHeight + NL +
+      'browser: ' + ((navigator.userAgent.match(/Chrome\/[\d.]+/) || ['onbekend'])[0]) + '   live-verbinding: ' + (window.EventSource ? 'ja' : 'nee') + NL +
+      'ticker: ' + debugInfo.ticker + '   (' + debugInfo.build + ')' + NL +
+      'now playing: ' + debugInfo.np + NL +
+      (debugInfo.errors ? 'FOUTEN:' + NL + debugInfo.errors : 'fouten: geen');
+  }
+  setInterval(debugRender, 1000);
 
   var stage = document.getElementById('stage');
   if (!SHOW_TICKER) document.getElementById('bar').className += ' hidden-part';
@@ -117,7 +141,7 @@
 
   function fit() {
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
-    stage.style.transform = 'scale(' + s + ')';
+    stage.style.webkitTransform = stage.style.transform = 'scale(' + s + ')';
   }
   window.addEventListener('resize', fit); fit();
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -156,6 +180,7 @@
     for (var i = 0; i < reps; i++) seq += one;
     T.track.innerHTML = seq + seq;
     T.loopWidth = T.track.scrollWidth / 2;
+    debugInfo.build = 'lus ' + Math.round(T.loopWidth) + ' px';
   }
   function tickerApply(d) {
     T.label.textContent = d.label || '';
@@ -164,6 +189,7 @@
     T.speed = d.speed || 110;
     if (d.visible !== T.serverVisible) T.override = null; // beheerpagina neemt de bediening weer over
     T.serverVisible = !!d.visible;
+    debugInfo.ticker = (d.visible ? 'IN beeld' : 'uit beeld') + ', ' + (d.items || []).length + ' berichten, ' + new Date().toLocaleTimeString();
     var key = JSON.stringify(d.items || []);
     if (key !== T.key) { T.key = key; if (!T.loopWidth) { tickerBuild(d.items || []); T.x = 0; } else T.pending = d.items || []; }
     tickerApplyVisible();
@@ -177,10 +203,11 @@
     var frame = function (ts) {
       if (last === null) last = ts;
       var dt = Math.min(0.5, (ts - last) / 1000); last = ts; // tijdgebaseerd: juiste snelheid, ook als een beeld hapert
+      if (!T.loopWidth && T.key && T.key !== '[]' && T.bar.offsetWidth > 0) { tickerBuild(JSON.parse(T.key)); T.x = 0; } // breedte was 0 bij het laden
       if (T.loopWidth) {
         T.x -= T.speed * dt;
         if (-T.x >= T.loopWidth) { T.x += T.loopWidth; if (T.pending) { tickerBuild(T.pending); T.pending = null; T.x = 0; } }
-        T.track.style.transform = 'translate3d(' + T.x.toFixed(2) + 'px,0,0)';
+        T.track.style.webkitTransform = T.track.style.transform = 'translate3d(' + T.x.toFixed(2) + 'px,0,0)';
       }
       requestAnimationFrame(frame);
     };
@@ -219,6 +246,7 @@
   function npApply(d) {
     if (d.serverNow) N.offset = d.serverNow - Date.now();
     N.data = d;
+    debugInfo.np = (d.enabled ? 'automatisch' : 'automatisch UIT') + ', ' + (d.track ? '"' + d.track.title + '"' : 'geen nummer (kaart blijft weg)') + ', ' + new Date().toLocaleTimeString();
     if (PREVIEW_NP) { npSetContent(d.track || { title: 'Titel van het nummer', artist: 'Artiest', cover: '' }); N.card.className = 'card on'; return; }
     if (N.lastToken === null) N.lastToken = d.showToken;
     else if (d.showToken !== N.lastToken) { N.lastToken = d.showToken; npShow(true); } // "Nu tonen"
