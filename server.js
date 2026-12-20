@@ -42,6 +42,7 @@ const db = {
     schedule: { day: 6, start: 12, end: 14 }, // dag 0 = zondag … 6 = zaterdag; uren in Nederlandse tijd
     requestsOpen: true,
     manualNowPlaying: null, // { title, artist, cover, setAt }
+    recognizeMode: 'show', // muziekherkenning: 'show' = alleen tijdens je uitzending, 'always' = altijd, 'off' = uit
     ...load('settings', {}),
   },
 };
@@ -128,11 +129,115 @@ async function lookupCover(artist, title) {
 }
 const MANUAL_TTL = 20 * 60 * 1000; // handmatig ingesteld nummer verdwijnt na 20 minuten
 
+// ---------- Muziekherkenning ("Shazam" op de stream) via AudD ----------
+// Neemt ~10 seconden van de stream op en laat AudD het nummer herkennen.
+// Zuinig: als een nummer herkend is, kijkt de server pas weer rond het einde van dat nummer.
+const AUDD_TOKEN = process.env.AUDD_API_TOKEN || '';
+let recognized = load('recognized', null); // { title, artist, cover, firstSeenAt, expiresAt }
+const recogStats = { lastCheck: null, lastResult: '', ...load('recog-stats', {}) }; // + month: 'YYYY-MM', count
+let recogTimer = null;
+
+function amsterdamNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Amsterdam', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { day: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), hour: Number(p.hour) + Number(p.minute) / 60 };
+}
+function recognitionActive() {
+  if (!AUDD_TOKEN || db.settings.recognizeMode === 'off') return false;
+  if (aeronLastSignal && Date.now() - Date.parse(aeronLastSignal) < 15 * 60 * 1000) return false; // AerOn levert al: niet dubbel betalen
+  if (db.settings.recognizeMode === 'always') return true;
+  const s = db.settings.schedule, t = amsterdamNow();
+  return t.day === s.day && t.hour >= s.start - 0.25 && t.hour < s.end + 0.25; // kwartier marge voor en na
+}
+async function captureStream(seconds = 10) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), (seconds + 10) * 1000);
+  try {
+    const res = await fetch(STREAM_URL, { signal: ctrl.signal });
+    const kbps = Number(res.headers.get('icy-br')) || 128;
+    const want = Math.round(kbps * 1000 / 8 * seconds);
+    const reader = res.body.getReader();
+    const chunks = []; let size = 0;
+    while (size < want) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      chunks.push(Buffer.from(value)); size += value.length;
+    }
+    reader.cancel().catch(() => {});
+    return Buffer.concat(chunks).subarray(0, want);
+  } finally { clearTimeout(timer); ctrl.abort(); }
+}
+async function recognizeOnce() {
+  const audio = await captureStream(10);
+  const form = new FormData();
+  if (AUDD_TOKEN !== 'test') form.append('api_token', AUDD_TOKEN); // 'test' = AudD's paar gratis proefherkenningen zonder sleutel
+  form.append('return', 'spotify,apple_music,deezer');
+  form.append('file', new Blob([audio], { type: 'audio/mpeg' }), 'fragment.mp3');
+  const r = await fetch('https://api.audd.io/', { method: 'POST', body: form });
+  const j = await r.json();
+  const month = new Date().toISOString().slice(0, 7);
+  if (recogStats.month !== month) { recogStats.month = month; recogStats.count = 0; }
+  recogStats.count++;
+  recogStats.lastCheck = new Date().toISOString();
+  save('recog-stats', recogStats);
+  if (j.status !== 'success') throw new Error('Fout bij AudD: ' + (j.error?.error_message || 'onbekend'));
+  return j.result || null;
+}
+let recogRunning = false;
+async function recognitionTick() {
+  if (recogRunning) return; // er loopt al een herkenning; die plant zelf de volgende
+  clearTimeout(recogTimer);
+  let next = 45; // seconden tot de volgende controle
+  if (!recognitionActive()) { recogTimer = setTimeout(recognitionTick, 60000); return; }
+  recogRunning = true;
+  try {
+    const res = await recognizeOnce();
+    const now = Date.now();
+    if (res && res.title) {
+      // AudD's eigen artiest is soms een compilatie of zender ("Easy 97.2"); Spotify/Apple/Deezer zijn betrouwbaarder.
+      res.artist = res.spotify?.artists?.[0]?.name || res.apple_music?.artistName || res.deezer?.artist?.name || res.artist;
+      res.title = res.spotify?.name || res.apple_music?.name || res.deezer?.title || res.title;
+      const durMs = res.spotify?.duration_ms || res.apple_music?.durationInMillis || (res.deezer?.duration ? res.deezer.duration * 1000 : 0);
+      const posMs = parseDuration(res.timecode) * 1000; // waar in het nummer het fragment zat
+      const remaining = durMs ? Math.max(0, durMs - posMs - 10000) : 0;
+      const same = recognized && recognized.title === res.title && recognized.artist === res.artist;
+      const cover = res.spotify?.album?.images?.[1]?.url
+        || res.apple_music?.artwork?.url?.replace('{w}', '300').replace('{h}', '300')
+        || res.deezer?.album?.cover_medium
+        || await lookupCover(res.artist, res.title);
+      recognized = {
+        title: clean(res.title, 200), artist: clean(res.artist, 200), cover: clean(cover, 500),
+        firstSeenAt: same ? recognized.firstSeenAt : new Date(now).toISOString(),
+        expiresAt: now + (remaining ? remaining + 40000 : 4 * 60 * 1000),
+      };
+      recogStats.lastResult = `Herkend: ${recognized.artist} – ${recognized.title}`;
+      // Pas rond het einde van het nummer opnieuw kijken (min. 30 s, max. 6 min).
+      next = remaining ? Math.min(360, Math.max(30, Math.round(remaining / 1000) + 5)) : 90;
+    } else {
+      recogStats.lastResult = 'Geen muziek herkend (praatje, jingle of reclame)';
+      if (recognized) recognized.expiresAt = Math.min(recognized.expiresAt, now); // geen muziek meer: niets tonen
+    }
+    save('recognized', recognized);
+    save('recog-stats', recogStats);
+  } catch (err) {
+    recogStats.lastResult = err.message?.startsWith('Fout bij AudD') ? err.message : 'Stream of AudD niet bereikbaar';
+    recogStats.lastCheck = new Date().toISOString();
+    save('recog-stats', recogStats);
+    next = err.message?.startsWith('Fout bij AudD') ? 300 : 60; // bij een AudD-fout (bijv. tegoed op) rustiger aan
+  }
+  recogRunning = false;
+  recogTimer = setTimeout(recognitionTick, next * 1000);
+}
+if (AUDD_TOKEN) setTimeout(recognitionTick, 3000);
+
 function nowPlaying() {
   const now = Date.now();
   const candidates = [];
   if (aeron && aeron.title && now < aeron.expiresAt)
     candidates.push({ source: 'aeron', title: aeron.title, artist: aeron.artist, cover: aeron.cover, at: aeron.receivedAt });
+  if (recognized && recognized.title && now < recognized.expiresAt && !(aeron && now < aeron.expiresAt && aeron.title))
+    candidates.push({ source: 'recognized', title: recognized.title, artist: recognized.artist, cover: recognized.cover, at: recognized.firstSeenAt });
   const m = db.settings.manualNowPlaying;
   if (m && now - Date.parse(m.setAt) < MANUAL_TTL)
     candidates.push({ source: 'manual', title: m.title, artist: m.artist, cover: m.cover, at: m.setAt });
@@ -293,7 +398,11 @@ const server = http.createServer(async (req, res) => {
 
       if (p === '/api/admin/data' && req.method === 'GET') {
         const { aeronKey, ...settings } = db.settings;
-        return send(res, 200, { requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, aeron: { lastSignal: aeronLastSignal, current: aeron } });
+        return send(res, 200, {
+          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle,
+          aeron: { lastSignal: aeronLastSignal, current: aeron },
+          recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
+        });
       }
 
       // Kant-en-klare bestanden voor AerOn, met het juiste adres en de geheime sleutel erin.
@@ -350,6 +459,11 @@ const server = http.createServer(async (req, res) => {
         if (b.programName !== undefined) db.settings.programName = clean(b.programName, 80) || db.settings.programName;
         if (b.tagline !== undefined) db.settings.tagline = clean(b.tagline, 140);
         if (b.requestsOpen !== undefined) db.settings.requestsOpen = !!b.requestsOpen;
+        if (['show', 'always', 'off'].includes(b.recognizeMode)) {
+          const changed = db.settings.recognizeMode !== b.recognizeMode;
+          db.settings.recognizeMode = b.recognizeMode;
+          if (changed && AUDD_TOKEN) setTimeout(recognitionTick, 500); // direct toepassen
+        }
         save('settings', db.settings);
         return send(res, 200, { ok: true });
       }

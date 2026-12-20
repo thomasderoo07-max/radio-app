@@ -34,11 +34,17 @@ De naam en de ondertitel van het programma pas je aan in de beheerpagina, onder 
 
 ## Hoe "Nu op de radio" werkt
 
-De app heeft drie bronnen:
+De app heeft vier bronnen. AerOn gaat altijd voor de muziekherkenning; van de overige wint de nieuwste:
 
 1. **AerOn (aanbevolen).** Na elke trackwissel schrijft AerOn een klein exportbestand en start het `NuOpDeRadio.bat`. Dat script stuurt het bestand met `curl` (dat al in Windows 10/11 zit) naar `POST /api/aeron`, beveiligd met een geheime sleutel. De app zoekt de albumhoes er zelf bij via Deezer. Na afloop van de plaat (de lengte plus 90 seconden marge) verdwijnt hij automatisch, zodat er nooit een oud nummer blijft hangen.
 2. **Handmatig**, via de beheerpagina: met **"▶ Nu draaien"** bij een aanvraag, of door te zoeken. Het nieuwste van AerOn en handmatig wint, dus je kunt AerOn altijd even overrulen. Een handmatig ingesteld nummer verdwijnt na 20 minuten.
-3. **De streamtitel** (ICY *StreamTitle*). Die wordt alleen gebruikt als er niets anders is. Bij RTV Purmerend is hij op dit moment leeg.
+3. **Muziekherkenning ("Shazam" op de stream)** via [AudD](https://audd.io). De server neemt 10 seconden van de stream op en laat AudD het nummer herkennen. Daarbij is hij zuinig:
+   - Is een nummer herkend, dan kijkt de server pas weer rond het einde van dat nummer.
+   - Tijdens praatjes kijkt hij elke 45 seconden.
+   - Is AerOn verbonden, dan staat de herkenning stil, zodat je niet dubbel betaalt.
+
+   Je zet hem aan met de variabele `AUDD_API_TOKEN` (een sleutel uit je AudD-dashboard). In **Beheer → Instellingen** kies je daarna "alleen tijdens mijn uitzending" (standaard), "altijd" of "uit". De beheerpagina toont het aantal herkenningen deze maand. Met `AUDD_API_TOKEN=test` gebruik je lokaal AudD's paar gratis proefherkenningen zonder sleutel.
+4. **De streamtitel** (ICY *StreamTitle*). Die wordt alleen gebruikt als er niets anders is. Bij RTV Purmerend is hij op dit moment leeg.
 
 ### AerOn instellen (eenmalig, op de studio-pc)
 

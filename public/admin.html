@@ -88,6 +88,7 @@
     <section class="card">
       <div class="card-head"><h2>Nu op de radio</h2><span class="small muted" id="npSource"></span></div>
       <div class="now" id="npNow"></div>
+      <p class="small muted" id="recogInfo" style="margin-top:12px"></p>
       <label for="npSearch">Zelf instellen: zoek een nummer</label>
       <input id="npSearch" type="search" placeholder="Zoek op Deezer…" autocomplete="off">
       <ul class="results" id="npResults"></ul>
@@ -159,6 +160,12 @@
           <div><label for="setTag">Ondertitel</label><input id="setTag" maxlength="140"></div>
         </div>
         <label class="switch"><input type="checkbox" id="setOpen"> Aanvragen staan open</label>
+        <label for="setRecog">Muziekherkenning (Shazam op de stream)</label>
+        <select id="setRecog">
+          <option value="show">Alleen tijdens mijn uitzending (zuinig)</option>
+          <option value="always">Altijd, 24/7</option>
+          <option value="off">Uit</option>
+        </select>
         <button class="btn" style="margin-top:14px">Opslaan</button>
         <span id="setMsg" class="small muted" role="status" style="margin-left:10px"></span>
       </form>
@@ -193,7 +200,15 @@ function render() {
   $('#sTip').textContent = tips.filter(t => t.status === 'nieuw').length;
 
   // Nu op de radio
-  $('#npSource').textContent = { aeron: 'automatisch via AerOn', stream: 'automatisch uit de stream', manual: 'handmatig ingesteld' }[nowPlaying?.source] || '';
+  $('#npSource').textContent = { aeron: 'automatisch via AerOn', recognized: 'herkend uit de stream', stream: 'automatisch uit de stream', manual: 'handmatig ingesteld' }[nowPlaying?.source] || '';
+
+  // Muziekherkenning
+  const rc = data.recognition || {};
+  $('#recogInfo').textContent = !rc.hasToken
+    ? 'Muziekherkenning: niet ingesteld (AUDD_API_TOKEN ontbreekt op de server).'
+    : `Muziekherkenning: ${rc.active ? 'actief' : settings.recognizeMode === 'off' ? 'uit' : 'wacht (buiten uitzendtijd of AerOn is verbonden)'}`
+      + (rc.lastCheck ? ` · laatste controle ${time(rc.lastCheck).split(' ').pop()}: ${rc.lastResult}` : '')
+      + (rc.count ? ` · ${rc.count} herkenningen deze maand` : '');
 
   // AerOn-status
   const last = data.aeron?.lastSignal ? Date.parse(data.aeron.lastSignal) : 0;
@@ -252,6 +267,7 @@ function render() {
     $('#setName').value = settings.programName;
     $('#setTag').value = settings.tagline;
     $('#setOpen').checked = settings.requestsOpen;
+    $('#setRecog').value = settings.recognizeMode || 'show';
   }
 }
 
@@ -330,7 +346,7 @@ $('#aNewKey').onclick = async () => {
 // Instellingen
 $('#settingsForm').addEventListener('submit', async e => {
   e.preventDefault();
-  await api('/api/admin/settings', 'POST', { programName: $('#setName').value, tagline: $('#setTag').value, requestsOpen: $('#setOpen').checked });
+  await api('/api/admin/settings', 'POST', { programName: $('#setName').value, tagline: $('#setTag').value, requestsOpen: $('#setOpen').checked, recognizeMode: $('#setRecog').value });
   $('#setMsg').textContent = 'Opgeslagen ✓';
   setTimeout(() => $('#setMsg').textContent = '', 2000);
   document.activeElement.blur();
