@@ -144,8 +144,10 @@ function amsterdamNow() {
   return { day: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), hour: Number(p.hour) + Number(p.minute) / 60 };
 }
 function recognitionActive() {
-  if (!AUDD_TOKEN || db.settings.recognizeMode === 'off') return false;
+  if (!AUDD_TOKEN) return false;
   if (aeronLastSignal && Date.now() - Date.parse(aeronLastSignal) < 15 * 60 * 1000) return false; // AerOn levert al: niet dubbel betalen
+  if (db.settings.recognizeUntil && Date.now() < db.settings.recognizeUntil) return true; // tijdelijk aangezet in de beheerpagina
+  if (db.settings.recognizeMode === 'off') return false;
   if (db.settings.recognizeMode === 'always') return true;
   const s = db.settings.schedule, t = amsterdamNow();
   return t.day === s.day && t.hour >= s.start - 0.25 && t.hour < s.end + 0.25; // kwartier marge voor en na
@@ -459,6 +461,11 @@ const server = http.createServer(async (req, res) => {
         if (b.programName !== undefined) db.settings.programName = clean(b.programName, 80) || db.settings.programName;
         if (b.tagline !== undefined) db.settings.tagline = clean(b.tagline, 140);
         if (b.requestsOpen !== undefined) db.settings.requestsOpen = !!b.requestsOpen;
+        if (b.recognizeForMinutes !== undefined) { // tijdelijk aanzetten (0 = stoppen)
+          const min = Math.max(0, Math.min(24 * 60, Number(b.recognizeForMinutes) || 0));
+          db.settings.recognizeUntil = min ? Date.now() + min * 60000 : 0;
+          if (AUDD_TOKEN) setTimeout(recognitionTick, 500);
+        }
         if (['show', 'always', 'off'].includes(b.recognizeMode)) {
           const changed = db.settings.recognizeMode !== b.recognizeMode;
           db.settings.recognizeMode = b.recognizeMode;

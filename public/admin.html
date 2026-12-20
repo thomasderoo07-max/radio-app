@@ -24,6 +24,10 @@
     .conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .conn.ok { color: var(--teal-ink); } .conn.ok::before { background: var(--teal); }
     .conn.warn { color: #b26a00; } .conn.warn::before { background: #f0a020; }
+    .recog-now { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+    .recog-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .recog-row select { width: auto; padding: 7px 10px; background: var(--surface); }
+    .recog-row .btn.ghost { background: var(--surface); border: 1px solid var(--line); }
     details { margin-top: 14px; }
     summary { cursor: pointer; font-weight: 600; color: var(--accent); }
     .steps { padding-left: 20px; margin: 16px 0; display: grid; gap: 14px; }
@@ -89,6 +93,22 @@
       <div class="card-head"><h2>Nu op de radio</h2><span class="small muted" id="npSource"></span></div>
       <div class="now" id="npNow"></div>
       <p class="small muted" id="recogInfo" style="margin-top:12px"></p>
+      <div class="recog-now" id="recogNow" hidden>
+        <div id="recogOff" class="recog-row">
+          <span class="small"><b>Herkenning nu aanzetten</b>, ook buiten de uitzending:</span>
+          <select id="recogMinutes" aria-label="Hoe lang">
+            <option value="30">30 minuten</option>
+            <option value="60" selected>1 uur</option>
+            <option value="120">2 uur</option>
+            <option value="240">4 uur</option>
+          </select>
+          <button class="btn sm" id="recogStart">Aanzetten</button>
+        </div>
+        <div id="recogOn" class="recog-row" hidden>
+          <span class="conn ok" id="recogUntil"></span>
+          <button class="btn ghost sm" id="recogStop">Stoppen</button>
+        </div>
+      </div>
       <label for="npSearch">Zelf instellen: zoek een nummer</label>
       <input id="npSearch" type="search" placeholder="Zoek op Deezer…" autocomplete="off">
       <ul class="results" id="npResults"></ul>
@@ -209,6 +229,11 @@ function render() {
     : `Muziekherkenning: ${rc.active ? 'actief' : settings.recognizeMode === 'off' ? 'uit' : 'wacht (buiten uitzendtijd of AerOn is verbonden)'}`
       + (rc.lastCheck ? ` · laatste controle ${time(rc.lastCheck).split(' ').pop()}: ${rc.lastResult}` : '')
       + (rc.count ? ` · ${rc.count} herkenningen deze maand` : '');
+  const tempOn = settings.recognizeUntil && settings.recognizeUntil > Date.now();
+  $('#recogNow').hidden = !rc.hasToken;
+  $('#recogOff').hidden = !!tempOn;
+  $('#recogOn').hidden = !tempOn;
+  if (tempOn) $('#recogUntil').textContent = 'Herkenning aan tot ' + new Date(settings.recognizeUntil).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
   // AerOn-status
   const last = data.aeron?.lastSignal ? Date.parse(data.aeron.lastSignal) : 0;
@@ -316,6 +341,10 @@ $('#npSearch').addEventListener('input', e => {
   }, 300);
 });
 $('#npClear').onclick = async () => { await api('/api/admin/now-playing', 'POST', {}); load(); };
+
+// Muziekherkenning tijdelijk aan/uit
+$('#recogStart').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: Number($('#recogMinutes').value) }); load(); };
+$('#recogStop').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: 0 }); load(); };
 
 // AerOn-bestanden maken en downloaden
 let aeronFiles = null;
