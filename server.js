@@ -71,15 +71,26 @@ db.settings.tvNowPlaying = {
 // Studioschermen (Channel 2 in CasparCG) — vol beeld achter de DJ-plek
 db.settings.studio = {
   onAir: 'auto',          // 'auto' = tijdens uitzendtijd, 'on' = altijd aan, 'off' = uit
-  showNowPlaying: true,
   showClock: true,
-  showNext: true,         // "Hierna" uit de playlist
-  showCta: true,          // oproep om een plaat aan te vragen
-  ctaText: '',            // leeg = automatisch met het adres van de app
   greetingSeconds: 20,    // hoe lang een groet in beeld blijft
   greeting: null,         // { id, name, text, song, until }
+  slideSeconds: 12,       // hoe lang elke dia in beeld staat
+  jumpToNowPlaying: true, // bij een nieuw nummer direct naar de Now Playing-dia
+  hideNonStop: true,      // "NON-Stop" niet tonen in de programmering
+  qrUrl: '',              // leeg = het adres van deze app
   ...(db.settings.studio || {}),
 };
+// Dia's: ingebouwde dia's altijd aanwezig, eigen dia's (type 'custom') erbij
+const BUILTIN_SLIDES = [
+  { id: 'program', type: 'program', on: true },
+  { id: 'nowplaying', type: 'nowplaying', on: true },
+  { id: 'request', type: 'request', on: true },
+  { id: 'schedule', type: 'schedule', on: true },
+  { id: 'upnext', type: 'upnext', on: true },
+];
+if (!Array.isArray(db.settings.studio.slides)) db.settings.studio.slides = BUILTIN_SLIDES.map(s => ({ ...s }));
+for (const b of BUILTIN_SLIDES) if (!db.settings.studio.slides.some(s => s.id === b.id)) db.settings.studio.slides.push({ ...b });
+for (const k of ['showNowPlaying', 'showNext', 'showCta', 'ctaText']) delete db.settings.studio[k]; // vervangen door dia's
 
 // ---------- Nu op de radio ----------
 // 1) Probeer de titel uit de stream zelf te lezen (ICY-metadata).
@@ -447,6 +458,52 @@ function broadcastNpTv(force) {
 }
 setInterval(() => broadcastNpTv(false), 2000); // nieuw nummer binnen ~2 seconden in beeld
 
+// ---------- Programmering RTV Purmerend (voor de dia "Rest van de week") ----------
+// Bron: https://rtvpurmerend.nl/radio/gids?date=JJJJ-MM-DD (één dag per pagina). Elke 3 uur ververst.
+let guide = load('guide', { fetchedAt: 0, days: [] }); // days: [{ date, label, items: [{ time, title, desc }] }]
+function amsterdamDate(offsetDays) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function decodeEntities(s) {
+  return s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+}
+function parseGuideDay(html) {
+  const start = html.indexOf('before:border-dashed');
+  if (start < 0) return [];
+  let end = html.indexOf('tenants/rtvpurmerend/logo', start);
+  if (end < 0) end = html.length;
+  const lines = decodeEntities(html.slice(start, end).replace(/<[^>]*>/g, '\n'))
+    .split('\n').map(l => l.trim()).filter(l => l && !l.includes('="') && l !== '>');
+  const items = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^(\d{2}:\d{2}) uur$/);
+    if (!m || !lines[i + 1]) continue;
+    let j = i + 2;
+    if (lines[j] === 'Nu Live') j++;
+    const desc = lines[j] && !/^\d{2}:\d{2} uur$/.test(lines[j]) ? lines[j] : '';
+    items.push({ time: m[1], title: lines[i + 1].slice(0, 80), desc: desc.slice(0, 200) });
+  }
+  return items;
+}
+async function refreshGuide() {
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const date = amsterdamDate(i);
+    try {
+      const r = await fetch('https://rtvpurmerend.nl/radio/gids?date=' + date, { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app studioscherm)' } });
+      const items = parseGuideDay(await r.text());
+      const label = new Date(date + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' });
+      days.push({ date, label, items });
+    } catch { /* dag overslaan als de site even niet bereikbaar is */ }
+  }
+  if (days.some(d => d.items.length)) { guide = { fetchedAt: Date.now(), days }; save('guide', guide); }
+}
+refreshGuide();
+setInterval(refreshGuide, 3 * 60 * 60 * 1000);
+setInterval(() => { if (guide.days[0] && guide.days[0].date !== amsterdamDate(0)) refreshGuide(); }, 10 * 60 * 1000); // nieuwe dag: meteen verversen
+
 // ---------- Studioscherm (Channel 2): inhoud + live-updates ----------
 function isOnAir() {
   const mode = db.settings.studio.onAir;
@@ -455,16 +512,28 @@ function isOnAir() {
   const s = db.settings.schedule, t = amsterdamNow();
   return t.day === s.day && t.hour >= s.start && t.hour < s.end;
 }
+function playlistUpcomingList(n) { // de eerstvolgende n nummers na het huidige die nog niet gespeeld zijn
+  const idx = playlist.items.findIndex(i => i.id === playlist.currentId);
+  return playlist.items.slice(idx + 1).filter(i => !i.played).slice(0, n).map(i => ({ title: i.title, artist: i.artist, cover: i.cover }));
+}
 function studioPayload() {
-  const st = db.settings.studio, np = nowPlaying(), up = playlistUpcoming();
+  const st = db.settings.studio, np = nowPlaying();
   const g = st.greeting && st.greeting.until > Date.now() ? st.greeting : null;
+  const own = norm => String(norm || '').toLowerCase().trim();
+  const today = amsterdamDate(0);
   return {
     programName: db.settings.programName, tagline: db.settings.tagline, schedule: db.settings.schedule,
     onAir: isOnAir(), onAirMode: st.onAir,
-    show: { nowPlaying: st.showNowPlaying, clock: st.showClock, next: st.showNext, cta: st.showCta },
-    cta: st.ctaText.trim() || (tickerHost ? `Vraag je plaat aan via ${tickerHost}` : 'Vraag je plaat aan via onze app'),
+    show: { clock: st.showClock },
+    slideSeconds: st.slideSeconds, jumpToNowPlaying: st.jumpToNowPlaying, qrUrl: st.qrUrl.trim(),
+    slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
     track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
-    next: up && !(np && np.source === 'playlist' && up.id === playlist.currentId) ? { title: up.title, artist: up.artist } : null,
+    upnext: playlistUpcomingList(3),
+    guide: guide.days.filter(d => d.date >= today).map(d => ({
+      date: d.date, label: d.label,
+      items: d.items.filter(i => !(st.hideNonStop && /^non-?stop$/i.test(i.title)))
+        .map(i => ({ time: i.time, title: i.title, own: own(i.title) === own(db.settings.programName) })),
+    })),
     greeting: g ? { id: g.id, name: g.name, text: g.text, song: g.song, until: g.until } : null,
   };
 }
@@ -611,7 +680,8 @@ const server = http.createServer(async (req, res) => {
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
-          studio: { onAir: isOnAir(), greetingActive: !!(db.settings.studio.greeting && db.settings.studio.greeting.until > Date.now()) },
+          studio: { onAir: isOnAir(), greetingActive: !!(db.settings.studio.greeting && db.settings.studio.greeting.until > Date.now()),
+            guideFetchedAt: guide.fetchedAt, guidePrograms: guide.days.reduce((n, d) => n + d.items.filter(i => !/^non-?stop$/i.test(i.title)).length, 0) },
         });
       }
 
@@ -730,8 +800,17 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req);
         const st = db.settings.studio;
         if (['auto', 'on', 'off'].includes(b.onAir)) st.onAir = b.onAir;
-        for (const k of ['showNowPlaying', 'showClock', 'showNext', 'showCta']) if (b[k] !== undefined) st[k] = !!b[k];
-        if (b.ctaText !== undefined) st.ctaText = clean(b.ctaText, 120);
+        for (const k of ['showClock', 'jumpToNowPlaying', 'hideNonStop']) if (b[k] !== undefined) st[k] = !!b[k];
+        if (b.slideSeconds !== undefined) st.slideSeconds = Math.max(5, Math.min(120, Math.round(Number(b.slideSeconds) || 12)));
+        if (b.qrUrl !== undefined) st.qrUrl = /^https?:\/\//i.test(String(b.qrUrl).trim()) || !String(b.qrUrl).trim() ? clean(b.qrUrl, 300) : st.qrUrl;
+        if (Array.isArray(b.slides)) { // volgorde, aan/uit en eigen dia's
+          const builtinIds = BUILTIN_SLIDES.map(s => s.id);
+          const next = b.slides.slice(0, 30).map(s => builtinIds.includes(s.id)
+            ? { id: s.id, type: BUILTIN_SLIDES.find(x => x.id === s.id).type, on: s.on !== false }
+            : { id: /^[\w-]{1,40}$/.test(s.id) ? s.id : crypto.randomUUID(), type: 'custom', on: s.on !== false, title: clean(s.title, 80), text: clean(s.text, 300) });
+          for (const bi of BUILTIN_SLIDES) if (!next.some(s => s.id === bi.id)) next.push({ ...bi, on: false });
+          st.slides = next;
+        }
         if (b.greetingSeconds !== undefined) st.greetingSeconds = Math.max(5, Math.min(300, Math.round(Number(b.greetingSeconds) || 20)));
         if (b.greet) { // groet op het scherm zetten
           const text = clean(b.greet.text, 400), name = clean(b.greet.name, 80), song = clean(b.greet.song, 200);

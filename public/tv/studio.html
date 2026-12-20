@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <title>Studioscherm</title>
 <!--
-  Studioscherm voor de tv's achter de DJ-plek — CasparCG Channel 2, vol beeld 1920×1080.
+  Studioscherm voor de tv's achter de DJ-plek — CasparCG Channel 2, vol beeld 1920×1080, als diashow.
   Gebruik:  PLAY 2-10 [HTML] "https://<jouw-app>/tv/studio"
-  Bediening in de beheerpagina onder "Studio Vormgeving". Diagnose: ?debug=1
+  Dia's, volgorde en tijden stel je in onder "Studio Vormgeving" in de beheerpagina. Diagnose: ?debug=1
+  Opties:  ?slide=<id>  één dia vast tonen (voorbeeld in de beheerpagina)
   Let op: geschreven zonder nieuwe JavaScript-syntax, omdat CasparCG een oudere Chromium gebruikt.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f0833; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0;
@@ -35,34 +37,48 @@
   @-webkit-keyframes ring { from { width: 100px; height: 100px; margin: -50px; opacity: 1; } to { width: 900px; height: 900px; margin: -450px; opacity: 0; } }
   @keyframes ring { from { width: 100px; height: 100px; margin: -50px; opacity: 1; } to { width: 900px; height: 900px; margin: -450px; opacity: 0; } }
 
-  /* ---------- Kop ---------- */
-  .head { position: absolute; left: 96px; right: 96px; top: 64px; display: flex; align-items: flex-start; justify-content: space-between; }
+  /* ---------- Vaste kop ---------- */
+  .head { position: absolute; left: 96px; right: 96px; top: 56px; height: 120px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
   .station { color: #5fe3d9; font-weight: 800; font-size: 24px; letter-spacing: .14em; text-transform: uppercase; }
-  .prog { font-size: 64px; font-weight: 900; line-height: 1.05; margin-top: 8px; letter-spacing: -.01em; }
-  .tagline { font-size: 28px; font-weight: 600; color: rgba(255,255,255,.72); margin-top: 8px; }
+  .prog { font-size: 40px; font-weight: 800; margin-top: 6px; }
   .right { display: flex; align-items: center; gap: 36px; }
-  .onair { display: flex; align-items: center; gap: 14px; padding: 16px 30px; border-radius: 16px; font-weight: 900; font-size: 38px; letter-spacing: .12em;
+  .onair { display: flex; align-items: center; gap: 14px; padding: 14px 28px; border-radius: 16px; font-weight: 900; font-size: 34px; letter-spacing: .12em;
            background: rgba(255,255,255,.08); color: rgba(255,255,255,.35); border: 3px solid rgba(255,255,255,.12); }
-  .onair .lamp { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.25); }
+  .onair .lamp { width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.25); }
   .onair.on { background: #e0245e; color: #fff; border-color: #ff5c8a; box-shadow: 0 0 40px rgba(224,36,94,.65), 0 0 90px rgba(224,36,94,.35); }
   .onair.on .lamp { background: #fff; -webkit-animation: pulse 1.4s infinite; animation: pulse 1.4s infinite; }
   @-webkit-keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
-  .clock { font-size: 96px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
-  .clock small { font-size: 44px; font-weight: 700; color: rgba(255,255,255,.55); margin-left: 6px; }
+  .clock { font-size: 88px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .clock small { font-size: 40px; font-weight: 700; color: rgba(255,255,255,.55); margin-left: 6px; }
   .off { display: none !important; }
 
-  /* ---------- Midden ---------- */
-  .main { position: absolute; left: 96px; right: 96px; top: 300px; height: 560px; display: flex; align-items: center;
-          -webkit-transition: opacity .5s ease; transition: opacity .5s ease; }
-  .main.fade { opacity: 0; }
+  /* ---------- Dia's ---------- */
+  .slides { position: absolute; left: 96px; right: 96px; top: 220px; bottom: 130px; z-index: 1; }
+  .slide { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+           opacity: 0; -webkit-transform: translateY(30px); transform: translateY(30px);
+           -webkit-transition: opacity .7s ease, -webkit-transform .7s cubic-bezier(.2,.8,.2,1); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+  .slide.in { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
+  .slide.out { opacity: 0; -webkit-transform: translateY(-30px); transform: translateY(-30px); }
+  .teal { color: #5fe3d9; }
+  .kicker { color: #5fe3d9; font-size: 30px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+
+  /* 1. Programma */
+  .s-program { text-align: center; }
+  .s-program .big { font-size: 150px; font-weight: 900; line-height: 1; letter-spacing: -.02em; }
+  .s-program .when { font-size: 52px; font-weight: 700; margin-top: 40px; }
+  .s-program .where { font-size: 44px; font-weight: 600; color: rgba(255,255,255,.75); margin-top: 14px; }
+  .chip { display: inline-block; margin-top: 50px; padding: 16px 40px; border-radius: 999px; font-size: 36px; font-weight: 800; letter-spacing: .04em;
+          background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.15); }
+  .chip.live { background: #e0245e; border-color: #ff5c8a; }
+
+  /* 2. Now Playing */
   .np { display: flex; align-items: center; gap: 64px; width: 100%; }
-  .cover { width: 460px; height: 460px; border-radius: 28px; flex: none; background: #2c2068 center / cover no-repeat;
-           box-shadow: 0 30px 80px rgba(5,2,25,.6); }
+  .cover { width: 460px; height: 460px; border-radius: 28px; flex: none; background: #2c2068 center / cover no-repeat; box-shadow: 0 30px 80px rgba(5,2,25,.6); }
   .cover.empty { background-image: none; }
   .cover.empty:after { content: "\266B"; display: block; text-align: center; line-height: 460px; font-size: 200px; color: #5fe3d9; }
   .np-text { min-width: 0; flex: 1; }
-  .np-label { display: flex; align-items: center; gap: 16px; color: #5fe3d9; font-size: 30px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .np-label { display: flex; align-items: center; gap: 16px; }
   .eq { display: inline-flex; gap: 5px; align-items: flex-end; height: 28px; }
   .eq i { display: block; width: 7px; height: 8px; background: #5fe3d9; border-radius: 3px; -webkit-animation: eq 1s infinite ease-in-out; animation: eq 1s infinite ease-in-out; }
   .eq i:nth-child(2) { -webkit-animation-delay: .2s; animation-delay: .2s; } .eq i:nth-child(3) { -webkit-animation-delay: .4s; animation-delay: .4s; }
@@ -72,25 +88,58 @@
               display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-height: 192px; }
   .np-artist { font-size: 52px; font-weight: 600; color: rgba(255,255,255,.8); margin-top: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .progress { margin-top: 44px; max-width: 900px; }
-  .bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.14); overflow: hidden; }
-  .bar span { display: block; height: 100%; width: 0; background: #06a099; border-radius: 6px; }
+  .pbar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .pbar span { display: block; height: 100%; width: 0; background: #06a099; border-radius: 6px; }
   .times { display: flex; justify-content: space-between; margin-top: 10px; font-size: 26px; font-weight: 600; color: rgba(255,255,255,.6); }
 
-  .hero { width: 100%; text-align: center; }
-  .hero .big { font-size: 140px; font-weight: 900; line-height: 1; letter-spacing: -.02em; }
-  .hero .sub { font-size: 44px; font-weight: 600; color: rgba(255,255,255,.75); margin-top: 28px; }
-  .hero .live { display: inline-block; margin-top: 40px; padding: 14px 36px; border-radius: 999px; background: rgba(224,36,94,.9); font-size: 36px; font-weight: 800; letter-spacing: .06em; }
+  /* 3. Vraag je plaat aan */
+  .req { display: flex; align-items: center; gap: 110px; width: 100%; }
+  .req-text { flex: 1; }
+  .req-text .big { font-size: 112px; font-weight: 900; line-height: 1.02; letter-spacing: -.02em; margin-top: 18px; }
+  .req-text .sub { font-size: 44px; font-weight: 600; line-height: 1.35; color: rgba(255,255,255,.82); margin-top: 36px; max-width: 900px; }
+  .qr-card { flex: none; width: 520px; padding: 36px; border-radius: 36px; background: #fff; box-shadow: 0 30px 90px rgba(5,2,25,.55); text-align: center; }
+  .qr-box { width: 448px; height: 448px; margin: 0 auto; }
+  .qr-box svg, .qr-box img { width: 100%; height: 100%; display: block; }
+  .qr-hint { color: #22155f; font-size: 30px; font-weight: 800; margin-top: 22px; }
+  .qr-fallback { color: #22155f; font-size: 34px; font-weight: 800; line-height: 448px; word-break: break-all; }
 
-  /* ---------- Onderrand ---------- */
-  .foot { position: absolute; left: 96px; right: 96px; bottom: 60px; height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 40px; }
-  .pill { display: flex; align-items: center; gap: 18px; padding: 0 32px; height: 88px; border-radius: 20px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.1);
-          font-size: 32px; font-weight: 600; white-space: nowrap; overflow: hidden; min-width: 0; }
-  .pill b { color: #5fe3d9; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 26px; flex: none; }
-  .pill span { overflow: hidden; text-overflow: ellipsis; }
-  .pill.cta { background: #06a099; border-color: #06a099; font-weight: 700; flex: none; margin-left: auto; }
+  /* 4. Programmering */
+  .slide.top { align-items: flex-start; }
+  .sched { width: 100%; }
+  .sched h2 { margin: 0 0 18px; font-size: 52px; font-weight: 900; letter-spacing: -.01em; }
+  .day { display: flex; align-items: center; gap: 24px; padding: 9px 0; border-top: 2px solid rgba(255,255,255,.08); min-height: 62px; }
+  .day:first-of-type { border-top: 0; }
+  .day-name { width: 230px; flex: none; font-size: 29px; font-weight: 800; text-transform: capitalize; }
+  .day-name small { display: block; font-size: 20px; font-weight: 600; color: rgba(255,255,255,.55); text-transform: none; }
+  .progs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .prog-chip { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 12px; background: rgba(255,255,255,.09); font-size: 25px; font-weight: 700; white-space: nowrap; }
+  .prog-chip b { color: #5fe3d9; font-weight: 800; }
+  .prog-chip.own { background: #06a099; }
+  .prog-chip.own b { color: #fff; }
+  .prog-none { font-size: 26px; color: rgba(255,255,255,.5); font-weight: 600; }
 
-  /* ---------- Groet ---------- */
-  .greet-wrap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(8,4,30,.72); display: flex; align-items: center; justify-content: center;
+  /* 5. Straks in de playlist */
+  .up { width: 100%; }
+  .up h2 { margin: 0 0 36px; font-size: 64px; font-weight: 900; }
+  .up-row { display: flex; align-items: center; gap: 36px; padding: 18px 0; }
+  .up-num { width: 70px; font-size: 64px; font-weight: 900; color: #5fe3d9; text-align: center; flex: none; }
+  .up-cover { width: 130px; height: 130px; border-radius: 16px; background: #2c2068 center / cover no-repeat; flex: none; }
+  .up-title { font-size: 52px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .up-artist { font-size: 36px; font-weight: 600; color: rgba(255,255,255,.75); margin-top: 4px; }
+
+  /* 6. Eigen dia */
+  .custom { text-align: center; max-width: 1500px; }
+  .custom .big { font-size: 112px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; }
+  .custom .txt { font-size: 52px; font-weight: 600; line-height: 1.35; color: rgba(255,255,255,.85); margin-top: 36px; }
+
+  /* ---------- Onderrand: dia-indicator ---------- */
+  .dots { position: absolute; left: 0; right: 0; bottom: 64px; display: flex; justify-content: center; gap: 14px; z-index: 2; }
+  .dots i { display: block; width: 16px; height: 16px; border-radius: 8px; background: rgba(255,255,255,.22);
+            -webkit-transition: width .4s ease, background .4s ease; transition: width .4s ease, background .4s ease; }
+  .dots i.on { width: 56px; background: #5fe3d9; }
+
+  /* ---------- Groet (over alles heen) ---------- */
+  .greet-wrap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; background: rgba(8,4,30,.72); display: flex; align-items: center; justify-content: center;
                 opacity: 0; visibility: hidden; -webkit-transition: opacity .5s ease, visibility .5s; transition: opacity .5s ease, visibility .5s; }
   .greet-wrap.on { opacity: 1; visibility: visible; }
   .greet { width: 1400px; padding: 70px 90px 60px; border-radius: 36px; background: linear-gradient(135deg, #2c2068 0%, #3f327e 100%);
@@ -106,7 +155,7 @@
   .greet .g-timer { position: absolute; left: 12px; right: 0; bottom: 0; height: 8px; background: rgba(255,255,255,.1); }
   .greet .g-timer span { display: block; height: 100%; width: 100%; background: #5fe3d9; }
 
-  #debug { position: absolute; left: 96px; bottom: 170px; padding: 14px 18px; border-radius: 10px; background: rgba(0,0,0,.8); color: #0f0; font: 600 22px/1.45 Consolas, monospace; white-space: pre-wrap; display: none; z-index: 10; }
+  #debug { position: absolute; left: 96px; bottom: 110px; padding: 14px 18px; border-radius: 10px; background: rgba(0,0,0,.8); color: #0f0; font: 600 22px/1.45 Consolas, monospace; white-space: pre-wrap; display: none; z-index: 10; }
 </style>
 </head>
 <body>
@@ -118,7 +167,6 @@
     <div>
       <div class="station">RTV Purmerend</div>
       <div class="prog" id="prog">Thomas In De Middag</div>
-      <div class="tagline" id="tagline"></div>
     </div>
     <div class="right">
       <div class="onair" id="onair"><span class="lamp"></span><span id="onairText">OFF AIR</span></div>
@@ -126,12 +174,8 @@
     </div>
   </div>
 
-  <div class="main" id="main"></div>
-
-  <div class="foot">
-    <div class="pill" id="nextPill"><b>Hierna</b><span id="nextText"></span></div>
-    <div class="pill cta" id="ctaPill"><span id="ctaText"></span></div>
-  </div>
+  <div class="slides" id="slides"></div>
+  <div class="dots" id="dots"></div>
 
   <div class="greet-wrap" id="greetWrap">
     <div class="greet">
@@ -148,7 +192,9 @@
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
-  var DEBUG = /[?&]debug=1/.test(location.search);
+  function param(name) { var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)')); return m ? decodeURIComponent(m[1]) : null; }
+  var DEBUG = param('debug') === '1';
+  var FIXED = param('slide');            // één dia vast tonen (voorbeeld)
   var stage = $('stage');
   function fit() {
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
@@ -157,109 +203,202 @@
   window.addEventListener('resize', fit); fit();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function mmss(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
-  function toggle(el, show) { el.className = el.className.replace(/\s*\boff\b/g, '') + (show ? '' : ' off'); }
 
-  var data = null, offset = 0, mainKey = null, lastData = '-', errors = '';
+  var data = null, offset = 0, lastData = '-', errors = '';
   window.onerror = function (msg, src, line) { errors += msg + ' (regel ' + line + ') '; };
   function now() { return Date.now() + offset; }
 
-  // ---------- Klok (Nederlandse tijd) ----------
-  function tickClock() {
-    var hh, mm, ss;
+  // ---------- Klok + Nederlandse tijd ----------
+  function amsterdam() {
     try {
-      var p = new Date(now()).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Amsterdam' }).split(':');
-      hh = p[0]; mm = p[1]; ss = p[2];
-    } catch (e) { var d = new Date(); hh = ('0' + d.getHours()).slice(-2); mm = ('0' + d.getMinutes()).slice(-2); ss = ('0' + d.getSeconds()).slice(-2); }
-    $('clock').innerHTML = hh + ':' + mm + '<small>' + ss + '</small>';
+      var parts = new Date(now()).toLocaleString('en-GB', { timeZone: 'Europe/Amsterdam', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      var m = parts.match(/(\w{3}),?\s+(\d{2}):(\d{2}):(\d{2})/);
+      return { day: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(m[1]), h: +m[2], m: +m[3], s: +m[4] };
+    } catch (e) { var d = new Date(); return { day: d.getDay(), h: d.getHours(), m: d.getMinutes(), s: d.getSeconds() }; }
   }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function tickClock() { var t = amsterdam(); $('clock').innerHTML = two(t.h) + ':' + two(t.m) + '<small>' + two(t.s) + '</small>'; }
 
-  // ---------- Midden: nu op de radio of de programmanaam ----------
+  // ---------- Dia's opbouwen ----------
   var DAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-  function mainHtml(d) {
-    var t = d.show.nowPlaying ? d.track : null;
-    if (t) {
-      return '<div class="np">' +
-        '<div class="cover' + (t.cover ? '' : ' empty') + '"' + (t.cover ? ' style="background-image:url(&quot;' + esc(t.cover) + '&quot;)"' : '') + '></div>' +
-        '<div class="np-text"><div class="np-label"><span class="eq"><i></i><i></i><i></i></span>Nu op de radio</div>' +
+  function countdown(d) {
+    var s = d.schedule || { day: 6, start: 12, end: 14 }, t = amsterdam(), nowMin = t.day * 1440 + t.h * 60 + t.m;
+    var until = (s.day * 1440 + s.start * 60 - nowMin + 7 * 1440) % (7 * 1440);
+    var dd = Math.floor(until / 1440), hh = Math.floor(until % 1440 / 60), mm = until % 60;
+    if (dd) return 'Live over ' + dd + (dd === 1 ? ' dag' : ' dagen') + (hh ? ' en ' + hh + ' uur' : '');
+    if (hh) return 'Live over ' + hh + ' uur' + (mm ? ' en ' + mm + ' min' : '');
+    return 'Live over ' + mm + ' min';
+  }
+  var qrCache = {};
+  function qrHtml(url) {
+    if (qrCache[url]) return qrCache[url];
+    var html;
+    try {
+      var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+      try { html = qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); } catch (e1) { html = qr.createImgTag(8, 0); }
+    } catch (e) { html = '<div class="qr-fallback">' + esc(url.replace(/^https?:\/\//, '')) + '</div>'; } // QR-bibliotheek niet geladen
+    return (qrCache[url] = html);
+  }
+  function slideHtml(s, d) {
+    if (s.type === 'program') {
+      var sc = d.schedule || { day: 6, start: 12, end: 14 };
+      return '<div class="s-program"><div class="big">' + esc(d.programName) + '</div>' +
+        '<div class="when">Elke ' + DAYS[sc.day] + ' van ' + two(sc.start) + ':00 tot ' + two(sc.end) + ':00</div>' +
+        '<div class="where">op <span class="teal">RTV Purmerend</span></div>' +
+        '<div class="chip' + (d.onAir ? ' live' : '') + '" data-countdown="1">' + (d.onAir ? '&#9679; WE ZIJN NU LIVE' : esc(countdown(d))) + '</div></div>';
+    }
+    if (s.type === 'nowplaying') {
+      var t = d.track;
+      return '<div class="np"><div class="cover' + (t.cover ? '' : ' empty') + '"' + (t.cover ? ' style="background-image:url(&quot;' + esc(t.cover) + '&quot;)"' : '') + '></div>' +
+        '<div class="np-text"><div class="np-label kicker"><span class="eq"><i></i><i></i><i></i></span>Nu op de radio</div>' +
         '<div class="np-title">' + esc(t.title) + '</div><div class="np-artist">' + esc(t.artist) + '</div>' +
-        (t.endsAt && t.startedAt ? '<div class="progress"><div class="bar"><span id="pBar"></span></div><div class="times"><span id="pEl">0:00</span><span id="pLeft"></span></div></div>' : '') +
+        (t.endsAt && t.startedAt ? '<div class="progress"><div class="pbar"><span data-p="bar"></span></div><div class="times"><span data-p="el">0:00</span><span data-p="left"></span></div></div>' : '') +
         '</div></div>';
     }
-    var s = d.schedule || { day: 6, start: 12, end: 14 };
-    return '<div class="hero"><div class="big">' + esc(d.programName) + '</div>' +
-      '<div class="sub">Elke ' + DAYS[s.day] + ' van ' + s.start + ':00 tot ' + s.end + ':00 op RTV Purmerend</div>' +
-      (d.onAir ? '<div class="live">&#9679; WE ZIJN LIVE</div>' : '') + '</div>';
+    if (s.type === 'request') {
+      var url = d.qrUrl || location.origin;
+      return '<div class="req"><div class="req-text"><div class="kicker">&#128241; Jouw plaat op de radio?</div>' +
+        '<div class="big">Vraag je plaat aan!</div>' +
+        '<div class="sub">Scan de QR-code met je telefoon, kies je favoriete nummer en zet er eventueel een groet bij.</div></div>' +
+        '<div class="qr-card"><div class="qr-box">' + qrHtml(url) + '</div><div class="qr-hint">Richt je camera op de code</div></div></div>';
+    }
+    if (s.type === 'schedule') {
+      var rows = '', g = d.guide || [];
+      for (var i = 0; i < g.length && i < 7; i++) {
+        var day = g[i], name = i === 0 ? 'Vandaag' : i === 1 ? 'Morgen' : day.label.split(' ')[0];
+        var chips = day.items.length ? day.items.map(function (it) { return '<span class="prog-chip' + (it.own ? ' own' : '') + '"><b>' + esc(it.time) + '</b>' + esc(it.title) + '</span>'; }).join('')
+          : '<span class="prog-none">De hele dag de lekkerste muziek NON-Stop</span>';
+        rows += '<div class="day"><div class="day-name">' + esc(name) + '<small>' + esc(day.label.split(' ').slice(1).join(' ')) + '</small></div><div class="progs">' + chips + '</div></div>';
+      }
+      return '<div class="sched"><h2>Deze week op <span class="teal">RTV Purmerend</span></h2>' + rows + '</div>';
+    }
+    if (s.type === 'upnext') {
+      return '<div class="up"><h2>Straks in <span class="teal">' + esc(d.programName) + '</span></h2>' +
+        d.upnext.map(function (u, i) {
+          return '<div class="up-row"><div class="up-num">' + (i + 1) + '</div><div class="up-cover"' + (u.cover ? ' style="background-image:url(&quot;' + esc(u.cover) + '&quot;)"' : '') + '></div>' +
+            '<div style="min-width:0"><div class="up-title">' + esc(u.title) + '</div><div class="up-artist">' + esc(u.artist) + '</div></div></div>';
+        }).join('') + '</div>';
+    }
+    if (s.type === 'custom') {
+      return '<div class="custom"><div class="big">' + esc(s.title) + '</div>' + (s.text ? '<div class="txt">' + esc(s.text) + '</div>' : '') + '</div>';
+    }
+    return '';
   }
-  function renderMain(d) {
-    var t = d.show.nowPlaying ? d.track : null;
-    var key = t ? 'np|' + t.title + '|' + t.artist + '|' + t.cover + '|' + (t.endsAt ? 1 : 0) : 'hero|' + d.programName + '|' + d.onAir;
-    if (key === mainKey) return;
-    var first = mainKey === null;
-    mainKey = key;
-    var main = $('main');
-    if (first) { main.innerHTML = mainHtml(d); return; }
-    main.className = 'main fade';                       // zacht wisselen
-    setTimeout(function () { main.innerHTML = mainHtml(data); main.className = 'main'; updateProgress(); }, 500);
+  // Alleen dia's tonen waar iets in staat
+  function available(d) {
+    return (d.slides || []).filter(function (s) {
+      if (s.type === 'nowplaying') return !!d.track;
+      if (s.type === 'upnext') return d.upnext && d.upnext.length > 0;
+      if (s.type === 'schedule') return d.guide && d.guide.length > 0;
+      if (s.type === 'custom') return !!(s.title || s.text);
+      return true;
+    });
   }
-  function updateProgress() {
-    var t = data && data.show.nowPlaying ? data.track : null;
-    var bar = $('pBar');
-    if (!t || !bar || !t.endsAt || !t.startedAt) return;
-    var total = (t.endsAt - t.startedAt) / 1000, el = (now() - t.startedAt) / 1000;
-    bar.style.width = Math.max(0, Math.min(100, el / total * 100)) + '%';
-    $('pEl').textContent = mmss(Math.min(el, total));
-    $('pLeft').textContent = '-' + mmss(total - el);
+
+  // ---------- Diashow ----------
+  var list = [], curId = null, curEl = null, curKey = '', slideStart = 0, trackKey = null;
+  function keyFor(s, d) {
+    if (s.type === 'nowplaying') return s.id + '|' + d.track.title + '|' + d.track.artist + '|' + d.track.cover;
+    if (s.type === 'program') return s.id + '|' + d.programName + '|' + d.onAir + '|' + JSON.stringify(d.schedule);
+    if (s.type === 'upnext') return s.id + '|' + JSON.stringify(d.upnext);
+    if (s.type === 'schedule') return s.id + '|' + JSON.stringify(d.guide);
+    if (s.type === 'request') return s.id + '|' + (d.qrUrl || location.origin);
+    return s.id + '|' + s.title + '|' + s.text;
+  }
+  function show(id) {
+    var s = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) s = list[i];
+    if (!s) return;
+    var el = document.createElement('div');
+    var base = s.type === 'schedule' ? 'slide top' : 'slide';   // programmering bovenaan uitlijnen
+    el.className = base;
+    el.innerHTML = slideHtml(s, data);
+    $('slides').appendChild(el);
+    var old = curEl;
+    curEl = el; curId = id; curKey = keyFor(s, data); slideStart = now();
+    el.offsetWidth; // forceer opmaak zodat de overgang start
+    el.className = base + ' in';
+    if (old) { old.className = old.className.replace(/\s*\bin\b/, '') + ' out'; setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 800); }
+    renderDots(); updateLive();
+  }
+  function nextSlide() {
+    if (!list.length) return;
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === curId) idx = i;
+    show(list[(idx + 1) % list.length].id);
+  }
+  function renderDots() {
+    var h = '';
+    for (var i = 0; i < list.length; i++) h += '<i' + (list[i].id === curId ? ' class="on"' : '') + '></i>';
+    $('dots').innerHTML = list.length > 1 && !FIXED ? h : '';
+  }
+  function updateLive() { // voortgangsbalk + aftellen in de huidige dia
+    if (!curEl || !data) return;
+    var t = data.track, bar = curEl.querySelector('[data-p="bar"]');
+    if (bar && t && t.endsAt && t.startedAt) {
+      var total = (t.endsAt - t.startedAt) / 1000, el = (now() - t.startedAt) / 1000;
+      bar.style.width = Math.max(0, Math.min(100, el / total * 100)) + '%';
+      curEl.querySelector('[data-p="el"]').textContent = mmss(Math.min(el, total));
+      curEl.querySelector('[data-p="left"]').textContent = '-' + mmss(total - el);
+    }
+    var cd = curEl.querySelector('[data-countdown]');
+    if (cd && !data.onAir) cd.textContent = countdown(data);
   }
 
   // ---------- Groet ----------
-  var greetId = null;
+  var greetId = null, greetStart = 0;
   function renderGreeting(d) {
     var g = d.greeting;
     if (!g || g.until <= now()) { $('greetWrap').className = 'greet-wrap'; greetId = null; return; }
     if (g.id !== greetId) {
-      greetId = g.id;
+      greetId = g.id; greetStart = now();
       $('gName').textContent = g.name ? 'Van ' + g.name : 'Een groet';
       $('gText').textContent = g.text || '';
       $('gText').style.display = g.text ? '' : 'none';
       $('gSong').innerHTML = g.song ? '&#9835; ' + esc(g.song) : '';
       $('greetWrap').className = 'greet-wrap on';
-      g._start = now();
     }
   }
   function updateGreetTimer() {
     var g = data && data.greeting;
     if (!g || greetId !== g.id) return;
-    var total = g.until - (g._start || now()), left = g.until - now();
-    $('gTimer').style.width = Math.max(0, Math.min(100, left / total * 100)) + '%';
+    var left = g.until - now();
+    $('gTimer').style.width = Math.max(0, Math.min(100, left / (g.until - greetStart) * 100)) + '%';
     if (left <= 0) { $('greetWrap').className = 'greet-wrap'; greetId = null; }
   }
 
-  // ---------- Alles toepassen ----------
+  // ---------- Gegevens toepassen ----------
   function apply(d) {
     if (d.serverNow) offset = d.serverNow - Date.now();
-    if (data && data.greeting && d.greeting && data.greeting.id === d.greeting.id) d.greeting._start = data.greeting._start;
     data = d; lastData = new Date().toLocaleTimeString();
     $('prog').textContent = d.programName;
-    $('tagline').textContent = d.tagline || '';
     $('onair').className = 'onair' + (d.onAir ? ' on' : '');
     $('onairText').textContent = d.onAir ? 'ON AIR' : 'OFF AIR';
-    toggle($('clock'), d.show.clock);
-    toggle($('nextPill'), d.show.next && !!d.next);
-    if (d.next) $('nextText').textContent = (d.next.artist ? d.next.artist + ' – ' : '') + d.next.title;
-    toggle($('ctaPill'), d.show.cta);
-    $('ctaText').innerHTML = '&#128241; ' + esc(d.cta);
-    renderMain(d);
+    $('clock').className = 'clock' + (d.show && d.show.clock === false ? ' off' : '');
+
+    list = available(d);
+    if (FIXED) list = list.filter(function (s) { return s.id === FIXED; });
+    var newTrack = d.track ? d.track.title + '|' + d.track.artist : '';
+    var jump = trackKey !== null && newTrack && newTrack !== trackKey && d.jumpToNowPlaying && !FIXED;
+    trackKey = newTrack;
+
+    var npSlide = null, cur = null;
+    for (var i = 0; i < list.length; i++) { if (list[i].type === 'nowplaying') npSlide = list[i]; if (list[i].id === curId) cur = list[i]; }
+    if (jump && npSlide) show(npSlide.id);                  // nieuw nummer: direct naar Now Playing
+    else if (!cur) { if (list.length) show(list[0].id); else { if (curEl) curEl.className = 'slide out'; curId = null; renderDots(); } }
+    else if (keyFor(cur, d) !== curKey) show(cur.id);       // inhoud van de huidige dia veranderd
+    else renderDots();
     renderGreeting(d);
-    updateProgress();
   }
 
   setInterval(function () {
-    tickClock(); updateProgress(); updateGreetTimer();
+    tickClock(); updateLive(); updateGreetTimer();
+    if (data && !FIXED && list.length > 1 && now() - slideStart >= (data.slideSeconds || 12) * 1000) nextSlide();
     if (DEBUG) {
       var el = $('debug'); el.style.display = 'block';
       el.textContent = 'STUDIOSCHERM DIAGNOSE   venster ' + window.innerWidth + 'x' + window.innerHeight +
-        '   browser ' + ((navigator.userAgent.match(/Chrome\/[\d.]+/) || ['?'])[0]) + '\n' +
-        'laatste gegevens: ' + lastData + '   on air: ' + (data ? data.onAir : '?') + '   nummer: ' + (data && data.track ? data.track.title : 'geen') +
+        '   browser ' + ((navigator.userAgent.match(/Chrome\/[\d.]+/) || ['?'])[0]) + '   QR-bibliotheek: ' + (window.qrcode ? 'ja' : 'NEE') + '\n' +
+        'laatste gegevens: ' + lastData + '   dia: ' + curId + ' (' + list.length + ' actief)   on air: ' + (data ? data.onAir : '?') +
         (errors ? '\nFOUTEN: ' + errors : '');
     }
   }, 250);
@@ -278,10 +417,10 @@
   poll();
   setInterval(poll, 30000); // vangnet
 
-  // CasparCG roept deze aan bij CG-gebruik; het scherm loopt verder vanzelf
-  window.play = window.next = window.update = function () {};
+  window.play = window.update = function () {};
+  window.next = function () { nextSlide(); };              // CasparCG "next" = volgende dia
   window.stop = window.remove = function () {};
-  window.__studio = { state: function () { return { mainKey: mainKey, greetId: greetId, onAir: data && data.onAir }; } };
+  window.__studio = { state: function () { return { curId: curId, list: list.map(function (s) { return s.id; }), greetId: greetId, onAir: data && data.onAir }; }, next: nextSlide };
 })();
 </script>
 </body>
