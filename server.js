@@ -46,6 +46,20 @@ const db = {
     ...load('settings', {}),
   },
 };
+// Tickertape (TV Vormgeving) — standaardwaarden aanvullen zonder bestaande keuzes te overschrijven
+db.settings.ticker = {
+  visible: false,           // in beeld (CasparCG play/stop kan dit lokaal overrulen)
+  label: 'RTV PURMEREND',
+  speed: 110,               // pixels per seconde
+  showClock: true,
+  autoNowPlaying: true,     // "Nu op de radio: …"
+  autoRequestCta: true,     // "Vraag een plaat aan via …"
+  ctaText: '',              // leeg = automatisch met het adres van de app
+  items: [
+    { id: 'welkom', text: 'Welkom bij Thomas In De Middag – elke zaterdag van 12:00 tot 14:00', on: true },
+  ],
+  ...(db.settings.ticker || {}),
+};
 
 // ---------- Nu op de radio ----------
 // 1) Probeer de titel uit de stream zelf te lezen (ICY-metadata).
@@ -295,6 +309,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/beheer') pathname = '/admin.html';
+  if (pathname === '/tv/ticker') pathname = '/tv/ticker.html';
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'Geen toegang' });
   fs.readFile(file, (err, data) => {
@@ -304,12 +319,52 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+// ---------- Tickertape: inhoud + live-updates (Server-Sent Events) ----------
+let tickerHost = '';
+function tickerPayload() {
+  const t = db.settings.ticker;
+  const items = [];
+  if (t.autoNowPlaying) {
+    const np = nowPlaying();
+    if (np && np.title) items.push({ kind: 'np', text: `Nu op de radio: ${np.artist ? np.artist + ' – ' : ''}${np.title}` });
+  }
+  for (const it of t.items) if (it.on && it.text.trim()) items.push({ kind: 'msg', text: it.text.trim() });
+  if (t.autoRequestCta) {
+    const text = t.ctaText.trim() || (tickerHost ? `Vraag je favoriete plaat aan via ${tickerHost}` : 'Vraag je favoriete plaat aan via onze app');
+    items.push({ kind: 'cta', text });
+  }
+  return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items };
+}
+const tickerClients = new Set();
+let lastTickerJson = '';
+function broadcastTicker(force) {
+  const json = JSON.stringify(tickerPayload());
+  if (!force && json === lastTickerJson) return;
+  lastTickerJson = json;
+  for (const res of tickerClients) res.write(`data: ${json}\n\n`);
+}
+setInterval(() => broadcastTicker(false), 5000); // bijv. nieuw nummer bij "Nu op de radio"
+setInterval(() => { for (const res of tickerClients) res.write(': ping\n\n'); }, 25000); // verbinding openhouden
+
 // ---------- Routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
     // --- Openbaar ---
+    if (p.startsWith('/api/ticker') || p.startsWith('/tv/')) {
+      const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+      if (host && !/^(localhost|127\.|\[::1\])/.test(host)) tickerHost = host.split(',')[0].trim();
+    }
+    if (p === '/api/ticker' && req.method === 'GET') return send(res, 200, tickerPayload(), { 'Cache-Control': 'no-store' });
+    if (p === '/api/ticker/events' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write(`retry: 3000\ndata: ${JSON.stringify(tickerPayload())}\n\n`);
+      tickerClients.add(res);
+      req.on('close', () => tickerClients.delete(res));
+      return;
+    }
+
     if (p === '/api/info' && req.method === 'GET') {
       const { programName, tagline, schedule, requestsOpen } = db.settings;
       return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying() });
@@ -473,6 +528,27 @@ const server = http.createServer(async (req, res) => {
         }
         save('settings', db.settings);
         return send(res, 200, { ok: true });
+      }
+
+      if (p === '/api/admin/ticker' && req.method === 'POST') {
+        const b = await readBody(req);
+        const t = db.settings.ticker;
+        if (b.visible !== undefined) t.visible = !!b.visible;
+        if (b.label !== undefined) t.label = clean(b.label, 40);
+        if (b.speed !== undefined) t.speed = Math.max(30, Math.min(400, Number(b.speed) || 110));
+        if (b.showClock !== undefined) t.showClock = !!b.showClock;
+        if (b.autoNowPlaying !== undefined) t.autoNowPlaying = !!b.autoNowPlaying;
+        if (b.autoRequestCta !== undefined) t.autoRequestCta = !!b.autoRequestCta;
+        if (b.ctaText !== undefined) t.ctaText = clean(b.ctaText, 200);
+        if (Array.isArray(b.items)) {
+          t.items = b.items.slice(0, 50).map(it => ({
+            id: /^[\w-]{1,40}$/.test(it.id) ? it.id : crypto.randomUUID(),
+            text: clean(it.text, 300), on: it.on !== false,
+          }));
+        }
+        save('settings', db.settings);
+        broadcastTicker(true);
+        return send(res, 200, { ok: true, ticker: t, preview: tickerPayload() });
       }
 
       if (p === '/api/admin/logout' && req.method === 'POST') {

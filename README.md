@@ -57,6 +57,16 @@ Ga in de beheerpagina naar **AerOn-koppeling** en vul het online adres van de ap
 
 Let op: de studio-pc moet de app via internet kunnen bereiken. `localhost` werkt dus alleen als de app op diezelfde pc draait.
 
+## TV Vormgeving: tickertape voor CasparCG
+
+`/tv/ticker` is een HTML-pagina van 1920×1080 met een doorzichtige achtergrond en onderin een lopende tekstbalk in de huisstijl. De inhoud en het in- of uit beeld zetten regel je in **Beheer → TV Vormgeving**. Wijzigingen komen direct binnen (Server-Sent Events), zonder herladen.
+
+- **Afspelen in CasparCG:** `PLAY 1-20 [HTML] "https://<app>/tv/ticker"`. Je kunt hem ook als HTML-item in de CasparCG Client zetten.
+- **In/uit beeld vanuit CasparCG zelf:** `CG 1-20 ADD 1 "https://<app>/tv/ticker" 0`, gevolgd door `CG 1-20 PLAY 1` en `CG 1-20 STOP 1`. De pagina heeft de templatefuncties `play()`, `stop()`, `next()` en `update()`. Met `update` kun je JSON meesturen, bijvoorbeeld `{"label":"NIEUWS"}`. Een wijziging in de beheerpagina neemt de bediening daarna weer over.
+- **URL-opties:** `?always=1` (altijd in beeld) en `?preview=1` (het voorbeeld in de beheerpagina).
+- **Inhoud:** je eigen berichten (aan/uit en volgorde), plus automatisch "Nu op de radio" en een oproep om een plaat aan te vragen.
+- **Compatibel met oudere browsers:** de pagina is geschreven zonder nieuwe JavaScript-syntax, omdat CasparCG een oudere Chromium gebruikt.
+
 ## Opslag
 
 Aanvragen, tips, instellingen (inclusief de AerOn-sleutel) en het laatste AerOn-nummer worden opgeslagen in de map `data/`, als JSON-bestanden. Maak daar af en toe een back-up van, en deel de map niet.
