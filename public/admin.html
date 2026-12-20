@@ -107,6 +107,70 @@
     .filter { display: flex; gap: 8px; align-items: center; }
     .filter input { width: auto; }
     .filter label { margin: 0; font-weight: 500; }
+    /* ---------- Home ---------- */
+    .hello {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 24px; border-radius: var(--radius); margin-bottom: 16px;
+      background: var(--hero); color: #fff; position: relative; overflow: hidden;
+    }
+    .hello::after { content: ""; position: absolute; right: -70px; top: -70px; width: 220px; height: 220px; border-radius: 50%; border: 28px solid rgba(255,255,255,.05); box-shadow: 0 0 0 40px rgba(255,255,255,.03); pointer-events: none; }
+    .hello h1 { font-size: 1.8rem; margin: 2px 0; }
+    .hello-sub { color: rgba(255,255,255,.75); font-size: .9rem; }
+    .onair { position: relative; z-index: 1; text-align: right; padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,.12); }
+    .onair-label { display: inline-flex; align-items: center; gap: 7px; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.8); }
+    .onair.live { background: var(--live); }
+    .onair.live .onair-label { color: #fff; }
+    .onair.live .onair-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.6s infinite; }
+    .onair b { display: block; font-family: "Montserrat", sans-serif; font-size: 1.15rem; margin-top: 2px; }
+    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+    .tile {
+      display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--line); color: var(--muted); text-decoration: none; font-size: .85rem;
+      transition: border-color .15s, transform .1s;
+    }
+    .tile:hover { border-color: var(--accent); }
+    .tile:active { transform: scale(.98); }
+    .tile b { font-family: "Montserrat", sans-serif; font-size: 1.5rem; color: var(--text); line-height: 1.2; }
+    .tile b.ok { color: var(--teal-ink); } .tile b.warn { color: #b26a00; }
+    .tile-ico { font-size: 1.1rem; }
+    .card-head a { color: var(--accent); font-weight: 600; text-decoration: none; }
+    .mini { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .mini:first-child { border-top: 0; padding-top: 0; }
+    .mini img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
+    .mini .grow { flex: 1; min-width: 0; }
+    .mini .grow p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hello + .tiles + .grid-2, .grid-2 + .grid-2 { margin-top: 0; }
+    .grid-2 { margin-bottom: 0; }
+    .grid-2 > .card { margin-bottom: 16px; }
+
+    /* ---------- Ingeklapte menubalk ---------- */
+    .collapse-btn {
+      display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 12px; border: 0; border-radius: 10px;
+      background: transparent; color: rgba(255,255,255,.7); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+    }
+    .collapse-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .collapse-btn:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+    .icon-btn { gap: 6px; }
+    @media (min-width: 901px) {
+      body.side-collapsed .layout { grid-template-columns: 76px 1fr; }
+      body.side-collapsed .sidebar { padding: 20px 12px; align-items: center; overflow: visible; }
+      body.side-collapsed .label,
+      body.side-collapsed .side-brand > div:last-child,
+      body.side-collapsed .nav-label { display: none; }
+      body.side-collapsed .side-brand { padding: 4px 0 20px; }
+      body.side-collapsed .nav { width: 100%; }
+      body.side-collapsed .nav a { justify-content: center; padding: 12px 0; }
+      body.side-collapsed .nav a[aria-current="page"]::before { left: -12px; }
+      body.side-collapsed .nav .count { position: absolute; top: 4px; right: 4px; min-width: 18px; padding: 0 5px; font-size: .68rem; }
+      body.side-collapsed .nav .dot { position: absolute; top: 8px; right: 10px; }
+      body.side-collapsed .side-foot { flex-direction: column; width: 100%; }
+      body.side-collapsed .side-foot .btn.sm { width: 34px; height: 34px; padding: 0; }
+      body.side-collapsed .collapse-btn { justify-content: center; width: 100%; padding: 9px 0; }
+      body.side-collapsed .collapse-btn svg { transform: scaleX(-1); }
+    }
+    @media (max-width: 900px) { .collapse-btn { display: none; } }
+
     .soon { text-align: center; padding: 36px 20px; }
     .soon .ico { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; display: grid; place-items: center; background: var(--brand-light); color: var(--accent); }
     .ideas { text-align: left; max-width: 520px; margin: 18px auto 0; display: grid; gap: 10px; padding: 0; list-style: none; }
@@ -150,32 +214,91 @@
 
       <div class="nav-label">Menu</div>
       <ul class="nav">
-        <li><a href="#luisteraars" data-view="luisteraars">
+        <li><a href="#home" data-view="home" title="Home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>
+          <span class="label">Home</span></a></li>
+        <li><a href="#luisteraars" data-view="luisteraars" title="Input Luisteraars">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
-          Input Luisteraars <span class="count" id="navCount" hidden></span></a></li>
-        <li><a href="#tv" data-view="tv">
+          <span class="label">Input Luisteraars</span> <span class="count" id="navCount" hidden></span></a></li>
+        <li><a href="#tv" data-view="tv" title="TV Vormgeving">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
-          TV Vormgeving</a></li>
-        <li><a href="#aeron" data-view="aeron">
+          <span class="label">TV Vormgeving</span></a></li>
+        <li><a href="#aeron" data-view="aeron" title="AerOn Connectie">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>
-          AerOn Connectie <span class="dot" id="navDot"></span></a></li>
-        <li><a href="#instellingen" data-view="instellingen">
+          <span class="label">AerOn Connectie</span> <span class="dot" id="navDot"></span></a></li>
+        <li><a href="#instellingen" data-view="instellingen" title="Instellingen Website">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-          Instellingen Website</a></li>
+          <span class="label">Instellingen Website</span></a></li>
       </ul>
 
       <div class="side-foot">
         <div data-theme-menu></div>
-        <a class="btn ghost sm" href="/" target="_blank" rel="noopener">Bekijk app</a>
-        <button class="btn ghost sm" id="logout">Uitloggen</button>
+        <a class="btn ghost sm icon-btn" href="/" target="_blank" rel="noopener" title="Bekijk app">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>
+          <span class="label">Bekijk app</span></a>
+        <button class="btn ghost sm icon-btn" id="logout" title="Uitloggen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          <span class="label">Uitloggen</span></button>
       </div>
+      <button class="collapse-btn" id="collapseBtn" aria-label="Menubalk inklappen" title="Menubalk inklappen (Ctrl+B)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M16 15l-3-3 3-3"/></svg>
+        <span class="label">Inklappen</span>
+      </button>
     </aside>
 
     <main class="content" id="content">
       <div class="content-inner">
 
+        <!-- ===== Home ===== -->
+        <section class="view" data-view="home" aria-labelledby="h-home">
+          <div class="hello">
+            <div>
+              <p class="hello-sub" id="homeDate"></p>
+              <h1 id="h-home">Goedemiddag!</h1>
+              <p class="hello-sub" id="homeProg"></p>
+            </div>
+            <div class="onair" id="homeOnair">
+              <span class="onair-label" id="homeOnairLabel"></span>
+              <b id="homeOnairTime"></b>
+            </div>
+          </div>
+
+          <div class="tiles">
+            <a class="tile" href="#luisteraars"><span class="tile-ico">🎵</span><b id="tReq">0</b><span>nieuwe aanvragen</span></a>
+            <a class="tile" href="#luisteraars" data-tab="pTip"><span class="tile-ico">💡</span><b id="tTip">0</b><span>nieuwe tips</span></a>
+            <a class="tile" href="#aeron"><span class="tile-ico">🔗</span><b id="tAeron">–</b><span>AerOn</span></a>
+            <a class="tile" href="#aeron"><span class="tile-ico">🎧</span><b id="tRecog">–</b><span>muziekherkenning</span></a>
+          </div>
+
+          <div class="grid-2">
+            <section class="card">
+              <div class="card-head"><h2>Nu op de radio</h2><a class="small" href="#luisteraars">Wijzigen</a></div>
+              <div class="now" id="homeNow"></div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Snel</h2></div>
+              <label class="switch" style="margin-top:0"><input type="checkbox" id="homeOpen"> Aanvragen staan open</label>
+              <div class="actions" style="margin-top:14px">
+                <a class="btn sm" href="/" target="_blank" rel="noopener">Bekijk de app</a>
+                <a class="btn ghost sm" href="#instellingen">Instellingen</a>
+              </div>
+            </section>
+          </div>
+
+          <div class="grid-2">
+            <section class="card">
+              <div class="card-head"><h2>Laatste aanvragen</h2><a class="small" href="#luisteraars">Alles</a></div>
+              <div id="homeReq"></div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>Laatste tips</h2><a class="small" href="#luisteraars" data-tab="pTip">Alles</a></div>
+              <div id="homeTip"></div>
+            </section>
+          </div>
+        </section>
+
         <!-- ===== Input Luisteraars ===== -->
-        <section class="view" data-view="luisteraars" aria-labelledby="h-luisteraars">
+        <section class="view" data-view="luisteraars" aria-labelledby="h-luisteraars" hidden>
           <div class="page-head">
             <div><h1 id="h-luisteraars">Input Luisteraars</h1><p>Aanvragen en tips van je luisteraars, en wat er nu op de radio is.</p></div>
           </div>
@@ -331,12 +454,33 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
-const VIEWS = { luisteraars: 'Input Luisteraars', tv: 'TV Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
+const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', tv: 'TV Vormgeving', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
+
+// ---------- Menubalk in-/uitklappen (onthouden per apparaat) ----------
+function setCollapsed(on) {
+  document.body.classList.toggle('side-collapsed', on);
+  const label = on ? 'Menubalk uitklappen' : 'Menubalk inklappen';
+  $('#collapseBtn').setAttribute('aria-label', label);
+  $('#collapseBtn').title = label + ' (Ctrl+B)';
+  $('#collapseBtn').setAttribute('aria-expanded', String(!on));
+  try { localStorage.setItem('sidebarCollapsed', on ? '1' : '0'); } catch {}
+}
+try { setCollapsed(localStorage.getItem('sidebarCollapsed') === '1'); } catch { setCollapsed(false); }
+$('#collapseBtn').onclick = () => setCollapsed(!document.body.classList.contains('side-collapsed'));
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setCollapsed(!document.body.classList.contains('side-collapsed')); }
+});
+
+// Links die direct het tabblad Tips openen
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-tab]');
+  if (a) setTimeout(() => document.querySelector(`.tab[aria-controls="${a.dataset.tab}"]`)?.click(), 0);
+});
 
 // ---------- Navigatie (menubalk links) ----------
 function showView() {
-  const view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'luisteraars';
+  const view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
   document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== view);
   document.querySelectorAll('.nav a').forEach(a => a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#mTitle').textContent = VIEWS[view];
@@ -449,6 +593,8 @@ function render() {
       </div>
     </div>`).join('') : '<p class="empty">Nog geen nieuwe tips.</p>';
 
+  renderHome(newReq, newTip, cls, rc);
+
   // Instellingen (alleen invullen als je er niet in aan het typen bent)
   if (!$('#settingsForm').contains(document.activeElement)) {
     $('#setName').value = settings.programName;
@@ -456,6 +602,78 @@ function render() {
     $('#setOpen').checked = settings.requestsOpen;
   }
 }
+
+// ---------- Home ----------
+function amsterdamNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Amsterdam', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { day: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), min: Number(p.hour) * 60 + Number(p.minute) };
+}
+function duration(min) {
+  const d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60;
+  if (d) return `${d} ${d === 1 ? 'dag' : 'dagen'}${h ? ` en ${h} uur` : ''}`;
+  if (h) return `${h} uur${m ? ` en ${m} min` : ''}`;
+  return `${m} min`;
+}
+function renderHome(newReq, newTip, aeronCls, rc) {
+  const { settings, requests, tips, nowPlaying } = data;
+  const t = amsterdamNow();
+  const hour = Math.floor(t.min / 60);
+  $('#h-home').textContent = hour < 6 ? 'Goedenacht!' : hour < 12 ? 'Goedemorgen!' : hour < 18 ? 'Goedemiddag!' : 'Goedenavond!';
+  $('#homeDate').textContent = new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
+  $('#homeProg').textContent = settings.programName + ' · ' + settings.tagline;
+
+  // Live of aftellen naar de volgende uitzending
+  const s = settings.schedule || { day: 6, start: 12, end: 14 };
+  const startMin = s.start * 60, endMin = s.end * 60;
+  const live = t.day === s.day && t.min >= startMin && t.min < endMin;
+  $('#homeOnair').classList.toggle('live', live);
+  if (live) {
+    $('#homeOnairLabel').textContent = 'Je bent nu live';
+    $('#homeOnairTime').textContent = `nog ${duration(endMin - t.min)}`;
+  } else {
+    let until = ((s.day - t.day + 7) % 7) * 1440 + startMin - t.min;
+    if (until <= 0) until += 7 * 1440;
+    $('#homeOnairLabel').textContent = 'Volgende uitzending';
+    $('#homeOnairTime').textContent = `over ${duration(until)}`;
+  }
+
+  // Tegels
+  $('#tReq').textContent = newReq;
+  $('#tTip').textContent = newTip;
+  const last = data.aeron?.lastSignal;
+  $('#tAeron').textContent = aeronCls === 'ok' ? 'Verbonden' : last ? 'Geen signaal' : 'Niet gekoppeld';
+  $('#tAeron').className = aeronCls;
+  $('#tRecog').textContent = !rc.hasToken ? 'Niet ingesteld' : rc.active ? 'Actief' : settings.recognizeMode === 'off' ? 'Uit' : 'Wacht';
+  $('#tRecog').className = rc.active ? 'ok' : '';
+  [$('#tAeron'), $('#tRecog')].forEach(el => el.style.fontSize = '1.05rem');
+
+  // Nu op de radio
+  $('#homeNow').innerHTML = nowPlaying
+    ? `${nowPlaying.cover ? `<img class="cover" src="${esc(nowPlaying.cover)}" alt="">` : '<div class="cover"></div>'}
+       <div style="min-width:0"><p class="now-title">${esc(nowPlaying.title)}</p><p class="now-artist">${esc(nowPlaying.artist)}</p></div>`
+    : '<p class="muted">Niets ingesteld.</p>';
+
+  // Snel: aanvragen open/dicht
+  if (document.activeElement !== $('#homeOpen')) $('#homeOpen').checked = settings.requestsOpen;
+
+  // Laatste 3 nieuwe aanvragen en tips
+  const r3 = requests.filter(r => r.status === 'nieuw').slice(0, 3);
+  $('#homeReq').innerHTML = r3.length ? r3.map(r => `
+    <div class="mini">
+      ${r.cover ? `<img src="${esc(r.cover)}" alt="">` : ''}
+      <div class="grow"><p><strong>${esc(r.title)}</strong> · ${esc(r.artist)}</p><p class="small muted">Van ${esc(r.name)}${r.dedication ? ' · met opdracht' : ''}</p></div>
+      <button class="btn sm" data-play="${r.id}" title="Nu draaien">▶</button>
+    </div>`).join('') : '<p class="muted small">Geen nieuwe aanvragen.</p>';
+  const t3 = tips.filter(x => x.status === 'nieuw').slice(0, 3);
+  $('#homeTip').innerHTML = t3.length ? t3.map(x => `
+    <div class="mini"><div class="grow">
+      <p>${esc(x.message)}</p>
+      <p class="small muted">${esc(TYPE[x.type] || x.type)} · ${x.name ? esc(x.name) : 'Anoniem'}</p>
+    </div></div>`).join('') : '<p class="muted small">Geen nieuwe tips.</p>';
+}
+$('#homeOpen').onchange = async () => { await api('/api/admin/settings', 'POST', { requestsOpen: $('#homeOpen').checked }); $('#homeOpen').blur(); load(); };
 
 // Knoppen in de lijsten
 document.addEventListener('click', async e => {
