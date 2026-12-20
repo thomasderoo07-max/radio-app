@@ -21,8 +21,9 @@
   --hero: linear-gradient(135deg, #22155f 0%, #3f327e 55%, #4b3a96 100%);
   color-scheme: light;
 }
+/* Donker: volgt het systeem, tenzij de gebruiker in het themamenu iets anders kiest (data-theme op <html>) */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --brand-light: #1e1a4d;
     --teal-ink: #2fd1c6;
     --bg: #0e0b24;
@@ -39,6 +40,46 @@
     color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+  --brand-light: #1e1a4d;
+  --teal-ink: #2fd1c6;
+  --bg: #0e0b24;
+  --surface: #17133a;
+  --surface-2: #221d4d;
+  --text: #f2f1fa;
+  --muted: #a7a4c2;
+  --line: #2b2659;
+  --accent: #7b6be0;
+  --live: #ff4d84;
+  --err: #ff6b81;
+  --shadow: none;
+  --hero: linear-gradient(135deg, #1a1050 0%, #2f2470 60%, #3f327e 100%);
+  color-scheme: dark;
+}
+
+/* ---------- Themamenu (licht / donker / systeem) ---------- */
+.theme-menu { position: relative; display: inline-flex; }
+.theme-btn {
+  width: 34px; height: 34px; border-radius: 10px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center;
+}
+.theme-btn:hover { background: rgba(255,255,255,.22); }
+.theme-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.theme-list {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; min-width: 180px;
+  margin: 0; padding: 6px; list-style: none;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.18);
+}
+.theme-list button {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 10px; border: 0; border-radius: 9px; background: transparent; color: inherit;
+  font: inherit; font-weight: 500; text-align: left; cursor: pointer;
+}
+.theme-list button:hover, .theme-list button:focus-visible { background: var(--surface-2); outline: none; }
+.theme-list button[aria-checked="true"] { color: var(--accent); font-weight: 700; }
+.theme-list .check { margin-left: auto; visibility: hidden; }
+.theme-list button[aria-checked="true"] .check { visibility: visible; }
 
 * { box-sizing: border-box; }
 body {

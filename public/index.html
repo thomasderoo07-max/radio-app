@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js"></script>
 </head>
 <body>
 
@@ -24,7 +25,10 @@
         </span>
         RTV Purmerend
       </div>
-      <span class="status-pill" id="statusPill">Offline</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="status-pill" id="statusPill">Offline</span>
+        <div data-theme-menu></div>
+      </div>
     </div>
     <h1 id="programName">Thomas In De Middag</h1>
     <p class="when">
