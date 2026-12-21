@@ -231,6 +231,17 @@
     .nw-add { display: flex; gap: 8px; margin-top: 10px; }
     .nw-add input { flex: 1; }
     .nw-running { background: var(--live) !important; }
+    .nw-list .thumb { padding: 0; border: 0; background: none; cursor: pointer; flex: none; border-radius: 6px; line-height: 0; }
+    .nw-list .noimg { display: grid; place-items: center; font-size: .65rem; color: var(--muted); line-height: 1.1; text-align: center; }
+    .nw-list .tag.link { background: var(--brand); }
+    .nw-list .tag.ph { background: var(--surface); color: var(--muted); border: 1px solid var(--border, rgba(127,127,127,.3)); font-weight: 600; }
+    .nw-list li.has-photo-ed { flex-wrap: wrap; }
+    .nw-photo { flex-basis: 100%; display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; padding: 10px; margin-top: 4px; border-radius: 10px; background: var(--surface); }
+    .nw-photo .big { width: 160px; height: 90px; border-radius: 8px; object-fit: cover; background: var(--surface-2); display: grid; place-items: center; color: var(--muted); font-size: .8rem; }
+    .nw-photo .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nw-photo .line { display: flex; gap: 6px; margin-top: 6px; }
+    .nw-photo .line input { flex: 1; min-width: 0; padding: 6px 10px; }
+    .nw-photo .note { margin: 0 0 6px; }
 
     /* ---------- Programmering ---------- */
     .pr-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 12px; margin-bottom: 12px; }
@@ -516,10 +527,12 @@
               <div>
                 <div class="card-head" style="margin:0 0 8px"><h3 class="tk-sub" style="margin:0">Welke headlines?</h3><span class="small muted" id="nwMode"></span></div>
                 <ul class="nw-list" id="nwList"></ul>
+                <input type="file" id="nwFile" accept="image/jpeg,image/png,image/webp" hidden>
                 <form id="nwAddForm" class="nw-add">
-                  <input id="nwAddText" maxlength="200" placeholder="Eigen headline toevoegen, bijv. Wegwerkzaamheden op de A7">
+                  <input id="nwAddText" maxlength="2000" placeholder="Eigen headline óf link(s) naar artikelen plakken">
                   <button class="btn ghost sm" type="submit">+ Toevoegen</button>
                 </form>
+                <p class="small muted" style="margin-top:6px">Plak een link (ook meerdere tegelijk) en de kop en foto worden van die pagina gehaald. Klik op een foto 🖼 om hem te vervangen, weg te halen of een fotobron te zetten.</p>
               </div>
               <div>
                 <div class="tv-preview" aria-label="Voorbeeld nieuws"><iframe id="nwPreview" src="/tv/news?preview=news" title="Voorbeeld nieuws" tabindex="-1"></iframe></div>
@@ -1459,7 +1472,7 @@ async function greetFromRequest(id) {
 }
 
 // ---------- Nieuws-headlines ----------
-let nw = null, nwEditing = null;
+let nw = null, nwEditing = null, nwPhotoOpen = null, nwBusy = false;
 async function loadNews() {
   try { nw = await api('/api/admin/news'); } catch { return; }
   nw.receivedAt = Date.now();
@@ -1491,19 +1504,71 @@ function renderNews() {
   if ($('#nwAuto')) $('#nwAuto').onclick = e => { e.preventDefault(); newsPost({ selected: null }); };
   $('#nwFetched').textContent = nw.fetchedAt ? `Headlines van rtvpurmerend.nl, opgehaald ${time(new Date(nw.fetchedAt).toISOString())}.` : 'De headlines zijn nog niet opgehaald.';
   if (!$('#newsCard').contains(document.activeElement)) { $('#nwSec').value = s.secondsPerItem; $('#nwMax').value = s.maxItems; }
-  if (nwEditing || $('#nwList').contains(document.activeElement)) return; // niet verversen tijdens bewerken
+  const ae = document.activeElement; // niet verversen tijdens het typen in de lijst
+  if (nwEditing || nwBusy || ($('#nwList').contains(ae) && ae.matches('input[type=text], input[type=url]'))) return;
   $('#nwList').innerHTML = nw.candidates.length ? nw.candidates.map(c => {
     const pos = nw.selection.indexOf(c.id);
-    return `<li class="${pos < 0 ? 'off' : ''}" data-id="${esc(c.id)}">
+    return `<li class="${pos < 0 ? 'off' : ''}${nwPhotoOpen === c.id ? ' has-photo-ed' : ''}" data-id="${esc(c.id)}">
       <input type="checkbox" data-nw-sel="${esc(c.id)}" ${pos >= 0 ? 'checked' : ''} aria-label="Meenemen">
       <span class="nw-num">${pos >= 0 ? pos + 1 : ''}</span>
-      ${c.img ? `<img src="${esc(c.img)}" alt="">` : '<span class="noimg"></span>'}
-      <div class="grow"><p>${c.custom ? '<span class="tag">EIGEN</span>' : ''}${esc(c.title)}</p></div>
+      <button class="thumb" type="button" data-nw-photo="${esc(c.id)}" title="Foto aanpassen" aria-label="Foto aanpassen">${c.img ? `<img src="${esc(c.img.replace(/w_1920,h_1080/, "w_320,h_180"))}" alt="" loading="lazy">` : '<span class="noimg">geen<br>foto</span>'}</button>
+      <div class="grow"><p>${c.custom ? (c.link ? '<span class="tag link">LINK</span>' : '<span class="tag">EIGEN</span>') : ''}${c.photo === 'eigen' ? '<span class="tag ph">eigen foto</span>' : c.photo === 'geen' ? '<span class="tag ph">foto weg</span>' : ''}${esc(c.title)}</p></div>
+      ${c.link ? `<a class="icon-sm" href="${esc(c.link)}" target="_blank" rel="noopener" title="Artikel openen" aria-label="Artikel openen">↗</a>` : ''}
       <button class="icon-sm" data-nw-edit="${esc(c.id)}" title="Kop aanpassen" aria-label="Kop aanpassen">✎</button>
       ${c.custom ? `<button class="icon-sm" data-nw-del="${esc(c.id)}" title="Verwijderen" aria-label="Verwijderen">✕</button>` : ''}
+      ${nwPhotoOpen === c.id ? newsPhotoEditor(c) : ''}
     </li>`;
   }).join('') : '<li class="muted small">Nog geen headlines.</li>';
 }
+function newsPhotoEditor(c) {
+  const note = c.photo === 'eigen' ? 'Je eigen foto staat in beeld.'
+    : c.photo === 'geen' ? 'Geen foto: de kop komt groot op een gekleurde achtergrond.'
+    : c.origImg ? 'Foto van de website. Controleer of je hem op tv mag gebruiken (auteursrecht).' : 'Deze headline heeft nog geen foto.';
+  return `<div class="nw-photo">
+    ${c.img ? `<img class="big" src="${esc(c.img)}" alt="">` : '<span class="big">geen foto</span>'}
+    <div>
+      <p class="small muted note">${note}</p>
+      <div class="acts">
+        <button class="btn ghost sm" type="button" data-nw-upload="${esc(c.id)}">⬆ Eigen foto uploaden</button>
+        ${c.img ? `<button class="btn ghost sm" type="button" data-nw-nophoto="${esc(c.id)}">🚫 Foto weghalen</button>` : ''}
+        ${c.photo !== 'origineel' && c.origImg ? `<button class="btn ghost sm" type="button" data-nw-reset="${esc(c.id)}">↺ Foto van de website terug</button>` : ''}
+        ${c.photo === 'eigen' && !c.origImg ? `<button class="btn ghost sm" type="button" data-nw-reset="${esc(c.id)}">✕ Eigen foto weg</button>` : ''}
+      </div>
+      <div class="line"><input type="url" data-nw-imgurl placeholder="…of plak een fotolink (https://…)"><button class="btn ghost sm" type="button" data-nw-useurl="${esc(c.id)}">Gebruik</button></div>
+      <div class="line"><input type="text" data-nw-credit maxlength="80" value="${esc(c.credit || '')}" placeholder="Fotobron in beeld, bijv. RTV Purmerend / ANP (optioneel)"><button class="btn ghost sm" type="button" data-nw-savecredit="${esc(c.id)}">Opslaan</button></div>
+    </div>
+  </div>`;
+}
+// Foto verkleinen in de browser (max. 1920×1080, JPG) en uploaden
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1920 / img.naturalWidth, 1080 / img.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('mislukt')), 'image/jpeg', 0.86);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); reject(new Error('Dit bestand kan ik niet als foto lezen.')); };
+    img.src = u;
+  });
+}
+let nwUploadFor = null;
+$('#nwFile').addEventListener('change', async () => {
+  const file = $('#nwFile').files[0], id = nwUploadFor; $('#nwFile').value = '';
+  if (!file || !id) return;
+  nwBusy = true;
+  try {
+    const blob = await shrinkImage(file);
+    const r = await fetch('/api/admin/news/photo?id=' + encodeURIComponent(id), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+    if (r.status === 401) { showLogin(); return; }
+    const j = await r.json(); if (j.error) alert(j.error);
+  } catch (e) { alert(e.message || 'Uploaden mislukt.'); }
+  finally { nwBusy = false; }
+  loadNews();
+});
 async function newsPost(body) {
   const r = await api('/api/admin/news', 'POST', body);
   if (r.error) { alert(r.error); return r; }
@@ -1523,8 +1588,14 @@ $('#nwMax').onchange = () => newsPost({ maxItems: Number($('#nwMax').value) });
 $('#nwAddForm').addEventListener('submit', async e => {
   e.preventDefault();
   const t = $('#nwAddText').value.trim(); if (!t) return;
-  await newsPost({ addCustom: t }); // eigen headlines gaan in de automatische stand vanzelf mee, bovenaan
-  $('#nwAddText').value = '';
+  const links = t.split(/\s+/).filter(w => /^(https?:\/\/|www\.)\S+\.\S+/i.test(w));
+  const btn = $('#nwAddForm button'); btn.disabled = true; btn.textContent = 'Bezig…';
+  try {
+    if (links.length && links.length === t.split(/\s+/).length) { // alleen links: elk artikel ophalen (laatste bovenaan → omgekeerd toevoegen)
+      for (const l of links.reverse()) await newsPost({ addLink: l });
+    } else await newsPost({ addCustom: t }); // eigen headlines gaan in de automatische stand vanzelf mee, bovenaan
+    $('#nwAddText').value = '';
+  } finally { btn.disabled = false; btn.textContent = '+ Toevoegen'; }
 });
 $('#nwList').addEventListener('change', e => {
   const id = e.target.dataset.nwSel; if (id === undefined) return;
@@ -1532,9 +1603,28 @@ $('#nwList').addEventListener('change', e => {
   if (e.target.checked) { if (!sel.includes(id)) sel.push(id); } else sel = sel.filter(x => x !== id);
   newsPost({ selected: sel });
 });
+$('#nwList').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const ed = e.target.closest('.nw-photo'); if (!ed) return;
+  e.preventDefault();
+  const btn = ed.querySelector(e.target.matches('[data-nw-imgurl]') ? '[data-nw-useurl]' : '[data-nw-savecredit]');
+  if (btn) btn.click();
+});
 $('#nwList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.nwDel) { if (confirm('Deze eigen headline verwijderen?')) newsPost({ removeCustom: b.dataset.nwDel }); return; }
+  if (b.dataset.nwDel) { if (confirm('Deze headline verwijderen?')) newsPost({ removeCustom: b.dataset.nwDel }); return; }
+  if (b.dataset.nwPhoto) { nwPhotoOpen = nwPhotoOpen === b.dataset.nwPhoto ? null : b.dataset.nwPhoto; renderNews(); return; }
+  if (b.dataset.nwUpload) { nwUploadFor = b.dataset.nwUpload; $('#nwFile').click(); return; }
+  if (b.dataset.nwNophoto) { newsPost({ photo: { id: b.dataset.nwNophoto, img: '' } }); return; }
+  if (b.dataset.nwReset) { newsPost({ photo: { id: b.dataset.nwReset, reset: true } }); return; }
+  if (b.dataset.nwUseurl) {
+    const v = b.closest('.nw-photo').querySelector('[data-nw-imgurl]').value.trim(); if (!v) return;
+    document.activeElement.blur(); newsPost({ photo: { id: b.dataset.nwUseurl, img: v } }); return;
+  }
+  if (b.dataset.nwSavecredit) {
+    const v = b.closest('.nw-photo').querySelector('[data-nw-credit]').value.trim();
+    document.activeElement.blur(); newsPost({ photo: { id: b.dataset.nwSavecredit, credit: v } }); return;
+  }
   if (b.dataset.nwEdit) {
     const id = b.dataset.nwEdit, c = nw.candidates.find(x => x.id === id);
     const li = b.closest('li'); nwEditing = id;

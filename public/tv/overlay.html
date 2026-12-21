@@ -25,30 +25,44 @@
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
   .hidden-part { display: none !important; }
-  /* ===== Nieuws-headlines ===== */
-  .news { position: absolute; left: 96px; right: 96px; top: 120px; bottom: 170px; border-radius: 26px; overflow: hidden;
-          background: linear-gradient(135deg, #1b0f52 0%, #2c2068 55%, #3f327e 100%); box-shadow: 0 30px 90px rgba(5,2,25,.6);
-          display: flex; flex-direction: column; opacity: 0; -webkit-transform: translateY(60px); transform: translateY(60px);
-          -webkit-transition: opacity .6s ease, -webkit-transform .7s cubic-bezier(.2,.8,.2,1); transition: opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
-  .news.on { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
-  .news-head { flex: none; height: 112px; display: flex; align-items: stretch; border-bottom: 3px solid #06a099; }
-  .news-badge { display: flex; align-items: center; padding: 0 44px; background: #06a099; color: #fff; font-size: 64px; font-weight: 900; letter-spacing: .06em; }
-  .news-station { display: flex; flex-direction: column; justify-content: center; padding: 0 34px; color: #fff; }
+  /* ===== Nieuws-headlines (schermvullend) ===== */
+  .news { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; z-index: 10;
+          background: linear-gradient(135deg, #1b0f52 0%, #2c2068 55%, #3f327e 100%);
+          opacity: 0; -webkit-transition: opacity .7s ease; transition: opacity .7s ease; }
+  .news.on { opacity: 1; }
+  .news-head { position: absolute; left: 0; top: 64px; height: 112px; display: flex; align-items: stretch; z-index: 3;
+               box-shadow: 0 16px 50px rgba(5,2,25,.45); -webkit-transform: translateX(-100%); transform: translateX(-100%);
+               -webkit-transition: -webkit-transform .8s cubic-bezier(.2,.8,.2,1) .15s; transition: transform .8s cubic-bezier(.2,.8,.2,1) .15s; }
+  .news.on .news-head { -webkit-transform: translateX(0); transform: translateX(0); }
+  .news-badge { display: flex; align-items: center; padding: 0 44px 0 96px; background: #06a099; color: #fff; font-size: 64px; font-weight: 900; letter-spacing: .06em; }
+  .news-station { display: flex; flex-direction: column; justify-content: center; padding: 0 40px; color: #fff; background: rgba(27,15,82,.92); }
   .news-station b { font-size: 34px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-  .news-station span { font-size: 24px; font-weight: 600; color: rgba(255,255,255,.65); margin-top: 2px; }
-  .news-count { margin-left: auto; display: flex; align-items: center; padding: 0 40px; color: #5fe3d9; font-size: 40px; font-weight: 800; }
-  .news-body { flex: 1; position: relative; }
-  .news-item { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 56px; padding: 0 56px;
-               opacity: 0; -webkit-transform: translateX(60px); transform: translateX(60px);
-               -webkit-transition: opacity .6s ease, -webkit-transform .6s cubic-bezier(.2,.8,.2,1); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
-  .news-item.in { opacity: 1; -webkit-transform: translateX(0); transform: translateX(0); }
-  .news-item.out { opacity: 0; -webkit-transform: translateX(-60px); transform: translateX(-60px); }
-  .news-photo { width: 820px; height: 461px; flex: none; border-radius: 18px; background: #2c2068 center / cover no-repeat; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
-  .news-item.nophoto .news-photo { display: none; }
-  .news-title { color: #fff; font-size: 64px; font-weight: 800; line-height: 1.18; letter-spacing: -.01em;
-                display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-  .news-item.nophoto .news-title { font-size: 84px; -webkit-line-clamp: 4; }
-  .news-foot { flex: none; height: 10px; background: rgba(255,255,255,.12); }
+  .news-station span { font-size: 24px; font-weight: 600; color: rgba(255,255,255,.7); margin-top: 2px; }
+  .news-count { position: absolute; right: 96px; top: 64px; height: 112px; display: flex; align-items: center; padding: 0 36px; z-index: 3;
+                background: rgba(27,15,82,.92); color: #5fe3d9; font-size: 44px; font-weight: 800; border-radius: 0; }
+  .news-body { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .news-item { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0;
+               -webkit-transition: opacity .8s ease; transition: opacity .8s ease; }
+  .news-item.in { opacity: 1; }
+  .news-item.out { opacity: 0; }
+  .news-photo { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #2c2068 center / cover no-repeat;
+                -webkit-animation: kenburns 14s ease-out forwards; animation: kenburns 14s ease-out forwards; }
+  @-webkit-keyframes kenburns { from { -webkit-transform: scale(1.02); } to { -webkit-transform: scale(1.12); } }
+  @keyframes kenburns { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+  .news-shade { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+                background: linear-gradient(to bottom, rgba(10,5,40,.55) 0%, rgba(10,5,40,0) 26%, rgba(10,5,40,0) 42%, rgba(10,5,40,.82) 74%, rgba(10,5,40,.96) 100%); }
+  .news-text { position: absolute; left: 96px; right: 96px; bottom: 96px;
+               -webkit-transform: translateY(40px); transform: translateY(40px);
+               -webkit-transition: -webkit-transform .8s cubic-bezier(.2,.8,.2,1); transition: transform .8s cubic-bezier(.2,.8,.2,1); }
+  .news-item.in .news-text { -webkit-transform: translateY(0); transform: translateY(0); }
+  .news-title { color: #fff; font-size: 92px; font-weight: 800; line-height: 1.12; letter-spacing: -.015em; text-shadow: 0 4px 30px rgba(0,0,0,.45);
+                display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+                border-left: 14px solid #06a099; padding-left: 44px; }
+  .news-credit { margin-top: 22px; padding-left: 58px; color: rgba(255,255,255,.7); font-size: 26px; font-weight: 600; }
+  .news-item.nophoto .news-photo, .news-item.nophoto .news-shade { display: none; }
+  .news-item.nophoto .news-text { top: 220px; bottom: 120px; display: flex; flex-direction: column; justify-content: center; }
+  .news-item.nophoto .news-title { font-size: 116px; -webkit-line-clamp: 5; }
+  .news-foot { position: absolute; left: 0; bottom: 0; width: 1920px; height: 14px; background: rgba(255,255,255,.14); z-index: 3; }
   .news-foot span { display: block; height: 100%; width: 0; background: #5fe3d9; }
 
   #debug { position: absolute; left: 96px; top: 54px; max-width: 900px; padding: 14px 18px; border-radius: 10px; background: rgba(0,0,0,.75); color: #0f0; font: 600 22px/1.45 Consolas, monospace; white-space: pre-wrap; display: none; }
@@ -111,12 +125,12 @@
 <div id="stage">
   <!-- Nieuws-headlines (groot in beeld) -->
   <div class="news" id="news">
+    <div class="news-body" id="newsBody"></div>
     <div class="news-head">
       <div class="news-badge">NIEUWS</div>
       <div class="news-station"><b>RTV Purmerend</b><span id="newsDate"></span></div>
-      <div class="news-count" id="newsCount"></div>
     </div>
-    <div class="news-body" id="newsBody"></div>
+    <div class="news-count" id="newsCount"></div>
     <div class="news-foot"><span id="newsProgress"></span></div>
   </div>
   <div id="debug"></div>
@@ -292,7 +306,9 @@
     var el = document.createElement('div');
     el.className = 'news-item' + (it.img ? '' : ' nophoto');
     el.innerHTML = '<div class="news-photo"' + (it.img ? ' style="background-image:url(&quot;' + esc(it.img) + '&quot;)"' : '') + '></div>' +
-      '<div class="news-title">' + esc(it.title) + '</div>';
+      '<div class="news-shade"></div>' +
+      '<div class="news-text"><div class="news-title">' + esc(it.title) + '</div>' +
+      (it.img && it.credit ? '<div class="news-credit">Foto: ' + esc(it.credit) + '</div>' : '') + '</div>';
     return el;
   }
   function newsShowItem(i) {

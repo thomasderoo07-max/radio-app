@@ -387,10 +387,10 @@ function readBody(req) {
     req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch { reject(new Error('ongeldige JSON')); } });
   });
 }
-function readRaw(req) {
+function readRaw(req, limit = 20000) {
   return new Promise((resolve, reject) => {
     const chunks = []; let size = 0;
-    req.on('data', c => { size += c.length; if (size > 20000) { reject(new Error('te groot')); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { size += c.length; if (size > limit) { reject(new Error('te groot')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => resolve(Buffer.concat(chunks)));
   });
 }
@@ -468,9 +468,43 @@ db.settings.news = {
   maxItems: 4,         // bij automatisch kiezen: de nieuwste X
   selected: null,      // null = automatisch de nieuwste maxItems, anders een lijst met id's (eigen keuze, in volgorde)
   overrides: {},       // id → aangepaste kop
-  custom: [],          // eigen headlines: { id, title }
+  custom: [],          // eigen headlines en toegevoegde links: { id, title, img?, url? }
+  photos: {},          // id → { img, credit }  (img '' = foto weggehaald, anders eigen foto/URL)
   ...(db.settings.news || {}),
 };
+if (!db.settings.news.photos) db.settings.news.photos = {};
+// Eigen (geüploade) nieuwsfoto's staan op het volume, zodat ze een herstart overleven
+const NEWS_PHOTO_DIR = path.join(DATA_DIR, 'news-photos');
+fs.mkdirSync(NEWS_PHOTO_DIR, { recursive: true });
+function deleteNewsPhotoFile(img) {
+  const m = /^\/media\/news\/([a-z0-9-]+\.(?:jpg|png|webp))$/.exec(img || '');
+  if (m) fs.unlink(path.join(NEWS_PHOTO_DIR, m[1]), () => {});
+}
+function setNewsPhoto(id, img, credit) {
+  const n = db.settings.news, old = n.photos[id];
+  if (old && old.img !== img) deleteNewsPhotoFile(old.img);
+  if (img === undefined) delete n.photos[id]; else n.photos[id] = { img, credit: credit || '' };
+}
+// Titel en foto van een los artikel ophalen (Open Graph-gegevens van de pagina)
+async function fetchArticle(link) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(link, { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app nieuws)' }, signal: ctrl.signal, redirect: 'follow' });
+    const html = (await r.text()).slice(0, 400000);
+    const meta = (prop) => {
+      const re1 = new RegExp('<meta[^>]+(?:property|name)=["\']' + prop + '["\'][^>]*content=["\']([^"\']*)["\']', 'i');
+      const re2 = new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name)=["\']' + prop + '["\']', 'i');
+      return ((html.match(re1) || html.match(re2) || [])[1] || '').trim();
+    };
+    let title = meta('og:title') || meta('twitter:title') || ((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
+    title = decodeEntities(title.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').replace(/\s+[|–-]\s+RTV Purmerend\s*$/i, '').trim();
+    let img = decodeEntities(meta('og:image') || meta('twitter:image'));
+    if (img) { try { img = new URL(img, r.url || link).href; } catch { img = ''; } }
+    if (/^http:/.test(img)) img = img.replace(/^http:/, 'https:'); // CasparCG/https-pagina's laden geen http-foto's
+    if (!r.ok || /attention required|just a moment|access denied|captcha|cloudflare|are you a robot/i.test(title)) throw new Error('geblokkeerd');
+    return { title: title.slice(0, 200), img };
+  } finally { clearTimeout(t); }
+}
 let newsFeed = load('news-feed', { fetchedAt: 0, items: [] }); // items: { id (url), title, img }
 let newsRun = null; // { id, items: [{title, img}], index, indexAt, seconds }
 async function refreshNews() {
@@ -488,20 +522,32 @@ async function refreshNews() {
       const alt = (inner.match(/<img[^>]+alt="([^"]+)"/) || [])[1];
       const title = decodeEntities(((head || '').replace(/<[^>]+>/g, '').trim()) || alt || '').replace(/\s+/g, ' ').trim();
       let img = (inner.match(/<img[^>]+src="([^"]+)"/) || [])[1] || '';
-      img = img.replace(/w_\d+,h_\d+/, 'w_960,h_540'); // grotere foto voor tv
+      img = img.replace(/w_\d+,h_\d+/, 'w_1920,h_1080'); // schermvullende foto voor tv
       if (title) items.push({ id: m[1], title: title.slice(0, 200), img });
     }
-    if (items.length) { newsFeed = { fetchedAt: Date.now(), items }; save('news-feed', newsFeed); }
+    if (items.length) {
+      newsFeed = { fetchedAt: Date.now(), items };
+      save('news-feed', newsFeed);
+      // Foto-aanpassingen van artikelen die niet meer in de lijst staan opruimen
+      const ids = new Set([...items.map(i => i.id), ...db.settings.news.custom.map(c => c.id)]);
+      let changed = false;
+      for (const id of Object.keys(db.settings.news.photos)) if (!ids.has(id)) { setNewsPhoto(id, undefined); changed = true; }
+      if (changed) save('settings', db.settings);
+    }
   } catch { /* site even niet bereikbaar: oude lijst houden */ }
 }
 refreshNews();
 setInterval(refreshNews, 10 * 60 * 1000);
 
 function newsCandidates() { // alle headlines om uit te kiezen: eigen headlines eerst, dan de website
-  const ov = db.settings.news.overrides || {};
+  const n = db.settings.news, ov = n.overrides || {}, ph = n.photos || {};
+  const withPhoto = (x, origImg) => {
+    const o = ph[x.id];
+    return { ...x, origImg, img: o ? o.img : origImg, credit: o ? o.credit : '', photo: !o || o.img === origImg ? 'origineel' : (o.img ? 'eigen' : 'geen') };
+  };
   return [
-    ...db.settings.news.custom.map(c => ({ id: c.id, title: c.title, img: '', custom: true })),
-    ...newsFeed.items.map(i => ({ id: i.id, title: ov[i.id] || i.title, original: i.title, img: i.img })),
+    ...n.custom.map(c => withPhoto({ id: c.id, title: c.title, custom: true, link: c.url || '' }, c.img || '')),
+    ...newsFeed.items.map(i => withPhoto({ id: i.id, title: ov[i.id] || i.title, original: i.title, link: i.id }, i.img)),
   ];
 }
 function newsSelection() { // de headlines die bij "in beeld" getoond worden, in volgorde
@@ -955,6 +1001,22 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true, studio: st, preview: studioPayload() });
       }
 
+      if (p === '/api/admin/news/photo' && req.method === 'POST') { // eigen foto uploaden (al verkleind door de beheerpagina)
+        const id = String(url.searchParams.get('id') || '');
+        if (!newsCandidates().some(x => x.id === id)) return send(res, 404, { error: 'Headline niet gevonden.' });
+        const type = String(req.headers['content-type'] || '');
+        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[type.split(';')[0].trim()];
+        if (!ext) return send(res, 400, { error: 'Alleen JPG, PNG of WebP.' });
+        let buf;
+        try { buf = await readRaw(req, 6 * 1024 * 1024); } catch { return send(res, 413, { error: 'Foto is te groot (max. 6 MB).' }); }
+        if (buf.length < 100) return send(res, 400, { error: 'Lege foto.' });
+        const file = crypto.randomUUID() + '.' + ext;
+        fs.writeFileSync(path.join(NEWS_PHOTO_DIR, file), buf);
+        setNewsPhoto(id, '/media/news/' + file, (db.settings.news.photos[id] || {}).credit);
+        save('settings', db.settings);
+        broadcastNpTv(true);
+        return send(res, 200, { ok: true });
+      }
       if (p === '/api/admin/news' && req.method === 'GET') {
         return send(res, 200, { settings: db.settings.news, candidates: newsCandidates(), selection: newsSelection().map(x => x.id),
           fetchedAt: newsFeed.fetchedAt, run: newsPayload() ? { ...newsPayload(), current: newsIndexNow() } : null });
@@ -974,11 +1036,35 @@ const server = http.createServer(async (req, res) => {
           const t = clean(b.addCustom, 200);
           if (t) { const id = 'eigen-' + crypto.randomUUID().slice(0, 8); n.custom.unshift({ id, title: t }); if (Array.isArray(n.selected)) n.selected.unshift(id); }
         }
-        if (b.removeCustom) { n.custom = n.custom.filter(x => x.id !== b.removeCustom); if (Array.isArray(n.selected)) n.selected = n.selected.filter(x => x !== b.removeCustom); }
+        if (b.addLink) { // los artikel toevoegen via de link
+          let link = clean(b.addLink, 1000);
+          if (!/^https?:\/\//i.test(link)) link = 'https://' + link;
+          let u; try { u = new URL(link); } catch { return send(res, 400, { error: 'Dat is geen geldige link.' }); }
+          if (n.custom.some(c => c.url === u.href) || newsFeed.items.some(i => i.id === u.href)) return send(res, 400, { error: 'Deze link staat al in de lijst.' });
+          let art;
+          try { art = await fetchArticle(u.href); } catch (e) {
+            return send(res, 400, { error: e.message === 'geblokkeerd' ? 'Deze website laat het ophalen niet toe. Voeg de kop zelf toe als eigen headline (en eventueel een foto).' : 'Kon de pagina niet ophalen. Klopt de link?' });
+          }
+          const id = 'link-' + crypto.randomUUID().slice(0, 8);
+          n.custom.unshift({ id, title: art.title || u.hostname, img: art.img, url: u.href });
+          if (Array.isArray(n.selected)) n.selected.unshift(id);
+        }
+        if (b.photo) { // foto vervangen door een link, weghalen ('') of terug naar het origineel (reset)
+          const id = String(b.photo.id || '');
+          if (!newsCandidates().some(x => x.id === id)) return send(res, 404, { error: 'Headline niet gevonden.' });
+          if (b.photo.reset) setNewsPhoto(id, undefined);
+          else if (b.photo.img !== undefined) {
+            let img = clean(b.photo.img, 1000);
+            if (img && !/^https:\/\//i.test(img)) return send(res, 400, { error: 'Gebruik een fotolink die met https:// begint.' });
+            setNewsPhoto(id, img, clean(b.photo.credit ?? (n.photos[id] || {}).credit, 80));
+          } else if (b.photo.credit !== undefined && n.photos[id]) n.photos[id].credit = clean(b.photo.credit, 80);
+          else if (b.photo.credit !== undefined) { const c = newsCandidates().find(x => x.id === id); n.photos[id] = { img: c.origImg, credit: clean(b.photo.credit, 80) }; }
+        }
+        if (b.removeCustom) { setNewsPhoto(b.removeCustom, undefined); n.custom = n.custom.filter(x => x.id !== b.removeCustom); if (Array.isArray(n.selected)) n.selected = n.selected.filter(x => x !== b.removeCustom); }
         if (b.refresh) await refreshNews();
         // Bediening tijdens de uitzending
         if (b.start) {
-          const items = newsSelection().map(x => ({ title: x.title, img: x.img }));
+          const items = newsSelection().map(x => ({ title: x.title, img: x.img, credit: x.img ? x.credit : '' }));
           if (!items.length) return send(res, 400, { error: 'Er zijn geen headlines gekozen.' });
           newsRun = { id: crypto.randomUUID(), items, index: 0, indexAt: Date.now(), seconds: n.secondsPerItem };
         }
@@ -1028,6 +1114,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 404, { error: 'Onbekende actie' });
     }
 
+    const mp = /^\/media\/news\/([a-z0-9-]+\.(jpg|png|webp))$/.exec(p);
+    if (mp && req.method === 'GET') {
+      return fs.readFile(path.join(NEWS_PHOTO_DIR, mp[1]), (err, data) => {
+        if (err) return send(res, 404, { error: 'Niet gevonden' });
+        res.writeHead(200, { 'Content-Type': { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[mp[2]], 'Cache-Control': 'public, max-age=31536000, immutable' });
+        res.end(data);
+      });
+    }
     if (req.method === 'GET') return serveStatic(req, res, p);
     send(res, 404, { error: 'Niet gevonden' });
   } catch (err) {
