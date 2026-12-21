@@ -411,7 +411,7 @@ function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/beheer') pathname = '/admin.html';
   // Eén overlay-pagina voor beide graphics; de pagina kijkt zelf naar het adres welke delen hij toont.
-  if (['/tv/overlay', '/tv/ticker', '/tv/nowplaying'].includes(pathname.replace(/\/+$/, ''))) pathname = '/tv/overlay.html';
+  if (['/tv/overlay', '/tv/ticker', '/tv/nowplaying', '/tv/news'].includes(pathname.replace(/\/+$/, ''))) pathname = '/tv/overlay.html';
   if (pathname.replace(/\/+$/, '') === '/tv/studio') pathname = '/tv/studio.html';
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, { error: 'Geen toegang' });
@@ -448,7 +448,7 @@ function npTvPayload() {
   const track = np && np.title && np.source !== 'stream'
     ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null }
     : null;
-  return { enabled: s.enabled, showSeconds: s.showSeconds, intervalSeconds: s.intervalSeconds, showToken: s.showToken, track };
+  return { enabled: s.enabled, showSeconds: s.showSeconds, intervalSeconds: s.intervalSeconds, showToken: s.showToken, track, news: newsPayload() };
 }
 const npTvClients = new Set();
 let lastNpTvJson = '';
@@ -460,6 +460,67 @@ function broadcastNpTv(force) {
   for (const res of npTvClients) res.write(`data: ${msg}\n\n`);
 }
 setInterval(() => broadcastNpTv(false), 2000); // nieuw nummer binnen ~2 seconden in beeld
+
+// ---------- Nieuws-headlines (TV-overlay) ----------
+// Bron: https://rtvpurmerend.nl/nieuws (nieuwste eerst). Elke 10 minuten ververst.
+db.settings.news = {
+  secondsPerItem: 8,   // hoe lang elke headline in beeld staat
+  maxItems: 4,         // bij automatisch kiezen: de nieuwste X
+  selected: null,      // null = automatisch de nieuwste maxItems, anders een lijst met id's (eigen keuze, in volgorde)
+  overrides: {},       // id → aangepaste kop
+  custom: [],          // eigen headlines: { id, title }
+  ...(db.settings.news || {}),
+};
+let newsFeed = load('news-feed', { fetchedAt: 0, items: [] }); // items: { id (url), title, img }
+let newsRun = null; // { id, items: [{title, img}], index, indexAt, seconds }
+async function refreshNews() {
+  try {
+    const r = await fetch('https://rtvpurmerend.nl/nieuws', { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app nieuws)' } });
+    const html = await r.text();
+    const re = /<a[^>]+href="(https:\/\/rtvpurmerend\.nl\/nieuws\/artikel\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+    const seen = new Set(), items = [];
+    let m;
+    while ((m = re.exec(html)) && items.length < 20) {
+      if (seen.has(m[1])) continue;
+      seen.add(m[1]);
+      const inner = m[2];
+      const head = (inner.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/) || [])[1];
+      const alt = (inner.match(/<img[^>]+alt="([^"]+)"/) || [])[1];
+      const title = decodeEntities(((head || '').replace(/<[^>]+>/g, '').trim()) || alt || '').replace(/\s+/g, ' ').trim();
+      let img = (inner.match(/<img[^>]+src="([^"]+)"/) || [])[1] || '';
+      img = img.replace(/w_\d+,h_\d+/, 'w_960,h_540'); // grotere foto voor tv
+      if (title) items.push({ id: m[1], title: title.slice(0, 200), img });
+    }
+    if (items.length) { newsFeed = { fetchedAt: Date.now(), items }; save('news-feed', newsFeed); }
+  } catch { /* site even niet bereikbaar: oude lijst houden */ }
+}
+refreshNews();
+setInterval(refreshNews, 10 * 60 * 1000);
+
+function newsCandidates() { // alle headlines om uit te kiezen: eigen headlines eerst, dan de website
+  const ov = db.settings.news.overrides || {};
+  return [
+    ...db.settings.news.custom.map(c => ({ id: c.id, title: c.title, img: '', custom: true })),
+    ...newsFeed.items.map(i => ({ id: i.id, title: ov[i.id] || i.title, original: i.title, img: i.img })),
+  ];
+}
+function newsSelection() { // de headlines die bij "in beeld" getoond worden, in volgorde
+  const n = db.settings.news, all = newsCandidates();
+  if (Array.isArray(n.selected)) return n.selected.map(id => all.find(x => x.id === id)).filter(Boolean);
+  return [...all.filter(x => x.custom), ...all.filter(x => !x.custom).slice(0, n.maxItems)];
+}
+function newsIndexNow() {
+  if (!newsRun) return -1;
+  return newsRun.index + Math.floor((Date.now() - newsRun.indexAt) / (newsRun.seconds * 1000));
+}
+function newsPayload() {
+  if (!newsRun) return null;
+  const idx = newsIndexNow();
+  if (idx >= newsRun.items.length) return null;
+  return { id: newsRun.id, items: newsRun.items, index: newsRun.index, indexAt: newsRun.indexAt, seconds: newsRun.seconds };
+}
+// Na de laatste headline de run opruimen, zodat de beheerpagina weet dat het blok weer weg is
+setInterval(() => { if (newsRun && newsIndexNow() >= newsRun.items.length) { newsRun = null; broadcastNpTv(true); } }, 1000);
 
 // ---------- Programmering RTV Purmerend (voor de dia "Rest van de week") ----------
 // Bron: https://rtvpurmerend.nl/radio/gids?date=JJJJ-MM-DD (één dag per pagina). Elke 3 uur ververst.
@@ -892,6 +953,41 @@ const server = http.createServer(async (req, res) => {
         save('settings', db.settings);
         broadcastStudio(true);
         return send(res, 200, { ok: true, studio: st, preview: studioPayload() });
+      }
+
+      if (p === '/api/admin/news' && req.method === 'GET') {
+        return send(res, 200, { settings: db.settings.news, candidates: newsCandidates(), selection: newsSelection().map(x => x.id),
+          fetchedAt: newsFeed.fetchedAt, run: newsPayload() ? { ...newsPayload(), current: newsIndexNow() } : null });
+      }
+      if (p === '/api/admin/news' && req.method === 'POST') {
+        const b = await readBody(req);
+        const n = db.settings.news;
+        if (b.secondsPerItem !== undefined) n.secondsPerItem = Math.max(3, Math.min(60, Math.round(Number(b.secondsPerItem) || 8)));
+        if (b.maxItems !== undefined) n.maxItems = Math.max(1, Math.min(10, Math.round(Number(b.maxItems) || 4)));
+        if (b.selected !== undefined) n.selected = Array.isArray(b.selected) ? b.selected.slice(0, 20).map(String) : null;
+        if (b.override) { // kop aanpassen (leeg = terug naar de kop van de website)
+          const id = String(b.override.id || ''), t = clean(b.override.title, 200);
+          const c = n.custom.find(x => x.id === id);
+          if (c) { if (t) c.title = t; } else if (t) n.overrides[id] = t; else delete n.overrides[id];
+        }
+        if (b.addCustom) {
+          const t = clean(b.addCustom, 200);
+          if (t) { const id = 'eigen-' + crypto.randomUUID().slice(0, 8); n.custom.unshift({ id, title: t }); if (Array.isArray(n.selected)) n.selected.unshift(id); }
+        }
+        if (b.removeCustom) { n.custom = n.custom.filter(x => x.id !== b.removeCustom); if (Array.isArray(n.selected)) n.selected = n.selected.filter(x => x !== b.removeCustom); }
+        if (b.refresh) await refreshNews();
+        // Bediening tijdens de uitzending
+        if (b.start) {
+          const items = newsSelection().map(x => ({ title: x.title, img: x.img }));
+          if (!items.length) return send(res, 400, { error: 'Er zijn geen headlines gekozen.' });
+          newsRun = { id: crypto.randomUUID(), items, index: 0, indexAt: Date.now(), seconds: n.secondsPerItem };
+        }
+        if (b.next && newsRun) { newsRun.index = newsIndexNow() + 1; newsRun.indexAt = Date.now(); }
+        if (b.stop) newsRun = null;
+        save('settings', db.settings);
+        broadcastNpTv(true);
+        return send(res, 200, { ok: true, settings: n, candidates: newsCandidates(), selection: newsSelection().map(x => x.id),
+          fetchedAt: newsFeed.fetchedAt, run: newsPayload() ? { ...newsPayload(), current: newsIndexNow() } : null });
       }
 
       if (p === '/api/admin/tv-nowplaying' && req.method === 'POST') {

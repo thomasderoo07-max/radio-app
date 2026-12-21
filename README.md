@@ -67,6 +67,14 @@ Let op: de studio-pc moet de app via internet kunnen bereiken. `localhost` werkt
 
 Wil je de twee op aparte lagen, dan toont dezelfde pagina via `/tv/ticker` alleen de tickertape en via `/tv/nowplaying` alleen de Now Playing. In de overlay geldt voor CasparCG: `stop()` verbergt alles, `play()` geeft de bediening terug aan de beheerpagina en `next()` toont de Now Playing direct.
 
+### Nieuws-headlines
+
+Bij de start van het nieuws druk je op **📰 Headlines in beeld**. Die knop staat in **TV Vormgeving** en op **Home**. In de overlay (`/tv/overlay`, of los via `/tv/news`) verschijnt dan groot "NIEUWS – RTV Purmerend", met de headlines één voor één: foto en kop, een teller (1 / 4) en een balk die aftelt.
+
+- Standaard 8 seconden per headline. Na de laatste verdwijnt het blok vanzelf. Met **⏭ Volgende** en **■ Stop** bedien je het zelf.
+- De headlines komen elke 10 minuten automatisch van `rtvpurmerend.nl/nieuws` (nieuwste eerst). Standaard gaan de 4 nieuwste mee. Je kunt zelf andere aanvinken, een kop inkorten met ✎, of een **eigen headline** toevoegen.
+- Tijdens het nieuws blijft de Now Playing-kaart weg. CasparCG `stop()` haalt ook het nieuws weg.
+
 ### Tickertape
 
 De tickertape is een een lopende tekstbalk in de huisstijl. De inhoud en het in- of uit beeld zetten regel je in **Beheer → TV Vormgeving**. Wijzigingen komen direct binnen (Server-Sent Events), zonder herladen.

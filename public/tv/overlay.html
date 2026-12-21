@@ -25,6 +25,32 @@
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
   .hidden-part { display: none !important; }
+  /* ===== Nieuws-headlines ===== */
+  .news { position: absolute; left: 96px; right: 96px; top: 120px; bottom: 170px; border-radius: 26px; overflow: hidden;
+          background: linear-gradient(135deg, #1b0f52 0%, #2c2068 55%, #3f327e 100%); box-shadow: 0 30px 90px rgba(5,2,25,.6);
+          display: flex; flex-direction: column; opacity: 0; -webkit-transform: translateY(60px); transform: translateY(60px);
+          -webkit-transition: opacity .6s ease, -webkit-transform .7s cubic-bezier(.2,.8,.2,1); transition: opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+  .news.on { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
+  .news-head { flex: none; height: 112px; display: flex; align-items: stretch; border-bottom: 3px solid #06a099; }
+  .news-badge { display: flex; align-items: center; padding: 0 44px; background: #06a099; color: #fff; font-size: 64px; font-weight: 900; letter-spacing: .06em; }
+  .news-station { display: flex; flex-direction: column; justify-content: center; padding: 0 34px; color: #fff; }
+  .news-station b { font-size: 34px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .news-station span { font-size: 24px; font-weight: 600; color: rgba(255,255,255,.65); margin-top: 2px; }
+  .news-count { margin-left: auto; display: flex; align-items: center; padding: 0 40px; color: #5fe3d9; font-size: 40px; font-weight: 800; }
+  .news-body { flex: 1; position: relative; }
+  .news-item { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 56px; padding: 0 56px;
+               opacity: 0; -webkit-transform: translateX(60px); transform: translateX(60px);
+               -webkit-transition: opacity .6s ease, -webkit-transform .6s cubic-bezier(.2,.8,.2,1); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+  .news-item.in { opacity: 1; -webkit-transform: translateX(0); transform: translateX(0); }
+  .news-item.out { opacity: 0; -webkit-transform: translateX(-60px); transform: translateX(-60px); }
+  .news-photo { width: 820px; height: 461px; flex: none; border-radius: 18px; background: #2c2068 center / cover no-repeat; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .news-item.nophoto .news-photo { display: none; }
+  .news-title { color: #fff; font-size: 64px; font-weight: 800; line-height: 1.18; letter-spacing: -.01em;
+                display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .news-item.nophoto .news-title { font-size: 84px; -webkit-line-clamp: 4; }
+  .news-foot { flex: none; height: 10px; background: rgba(255,255,255,.12); }
+  .news-foot span { display: block; height: 100%; width: 0; background: #5fe3d9; }
+
   #debug { position: absolute; left: 96px; top: 54px; max-width: 900px; padding: 14px 18px; border-radius: 10px; background: rgba(0,0,0,.75); color: #0f0; font: 600 22px/1.45 Consolas, monospace; white-space: pre-wrap; display: none; }
 
   /* ===== Tickertape ===== */
@@ -83,6 +109,16 @@
 </head>
 <body>
 <div id="stage">
+  <!-- Nieuws-headlines (groot in beeld) -->
+  <div class="news" id="news">
+    <div class="news-head">
+      <div class="news-badge">NIEUWS</div>
+      <div class="news-station"><b>RTV Purmerend</b><span id="newsDate"></span></div>
+      <div class="news-count" id="newsCount"></div>
+    </div>
+    <div class="news-body" id="newsBody"></div>
+    <div class="news-foot"><span id="newsProgress"></span></div>
+  </div>
   <div id="debug"></div>
   <!-- Now Playing rechtsboven -->
   <div class="card" id="card">
@@ -110,9 +146,13 @@
     return m ? decodeURIComponent(m[1]) : null;
   } };
   var path = location.pathname.replace(/\/+$/, '');
-  var SHOW_TICKER = !/\/tv\/nowplaying$/.test(path);
-  var SHOW_NP = !/\/tv\/ticker$/.test(path);
+  var ONLY_NEWS = /\/tv\/news$/.test(path);
+  var SHOW_TICKER = !/\/tv\/nowplaying$/.test(path) && !ONLY_NEWS;
+  var SHOW_NP = !/\/tv\/ticker$/.test(path) && !ONLY_NEWS;
+  var SHOW_NEWS = !/\/tv\/(ticker|nowplaying)$/.test(path); // nieuws in de overlay en op /tv/news
   var previewParam = params.get('preview');
+  var PREVIEW_NEWS = previewParam === 'news';
+  if (PREVIEW_NEWS) { SHOW_TICKER = false; SHOW_NP = false; SHOW_NEWS = true; }
   var PREVIEW_TICKER = previewParam === '1' || previewParam === 'ticker' || previewParam === 'all';
   var PREVIEW_NP = previewParam === '1' || previewParam === 'nowplaying' || previewParam === 'all';
   if (previewParam === 'ticker') SHOW_NP = false;
@@ -235,7 +275,7 @@
   }
   function npShow(manual) {
     var t = npTrack();
-    if (!t || N.suppressed) return;
+    if (!t || N.suppressed || NW.active) return; // niet tijdens het nieuws
     if (!manual && !npEnoughTime()) return;
     npSetContent(t);
     N.visible = true; N.card.className = 'card on';
@@ -243,6 +283,63 @@
     N.nextShowAt = npNow() + N.data.intervalSeconds * 1000;
   }
   function npHide() { N.visible = false; N.card.className = 'card'; }
+
+  /* ================= Nieuws-headlines ================= */
+  var NW = { el: document.getElementById('news'), body: document.getElementById('newsBody'), count: document.getElementById('newsCount'),
+             progress: document.getElementById('newsProgress'), date: document.getElementById('newsDate'),
+             data: null, runId: null, shown: -1, curEl: null, active: false, stopped: false };
+  function newsItemEl(it) {
+    var el = document.createElement('div');
+    el.className = 'news-item' + (it.img ? '' : ' nophoto');
+    el.innerHTML = '<div class="news-photo"' + (it.img ? ' style="background-image:url(&quot;' + esc(it.img) + '&quot;)"' : '') + '></div>' +
+      '<div class="news-title">' + esc(it.title) + '</div>';
+    return el;
+  }
+  function newsShowItem(i) {
+    var it = NW.data.items[i]; if (!it) return;
+    var el = newsItemEl(it), old = NW.curEl;
+    NW.body.appendChild(el);
+    el.offsetWidth;
+    el.className += ' in';
+    if (old) { old.className = old.className.replace(' in', '') + ' out'; setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 700); }
+    NW.curEl = el; NW.shown = i;
+    NW.count.textContent = (i + 1) + ' / ' + NW.data.items.length;
+  }
+  function newsHide() {
+    NW.active = false; NW.el.className = 'news';
+    setTimeout(function () { if (!NW.active) { NW.body.innerHTML = ''; NW.curEl = null; NW.shown = -1; } }, 700);
+  }
+  function newsIndex() {
+    var d = NW.data; if (!d) return -1;
+    return d.index + Math.floor((npNow() - d.indexAt) / (d.seconds * 1000));
+  }
+  function newsApply(n) {
+    if (!SHOW_NEWS) return;
+    if (PREVIEW_NEWS) { // voorbeeld in de beheerpagina
+      if (!n) n = { id: 'preview', items: [{ title: 'Hier komt de kop van het nieuwsbericht groot in beeld', img: '' }], index: 0, indexAt: npNow(), seconds: 3600 };
+      n.indexAt = npNow(); n.seconds = 3600;
+    }
+    if (!n) { NW.data = null; if (NW.active) newsHide(); return; }
+    var isNew = n.id !== NW.runId;
+    NW.data = n; NW.runId = n.id;
+    if (isNew) { NW.stopped = false; NW.shown = -1; }
+    if (NW.stopped) return;
+    if (!NW.active) {
+      NW.active = true; NW.el.className = 'news on';
+      try { NW.date.textContent = new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' }); } catch (e) {}
+      if (N.visible) npHide(); // Now Playing even weg tijdens het nieuws
+    }
+    newsTick();
+  }
+  function newsTick() {
+    if (!NW.data || !NW.active) return;
+    var i = newsIndex(), ms = NW.data.seconds * 1000;
+    if (i >= NW.data.items.length) { NW.data = null; newsHide(); return; }
+    if (i !== NW.shown) newsShowItem(i);
+    var within = (npNow() - NW.data.indexAt) - (i - NW.data.index) * ms;
+    NW.progress.style.width = Math.max(0, Math.min(100, within / ms * 100)) + '%';
+  }
+  if (SHOW_NEWS) setInterval(newsTick, 200);
   function npApply(d) {
     if (d.serverNow) N.offset = d.serverNow - Date.now();
     N.data = d;
@@ -259,14 +356,20 @@
       else N.nextShowAt = npNow();
     } else if (N.visible && t) npSetContent(t); // bijv. titel aangepast of hoes later bekend
   }
+  function tvApply(d) { // één live-verbinding voor Now Playing én nieuws
+    if (d.serverNow) N.offset = d.serverNow - Date.now();
+    newsApply(d.news || null);
+    if (SHOW_NP) npApply(d);
+  }
+  if (SHOW_NP || SHOW_NEWS) live('/api/tv/nowplaying', tvApply);
   if (SHOW_NP) {
     setInterval(function () {
       if (PREVIEW_NP || !N.data) return;
+      if (NW.active) { if (N.visible) npHide(); return; } // tijdens het nieuws geen Now Playing
       var t = npTrack();
       if (N.visible && (npNow() >= N.hideAt || !t || (t.endsAt && npNow() > t.endsAt + 1000))) npHide();
       if (!N.visible && t && N.data.enabled && !N.suppressed && npNow() >= N.nextShowAt && npEnoughTime()) npShow(false);
     }, 250);
-    live('/api/tv/nowplaying', npApply);
   }
 
   /* ================= CasparCG-templatefuncties ================= */
@@ -275,7 +378,7 @@
     tickerApplyVisible();
     N.suppressed = false; if (SHOW_NP && npTrack()) npShow(true);
   };
-  window.stop = function () { T.override = false; tickerApplyVisible(); N.suppressed = true; npHide(); };
+  window.stop = function () { T.override = false; tickerApplyVisible(); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
   window.next = function () { N.suppressed = false; npShow(true); };
   window.update = function (data) { try { var d = JSON.parse(data); if (d.label !== undefined) T.label.textContent = d.label; } catch (e) {} };
   window.remove = function () { window.stop(); };
@@ -283,7 +386,8 @@
   // voor testen
   window.__overlay = {
     ticker: function () { return { on: T.bar.className.indexOf(' on') > -1, x: T.x, loopWidth: T.loopWidth, items: T.key }; },
-    np: function () { return { visible: N.visible, key: N.key, hideIn: Math.round((N.hideAt - npNow()) / 1000), nextIn: Math.round((N.nextShowAt - npNow()) / 1000), title: N.title.textContent }; }
+    np: function () { return { visible: N.visible, key: N.key, hideIn: Math.round((N.hideAt - npNow()) / 1000), nextIn: Math.round((N.nextShowAt - npNow()) / 1000), title: N.title.textContent }; },
+    news: function () { return { active: NW.active, shown: NW.shown, count: NW.count.textContent, title: NW.curEl ? NW.curEl.querySelector('.news-title').textContent : '' }; }
   };
 })();
 </script>
