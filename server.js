@@ -618,12 +618,37 @@ setInterval(refreshGuide, 3 * 60 * 60 * 1000);
 if (!db.settings.programming) db.settings.programming = { source: 'manual', autoSeed: true };
 db.settings.programming.week = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], ...(db.settings.programming.week || {}) };
 const sortByTime = list => list.slice().sort((a, b) => a.time.localeCompare(b.time));
+// Programma's van de website, zonder de NON-Stop-blokken; een NON-Stop erna wordt de eindtijd
+function websiteItemsWithEnd(items) {
+  const out = [];
+  items.forEach((x, i) => {
+    if (/^non-?stop$/i.test(x.title)) return;
+    const nx = items[i + 1];
+    out.push({ time: x.time, end: nx && /^non-?stop$/i.test(nx.title) ? nx.time : '', title: x.title, desc: x.desc || '' });
+  });
+  return out;
+}
+// Eenmalig: eindtijden aanvullen bij programma's die eerder zonder eindtijd van de website zijn overgenomen
+const endsTimer = setInterval(() => {
+  const pr = db.settings.programming;
+  if (pr.endsFilled) return clearInterval(endsTimer);
+  if (!guide.days.some(d => d.items.length)) return;
+  for (const d of guide.days) {
+    const list = pr.week[new Date(d.date + 'T12:00:00').getDay()] || [];
+    for (const w of websiteItemsWithEnd(d.items)) {
+      const own = list.find(x => !x.end && x.time === w.time && x.title === w.title);
+      if (own && w.end) own.end = w.end;
+    }
+  }
+  pr.endsFilled = true;
+  save('settings', db.settings);
+  clearInterval(endsTimer);
+}, 5000);
 function seedFromWebsite() { // programmering van de website overnemen als vast weekschema (per weekdag)
   const week = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
   for (const d of guide.days) {
     const wd = new Date(d.date + 'T12:00:00').getDay();
-    week[wd] = d.items.filter(x => !/^non-?stop$/i.test(x.title))
-      .map(x => ({ id: crypto.randomUUID(), time: x.time, title: x.title, desc: x.desc || '' }));
+    week[wd] = websiteItemsWithEnd(d.items).map(x => ({ id: crypto.randomUUID(), ...x }));
   }
   db.settings.programming.week = week;
   delete db.settings.programming.autoSeed;
@@ -637,11 +662,11 @@ const seedTimer = setInterval(() => {
   if (!empty) { delete pr.autoSeed; save('settings', db.settings); return clearInterval(seedTimer); }
   if (guide.days.some(d => d.items.length)) { seedFromWebsite(); clearInterval(seedTimer); }
 }, 5000);
-function programmingDays(n) { // de komende n dagen volgens de gekozen bron
+function programmingDays(n, from = 0) { // de komende n dagen volgens de gekozen bron (from -1 = vanaf gisteren)
   const pr = db.settings.programming, st = db.settings.studio, days = [];
   const ownName = String(db.settings.programName || '').toLowerCase().trim();
   const isOwn = t => String(t || '').toLowerCase().trim() === ownName;
-  for (let i = 0; i < n; i++) {
+  for (let i = from; i < from + n; i++) {
     const date = amsterdamDate(i);
     const label = new Date(date + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
     let items;
@@ -651,9 +676,31 @@ function programmingDays(n) { // de komende n dagen volgens de gekozen bron
     } else {
       items = sortByTime(pr.week[new Date(date + 'T12:00:00').getDay()] || []);
     }
-    days.push({ date, label, items: items.map(x => ({ time: x.time, title: x.title, desc: x.desc || '', own: isOwn(x.title) })) });
+    days.push({ date, label, items: items.map(x => ({ time: x.time, end: x.end || '', title: x.title, desc: x.desc || '', own: isOwn(x.title) })) });
   }
   return days;
+}
+// Wat is er nu (en straks) op RTV Purmerend? Zonder eindtijd loopt een programma door tot het volgende begint.
+function currentProgram() {
+  const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const slots = [];
+  programmingDays(3, -1).forEach((d, di) => d.items.forEach(x => { // gisteren, vandaag, morgen op één tijdlijn (minuten vanaf vandaag 00:00)
+    const base = (di - 1) * 1440, start = base + toMin(x.time);
+    let end = x.end ? base + toMin(x.end) : null;
+    if (end !== null && end <= start) end += 1440; // over middernacht heen
+    slots.push({ ...x, s: start, e: end, day: d.label });
+  }));
+  slots.sort((a, b) => a.s - b.s);
+  slots.forEach((x, i) => { // geen eindtijd: tot het volgende programma, maar uiterlijk middernacht
+    const midnight = Math.floor(x.s / 1440) * 1440 + 1440;
+    if (x.e === null) x.e = slots[i + 1] ? Math.min(slots[i + 1].s, midnight) : midnight;
+  });
+  const now = Math.floor(amsterdamNow().hour * 60);
+  const cur = slots.filter(x => x.s <= now && now < x.e).pop() || null;
+  const nxt = slots.find(x => x.s > now && (!cur || x.s >= cur.s) && x !== cur) || null;
+  const out = x => x && { title: x.title, desc: x.desc, time: x.time, end: hhmm(x.e), own: x.own, today: Math.floor(x.s / 1440) === 0, inDays: Math.floor(x.s / 1440), day: x.day };
+  return { current: out(cur), next: out(nxt) };
 }
 setInterval(() => { if (guide.days[0] && guide.days[0].date !== amsterdamDate(0)) refreshGuide(); }, 10 * 60 * 1000); // nieuwe dag: meteen verversen
 
@@ -736,7 +783,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/info' && req.method === 'GET') {
       const { programName, tagline, schedule, requestsOpen } = db.settings;
-      return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying() });
+      return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying(), program: currentProgram() });
     }
 
     if (p === '/api/search' && req.method === 'GET') {
@@ -960,7 +1007,7 @@ const server = http.createServer(async (req, res) => {
             const list = Array.isArray(b.week[d]) ? b.week[d] : [];
             week[d] = sortByTime(list.slice(0, 40)
               .filter(x => /^\d{2}:\d{2}$/.test(x.time) && String(x.title || '').trim())
-              .map(x => ({ id: /^[\w-]{1,40}$/.test(x.id) ? x.id : crypto.randomUUID(), time: x.time, title: clean(x.title, 80), desc: clean(x.desc, 200) })));
+              .map(x => ({ id: /^[\w-]{1,40}$/.test(x.id) ? x.id : crypto.randomUUID(), time: x.time, end: /^\d{2}:\d{2}$/.test(x.end) ? x.end : '', title: clean(x.title, 80), desc: clean(x.desc, 200) })));
           }
           pr.week = week;
         }

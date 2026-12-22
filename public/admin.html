@@ -250,7 +250,10 @@
     .pr-days button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
     .pr-days button[aria-selected="true"] small { color: inherit; opacity: .85; }
     .pr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .pr-list li { display: grid; grid-template-columns: 110px 1fr auto; gap: 6px; align-items: start; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+    .pr-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+    .pr-times { display: grid; grid-template-columns: 104px; gap: 4px; grid-row: span 2; }
+    .pr-times .tot { font-size: .72rem; color: var(--muted); text-align: center; line-height: 1; }
+    .pr-times input[type=time]:invalid, .pr-times input.empty { color: var(--muted); }
     .pr-list li input { padding: 8px 10px; background: var(--surface); }
     .pr-list li .pr-desc { grid-column: 2 / 3; font-size: .88rem; }
     .pr-list li.own { outline: 2px solid var(--teal); }
@@ -742,7 +745,7 @@
                 <button class="btn ghost sm" id="prAdd">+ Programma toevoegen</button>
                 <button class="btn ghost sm" id="prCopyWeekdays" title="Zet de programma's van deze dag ook op maandag t/m vrijdag">Kopieer naar ma–vr</button>
               </div>
-              <p class="small muted" style="margin-top:10px">Een programma loopt tot het volgende begint. Wijzigingen worden automatisch opgeslagen en staan binnen een paar seconden op de schermen.</p>
+              <p class="small muted" style="margin-top:10px">Vul bij een programma een eindtijd in (bijv. 12:00 tot 14:00). Zonder eindtijd loopt het door tot het volgende programma begint; na een eindtijd zonder vervolg staat er "non-stop muziek". Wijzigingen worden automatisch opgeslagen en staan binnen een paar seconden op de schermen.</p>
             </section>
             <section class="card">
               <div class="card-head"><h2>Zo staat het in beeld</h2></div>
@@ -1676,7 +1679,11 @@ function drawProgramList() {
   const own = String(data.settings.programName || '').toLowerCase().trim();
   $('#prList').innerHTML = list.length ? list.map((x, i) => `
     <li class="${String(x.title).toLowerCase().trim() === own ? 'own' : ''}">
-      <input type="time" data-pr-time="${i}" value="${esc(x.time)}" aria-label="Begintijd">
+      <div class="pr-times">
+        <input type="time" data-pr-time="${i}" value="${esc(x.time)}" aria-label="Begintijd" title="Begintijd">
+        <span class="tot">tot</span>
+        <input type="time" data-pr-end="${i}" value="${esc(x.end || '')}" class="${x.end ? '' : 'empty'}" aria-label="Eindtijd (optioneel)" title="Eindtijd (optioneel). Leeg = tot het volgende programma.">
+      </div>
       <input type="text" data-pr-title="${i}" value="${esc(x.title)}" maxlength="80" placeholder="Naam programma" aria-label="Naam programma">
       <button class="icon-sm" data-pr-del="${i}" title="Verwijderen" aria-label="Verwijderen">✕</button>
       <input type="text" class="pr-desc" data-pr-desc="${i}" value="${esc(x.desc || '')}" maxlength="200" placeholder="Korte omschrijving of presentator (optioneel)" aria-label="Omschrijving">
@@ -1702,6 +1709,7 @@ $('#prDays').addEventListener('click', e => {
 $('#prList').addEventListener('input', e => {
   const d = e.target.dataset, list = prWeek[prDay];
   if (d.prTime !== undefined) list[d.prTime].time = e.target.value;
+  else if (d.prEnd !== undefined) { list[d.prEnd].end = e.target.value; e.target.classList.toggle('empty', !e.target.value); }
   else if (d.prTitle !== undefined) list[d.prTitle].title = e.target.value;
   else if (d.prDesc !== undefined) list[d.prDesc].desc = e.target.value;
   else return;
@@ -1724,7 +1732,8 @@ $('#prAdd').onclick = () => {
   const list = prWeek[prDay];
   const last = list[list.length - 1];
   const t = last ? String((+last.time.slice(0, 2) + 2) % 24).padStart(2, '0') + ':00' : '12:00';
-  list.push({ id: 'p' + Date.now().toString(36), time: t, title: '', desc: '' });
+  const start = last && last.end ? last.end : t; // begint waar het vorige programma eindigt
+  list.push({ id: 'p' + Date.now().toString(36), time: start, end: '', title: '', desc: '' });
   drawProgramList();
   $(`[data-pr-title="${list.length - 1}"]`).focus();
 };

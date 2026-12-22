@@ -295,8 +295,8 @@
       var t = amsterdam(), nowStr = two(t.h) + ':' + two(t.m);
       var items = day.items, rowsHtml = '';
       for (var k = 0; k < items.length; k++) {
-        var it = items[k], end = items[k + 1] ? items[k + 1].time : null;
-        var isNow = s.day === 0 && it.time <= nowStr && (!end || nowStr < end);
+        var it = items[k], end = it.end || (items[k + 1] ? items[k + 1].time : null);
+        var isNow = s.day === 0 && it.time <= nowStr && (!end || end <= it.time || nowStr < end);
         rowsHtml += '<div class="prow' + (it.own ? ' own' : '') + (isNow ? ' now' : '') + '">' +
           '<div class="ptime">' + esc(it.time) + (end ? '<small> – ' + esc(end) + '</small>' : '') + '</div>' +
           '<div class="pmain"><div class="ptitle">' + esc(it.title) + '</div>' + (it.desc ? '<div class="pdesc">' + esc(it.desc) + '</div>' : '') + '</div>' +

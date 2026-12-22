@@ -114,7 +114,7 @@ Een dia zonder inhoud (bijvoorbeeld geen nummer bekend) wordt vanzelf overgeslag
 
 ## Programmering (eigen weekschema)
 
-Onder **Beheer → Programmering** beheer je zelf het vaste weekschema (ma t/m zo): begintijd, naam en een korte omschrijving per programma. Een programma loopt tot het volgende begint. Bij de eerste start wordt het schema eenmalig gevuld met wat er op rtvpurmerend.nl staat; daarna pas je het zelf aan. Je kunt ook:
+Onder **Beheer → Programmering** beheer je zelf het vaste weekschema (ma t/m zo): begintijd, eindtijd (optioneel), naam en een korte omschrijving per programma. Zonder eindtijd loopt een programma tot het volgende begint (uiterlijk middernacht). Wat er nu op RTV Purmerend is, staat groot bovenaan de luisteraarspagina, met wat er straks komt; zonder programma staat er "Non-stop muziek". Bij de eerste start wordt het schema eenmalig gevuld met wat er op rtvpurmerend.nl staat; daarna pas je het zelf aan. Je kunt ook:
 
 - de programmering van de website opnieuw **overnemen** (vervangt je eigen schema);
 - **kopiëren naar ma–vr** voor programma's die elke werkdag hetzelfde zijn;
