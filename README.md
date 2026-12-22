@@ -126,7 +126,8 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 ## Groetjes op TV en spamfilter
 
 - **Groetjes op TV:** klik in Input Luisteraars bij een verzoekje of tip op "📡 Op TV", of typ zelf een groet in TV Vormgeving. De groet verschijnt in `/tv/overlay` en `/tv/ticker`.
-- **Spamfilter** (Input Luisteraars): maximum aantal verzoekjes en tips per persoon per uur, en geblokkeerde woorden. `woord*` blokkeert ook langere woorden die ermee beginnen.
+- **Afhandelen** (Input Luisteraars): vraagt om naam en programma; die staan met tijd en account in de map Afgehandeld.
+- **Spamfilter** (eigen pagina, eigen toegang per account): maximum aantal verzoekjes en tips per persoon per uur, en geblokkeerde woorden. `woord*` blokkeert ook langere woorden die ermee beginnen.
 
 ## Thema's
 

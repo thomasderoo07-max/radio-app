@@ -463,8 +463,8 @@ const sessions = {
 // ---------- Accounts en rechten ----------
 // Hoofdaccount: gebruikersnaam (instelbaar) + ADMIN_PASSWORD. Extra accounts met eigen wachtwoord en rechten per onderdeel.
 // Wachtwoorden worden alleen als scrypt-hash bewaard, in een apart bestand (niet in de instellingen).
-const SECTIONS = ['home', 'luisteraars', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'programmering', 'aeron', 'instellingen'];
-const DEFAULT_PERMS = ['home', 'luisteraars', 'playlist', 'verslag', 'tv', 'studio', 'themas']; // zonder AerOn, Instellingen en Programmering
+const SECTIONS = ['home', 'luisteraars', 'spamfilter', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'programmering', 'aeron', 'instellingen'];
+const DEFAULT_PERMS = ['home', 'luisteraars', 'playlist', 'verslag', 'tv', 'studio', 'themas']; // zonder Spamfilter, AerOn, Instellingen en Programmering
 const accounts = { adminName: 'admin', users: [], ...load('accounts', {}) };
 const saveAccounts = () => save('accounts', accounts);
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
@@ -492,7 +492,7 @@ function neededPerms(p) {
   if (p === '/api/admin/look') return ['themas'];
   if (p === '/api/admin/report') return ['verslag'];
   if (p === '/api/admin/shoutout') return ['tv', 'luisteraars'];
-  if (p === '/api/admin/spam') return ['luisteraars'];
+  if (p === '/api/admin/spam') return ['spamfilter'];
   if (/^\/api\/admin\/(requests|tips|birthdays)\//.test(p)) return ['luisteraars'];
   if (p === '/api/admin/settings') return null; // per veld gecontroleerd
   return 'admin';
@@ -936,6 +936,11 @@ function programmingDays(n, from = 0) { // de komende n dagen volgens de gekozen
   }
   return days;
 }
+// Namen van alle programma's deze week, om uit te kiezen bij het afhandelen
+function programNames() {
+  const names = [db.settings.programName, ...programmingDays(7).flatMap(d => d.items.map(x => x.title))].filter(t => t && !/^non-?stop\b/i.test(t));
+  return [...new Map(names.map(n => [n.toLowerCase().trim(), n.trim()])).values()].sort((a, b) => a.localeCompare(b, 'nl'));
+}
 // Wat is er nu (en straks) op RTV Purmerend? Zonder eindtijd loopt een programma door tot het volgende begint.
 function currentProgram() {
   const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
@@ -1295,11 +1300,14 @@ const server = http.createServer(async (req, res) => {
 
       if (p === '/api/admin/data' && req.method === 'GET') {
         const { aeronKey, ...settings } = db.settings;
+        const maySpam = user.perms.includes('spamfilter');
+        if (!maySpam) delete settings.spam; // ook niet te lezen zonder toegang
         return send(res, 200, {
+          programs: programNames(),
           me: { username: user.username, admin: user.admin, perms: user.perms },
           requests: db.requests, tips: db.tips, settings,
           birthdays: db.birthdays.map(b => ({ ...b, show: birthdayShow(b.date) })).sort((a, b) => a.date.localeCompare(b.date)),
-          look: activeLook(), autoLook: currentLook('auto'), programLooks: programLookInfo(), today: amsterdamDate(0), lastShow: lastShowDate(), nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), spamStats,
+          look: activeLook(), autoLook: currentLook('auto'), programLooks: programLookInfo(), today: amsterdamDate(0), lastShow: lastShowDate(), nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), ...(maySpam ? { spamStats } : {}),
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
@@ -1343,9 +1351,13 @@ const server = http.createServer(async (req, res) => {
         else if (req.method === 'PATCH') {
           const b = await readBody(req);
           if (['nieuw', 'gedraaid', 'afgehandeld', 'overgeslagen'].includes(b.status) && b.status !== list[i].status) {
+            const who = { name: clean(b.by?.name, 60), program: clean(b.by?.program, 80) };
+            if (b.status === 'nieuw') for (const k of ['doneAt', 'doneBy', 'doneName', 'doneProgram']) delete list[i][k];
+            else { // iemand moet verantwoordelijk zijn: zonder naam en programma niet afhandelen
+              if (who.name.length < 2 || !who.program) return send(res, 400, { error: 'Vul eerst je naam en programma in. Ververs de pagina als je daar geen venster voor krijgt.', needWho: true });
+              Object.assign(list[i], { doneAt: new Date().toISOString(), doneBy: user.username, doneName: who.name, doneProgram: who.program });
+            }
             list[i].status = b.status;
-            if (b.status === 'nieuw') { delete list[i].doneAt; delete list[i].doneBy; }
-            else { list[i].doneAt = new Date().toISOString(); list[i].doneBy = user.username; } // voor de map Afgehandeld
           }
         }
         save(m[1], list);
