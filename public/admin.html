@@ -228,6 +228,16 @@
     .tv-preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; color-scheme: light; }
     .tv-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; align-items: start; }
     .tv-grid > .card { margin-bottom: 16px; }
+    .tabs.four { grid-template-columns: repeat(4, 1fr); } .tabs.four .tab { white-space: nowrap; padding-left: 6px; padding-right: 6px; font-size: .92rem; }
+    @media (max-width: 620px) { .tabs.four { grid-template-columns: 1fr 1fr; } }
+    .tab-n { font-size: .74rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); } .tab-n:empty { display: none; }
+    .dn-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; } .dn-bar input { flex: 1 1 200px; width: auto; padding: 9px 13px; }
+    .dn-chips { display: flex; flex-wrap: wrap; gap: 6px; } .dn-chips button { border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+    .dn-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .dn-day { border-top: 1px solid var(--line); } .dn-day > summary { padding: 13px 2px; font-weight: 800; cursor: pointer; } .dn-day > summary span { font-weight: 500; color: var(--muted); font-size: .85rem; margin-left: 6px; }
+    .dn-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px 13px; margin-bottom: 8px; border-radius: 14px; background: var(--surface-2); } .dn-row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .dn-ico { font-size: 1.25rem; line-height: 1.3; } .dn-row .actions { margin: 0; flex: none; } .dn-row .btn { background: var(--surface); }
+    @media (max-width: 620px) { .dn-row { flex-wrap: wrap; } .dn-row .actions { width: 100%; } }
     .btn.danger { background: #c8152c; color: #fff; }
     .up-add { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: end; }
     @media (max-width: 560px) { .up-add { grid-template-columns: 1fr; } }
@@ -557,16 +567,16 @@
             <div class="stat"><b id="sBday">0</b><span class="muted small">jarigen</span></div>
           </div>
 
-          <div class="tabs three" role="tablist">
+          <div class="tabs four" role="tablist">
             <button class="tab" role="tab" aria-controls="pReq" aria-selected="true">Aanvragen</button>
             <button class="tab" role="tab" aria-controls="pTip" aria-selected="false">Tips</button>
             <button class="tab" role="tab" aria-controls="pBday" aria-selected="false">Verjaardagen</button>
+            <button class="tab" role="tab" aria-controls="pDone" aria-selected="false">📁 Afgehandeld <span class="tab-n" id="doneN"></span></button>
           </div>
 
           <section class="card" id="pReq" role="tabpanel">
             <div class="card-head">
               <h2>Plaataanvragen</h2>
-              <div class="filter"><input type="checkbox" id="showDoneReq"><label for="showDoneReq">Toon afgehandeld</label></div>
             </div>
             <div id="reqList"></div>
           </section>
@@ -574,7 +584,6 @@
           <section class="card" id="pTip" role="tabpanel" hidden>
             <div class="card-head">
               <h2>Tips</h2>
-              <div class="filter"><input type="checkbox" id="showDoneTip"><label for="showDoneTip">Toon afgehandeld</label></div>
             </div>
             <div id="tipList"></div>
           </section>
@@ -582,10 +591,19 @@
           <section class="card" id="pBday" role="tabpanel" hidden>
             <div class="card-head">
               <h2>Verjaardagen</h2>
-              <div class="filter"><input type="checkbox" id="showDoneBday"><label for="showDoneBday">Toon gefeliciteerd</label></div>
             </div>
             <p class="small muted" style="margin:0 0 6px">Elke jarige staat bij de eerste uitzending op of na de verjaardag, dus je feliciteert nooit te vroeg. Twee weken na de verjaardag worden de gegevens vanzelf verwijderd.</p>
             <div id="bdayList"></div>
+          </section>
+
+          <section class="card" id="pDone" role="tabpanel" hidden>
+            <div class="card-head"><h2>📁 Afgehandeld</h2></div>
+            <p class="small muted" style="margin:0 0 12px">Alles wat is afgerond, op de dag waarop dat gebeurde. Per ongeluk afgerond? Klik op "Terugzetten".</p>
+            <div class="dn-bar">
+              <div class="dn-chips" id="dnChips" role="group" aria-label="Soort"></div>
+              <input type="search" id="dnSearch" placeholder="Zoek op naam, plaat of tekst" aria-label="Zoeken in afgehandeld">
+            </div>
+            <div id="doneList"></div>
           </section>
 
           <section class="card" id="spamCard">
@@ -1514,22 +1532,55 @@ const bdayText = x => (x.message ? x.message + (x.from ? ' – ' + x.from : '') 
 function renderBirthdays() {
   const all = data.birthdays || [], open = all.filter(b => b.status === 'nieuw');
   $('#sBday').textContent = open.length;
-  const list = $('#showDoneBday').checked ? all : open;
+  const list = open;
   let last = '';
   $('#bdayList').innerHTML = list.length ? list.map(b => {
     const head = b.show !== last ? `<p class="bday-show">Uitzending ${esc(longDate(b.show))}${b.show < data.today ? ' (geweest)' : ''}</p>` : ''; last = b.show;
     const when = b.date === data.today ? 'vandaag' : longDate(b.date);
-    return head + `<div class="item ${b.status !== 'nieuw' ? 'done' : ''}"><div class="grow">
+    return head + `<div class="item"><div class="grow">
       <p><strong>🎂 ${esc(b.name)}</strong>${b.age ? ` · ${b.date > data.today ? 'wordt' : 'is'} ${b.age}` : ''}</p>
       <p class="small muted">Jarig ${esc(when)} · doorgegeven door ${esc(b.from)}</p>
       ${b.message ? `<div class="dedication">${esc(b.message)}</div>` : ''}
       <div class="actions">
-        ${b.status === 'nieuw' ? `<button class="btn sm" data-bday="${b.id}" data-s="afgehandeld">✓ Gefeliciteerd</button>${canShout() && b.date <= data.today ? `<button class="btn ghost sm" data-shbday="${b.id}" title="Felicitatie op TV kanaal 1">📡 Op TV</button>` : ''}`
-          : `<button class="btn ghost sm" data-bday="${b.id}" data-s="nieuw">Terugzetten</button>`}
+        <button class="btn sm" data-bday="${b.id}" data-s="afgehandeld">✓ Gefeliciteerd</button>${canShout() && b.date <= data.today ? `<button class="btn ghost sm" data-shbday="${b.id}" title="Felicitatie op TV kanaal 1">📡 Op TV</button>` : ''}
         <button class="btn ghost sm" data-delbday="${b.id}">Verwijderen</button>
       </div></div></div>`;
-  }).join('') : '<p class="empty">Nog geen verjaardagen doorgegeven.</p>';
+  }).join('') : `<p class="empty">${all.length ? 'Iedereen is gefeliciteerd.' : 'Nog geen verjaardagen doorgegeven.'}</p>`;
 }
+
+// ---------- Map Afgehandeld ----------
+let dnKind = 'alles';
+const dnToggled = {}; // door de gebruiker open- of dichtgeklapte dagen
+const amsDay = v => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date(v));
+function renderDone() {
+  const label = { afgehandeld: 'Afgerond', gedraaid: 'Gedraaid', overgeslagen: 'Overgeslagen' };
+  const all = [
+    ...data.requests.map(x => ({ x, kind: 'verzoekjes', attr: 'req', ico: '🎵', title: x.title + ' · ' + x.artist, sub: 'Van ' + x.name + (x.dedication ? ': ' + x.dedication : ''), state: label[x.status] })),
+    ...data.tips.map(x => ({ x, kind: 'tips', attr: 'tip', ico: '💡', title: x.message, sub: (TYPE[x.type] || x.type) + ' · ' + (x.name || 'Anoniem') + (x.contact ? ' · ' + x.contact : ''), state: label[x.status] })),
+    ...(data.birthdays || []).map(x => ({ x, kind: 'verjaardagen', attr: 'bday', ico: '🎂', title: x.name + (x.age ? ` (${x.age})` : ''), sub: 'Jarig ' + longDate(x.date) + ' · doorgegeven door ' + x.from, state: 'Gefeliciteerd' })),
+  ].filter(i => i.x.status !== 'nieuw');
+  $('#doneN').textContent = all.length || '';
+  const chips = [['alles', 'Alles'], ['verzoekjes', 'Verzoekjes'], ['tips', 'Tips'], ['verjaardagen', 'Verjaardagen']].map(([k, n]) =>
+    `<button type="button" data-dn="${k}" aria-pressed="${k === dnKind}">${n} ${k === 'alles' ? all.length : all.filter(i => i.kind === k).length}</button>`).join('');
+  if (chips !== renderDone.chips) $('#dnChips').innerHTML = renderDone.chips = chips;
+
+  const q = $('#dnSearch').value.trim().toLowerCase();
+  const list = all.filter(i => (dnKind === 'alles' || i.kind === dnKind) && (!q || (i.title + ' ' + i.sub).toLowerCase().includes(q)))
+    .sort((a, b) => (b.x.doneAt || '').localeCompare(a.x.doneAt || '') || b.x.createdAt.localeCompare(a.x.createdAt));
+  const days = new Map();
+  for (const i of list) { const d = i.x.doneAt ? amsDay(i.x.doneAt) : 'eerder'; if (!days.has(d)) days.set(d, []); days.get(d).push(i); }
+  const yesterday = new Date(Date.parse(data.today + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+  const name = d => d === 'eerder' ? 'Eerder' : d === data.today ? 'Vandaag' : d === yesterday ? 'Gisteren' : longDate(d).replace(/^./, c => c.toUpperCase());
+  const html = [...days].map(([d, items], n) => `<details class="dn-day" data-day="${d}" ${(q || (dnToggled[d] ?? n < 2)) ? 'open' : ''}><summary>${esc(name(d))}<span>${items.length} ${items.length === 1 ? 'item' : 'items'}</span></summary>${items.map(i => `
+    <div class="dn-row"><span class="dn-ico" aria-hidden="true">${i.ico}</span><div class="grow"><p><strong>${esc(i.title)}</strong></p><p class="small muted">${esc(i.sub)}</p>
+      <p class="small muted">✓ ${esc(i.state)}${i.x.doneAt ? ' om ' + hm(i.x.doneAt) : ''}${i.x.doneBy ? ' door ' + esc(i.x.doneBy) : ''} · binnengekomen ${esc(time(i.x.createdAt))}</p></div>
+      <div class="actions"><button class="btn ghost sm" data-${i.attr}="${i.x.id}" data-s="nieuw">Terugzetten</button><button class="btn ghost sm" data-del${i.attr}="${i.x.id}">Verwijderen</button></div></div>`).join('')}</details>`).join('')
+    || `<p class="empty">${all.length ? 'Niets gevonden.' : 'Nog niets afgehandeld.'}</p>`;
+  if (html !== renderDone.html) $('#doneList').innerHTML = renderDone.html = html;
+}
+$('#dnChips').addEventListener('click', e => { const b = e.target.closest('[data-dn]'); if (b) { dnKind = b.dataset.dn; renderDone(); } });
+$('#dnSearch').addEventListener('input', () => renderDone());
+$('#doneList').addEventListener('click', e => { const s = e.target.closest('summary'); if (s) dnToggled[s.parentNode.dataset.day] = !s.parentNode.open; });
 
 // ---------- In beeld-status (laatste nieuws, straks) ----------
 function onScreen(x, status, stop, what) {
@@ -1726,6 +1777,7 @@ function render() {
   const newReq = requests.filter(r => r.status === 'nieuw').length;
   const newTip = tips.filter(t => t.status === 'nieuw').length;
   renderBirthdays();
+  renderDone();
   $('#sReq').textContent = newReq;
   $('#sTip').textContent = newTip;
   $('#navCount').hidden = !(newReq + newTip);
@@ -1758,10 +1810,9 @@ function render() {
   if (!last && !render.opened) { $('#aeronSetup').open = true; render.opened = true; }
 
   // Aanvragen
-  const showReq = $('#showDoneReq').checked;
-  const reqs = requests.filter(r => showReq || r.status === 'nieuw');
+  const reqs = requests.filter(r => r.status === 'nieuw');
   $('#reqList').innerHTML = reqs.length ? reqs.map(r => `
-    <div class="item ${r.status !== 'nieuw' ? 'done' : ''}">
+    <div class="item">
       ${r.cover ? `<img src="${esc(r.cover)}" alt="">` : ''}
       <div class="grow">
         <span class="badge ${r.status === 'nieuw' ? 'new' : ''}">${esc(r.status)}</span>
@@ -1769,35 +1820,31 @@ function render() {
         <p class="small muted">Van ${esc(r.name)} · ${time(r.createdAt)}</p>
         ${r.dedication ? `<div class="dedication">${esc(r.dedication)}</div>` : ''}
         <div class="actions">
-          ${r.status === 'nieuw' ? `<button class="btn sm" data-req="${r.id}" data-s="afgehandeld">✓ Afronden</button>
+          <button class="btn sm" data-req="${r.id}" data-s="afgehandeld">✓ Afronden</button>
           ${inPlaylist(r) ? '<span class="badge">In playlist</span>' : `<button class="btn ghost sm" data-addpl="${r.id}">+ Playlist</button>`}
           ${r.dedication ? `<button class="btn ghost sm" data-stgreet="${r.id}" title="Opdracht op de studioschermen zetten">📺 Op scherm</button>` : ''}
           ${canShout() ? `<button class="btn ghost sm" data-shreq="${r.id}" title="Groet als pop-up op TV kanaal 1">📡 Op TV</button>` : ''}
-          <button class="btn ghost sm" data-req="${r.id}" data-s="overgeslagen">Overslaan</button>`
-          : `<button class="btn ghost sm" data-req="${r.id}" data-s="nieuw">Terugzetten</button>`}
+          <button class="btn ghost sm" data-req="${r.id}" data-s="overgeslagen">Overslaan</button>
           <button class="btn ghost sm" data-delreq="${r.id}">Verwijderen</button>
         </div>
       </div>
-    </div>`).join('') : '<p class="empty">Nog geen nieuwe aanvragen.</p>';
+    </div>`).join('') : '<p class="empty">Geen nieuwe aanvragen.</p>';
 
   // Tips
-  const showTip = $('#showDoneTip').checked;
-  const tipsList = tips.filter(t => showTip || t.status === 'nieuw');
+  const tipsList = tips.filter(t => t.status === 'nieuw');
   $('#tipList').innerHTML = tipsList.length ? tipsList.map(t => `
-    <div class="item ${t.status !== 'nieuw' ? 'done' : ''}">
+    <div class="item">
       <div class="grow">
         <span class="badge ${t.status === 'nieuw' ? 'new' : ''}">${esc(TYPE[t.type] || t.type)}</span>
         <p class="msg">${esc(t.message)}</p>
         <p class="small muted" style="margin-top:6px">${t.name ? esc(t.name) : 'Anoniem'}${t.contact ? ' · ' + esc(t.contact) : ''} · ${time(t.createdAt)}</p>
         <div class="actions">
-          ${t.status === 'nieuw'
-            ? `<button class="btn sm" data-tip="${t.id}" data-s="afgehandeld">Afgehandeld</button>
-               ${canShout() ? `<button class="btn ghost sm" data-shtip="${t.id}" title="Als groet op TV kanaal 1">📡 Op TV</button>` : ''}`
-            : `<button class="btn ghost sm" data-tip="${t.id}" data-s="nieuw">Terugzetten</button>`}
+          <button class="btn sm" data-tip="${t.id}" data-s="afgehandeld">✓ Afronden</button>
+               ${canShout() ? `<button class="btn ghost sm" data-shtip="${t.id}" title="Als groet op TV kanaal 1">📡 Op TV</button>` : ''}
           <button class="btn ghost sm" data-deltip="${t.id}">Verwijderen</button>
         </div>
       </div>
-    </div>`).join('') : '<p class="empty">Nog geen nieuwe tips.</p>';
+    </div>`).join('') : '<p class="empty">Geen nieuwe tips.</p>';
 
   renderHome(newReq, newTip, cls, rc);
   renderTicker(settings.ticker);
@@ -2715,9 +2762,6 @@ document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', (
     document.getElementById(t.getAttribute('aria-controls')).hidden = t !== tab;
   });
 }));
-$('#showDoneReq').onchange = render;
-$('#showDoneTip').onchange = render;
-$('#showDoneBday').onchange = render;
 
 // Muziekherkenning
 $('#recogStart').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: Number($('#recogMinutes').value) }); load(); };

@@ -1342,7 +1342,11 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'DELETE') list.splice(i, 1);
         else if (req.method === 'PATCH') {
           const b = await readBody(req);
-          if (['nieuw', 'gedraaid', 'afgehandeld', 'overgeslagen'].includes(b.status)) list[i].status = b.status;
+          if (['nieuw', 'gedraaid', 'afgehandeld', 'overgeslagen'].includes(b.status) && b.status !== list[i].status) {
+            list[i].status = b.status;
+            if (b.status === 'nieuw') { delete list[i].doneAt; delete list[i].doneBy; }
+            else { list[i].doneAt = new Date().toISOString(); list[i].doneBy = user.username; } // voor de map Afgehandeld
+          }
         }
         save(m[1], list);
         return send(res, 200, { ok: true });
