@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Thomas In De Middag</title>
-  <meta name="description" content="Vraag een plaat aan, stuur een tip in en luister live mee met Thomas In De Middag op RTV Purmerend.">
+  <title>RTV Purmerend</title>
+  <meta name="description" content="Vraag een plaat aan, stuur een tip in en luister live mee met RTV Purmerend.">
   <meta name="theme-color" content="#22155f">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -44,7 +44,7 @@
 
 <main class="wrap">
   <!-- 1. Nu op de radio -->
-  <section class="card" aria-labelledby="now-h">
+  <section class="card now-card" aria-labelledby="now-h">
     <div class="card-head">
       <span class="eyebrow" id="now-h">Nu op de radio</span>
       <span class="eq" id="eq" aria-hidden="true" hidden><i></i><i></i><i></i></span>
@@ -56,18 +56,6 @@
         <p class="now-artist" id="nowArtist">Luister live mee</p>
       </div>
     </div>
-  </section>
-
-  <!-- Het eigen programma, waar de aanvragen en tips voor zijn -->
-  <section class="show-strip" id="showStrip">
-    <span class="show-icon" aria-hidden="true">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-    </span>
-    <div style="min-width:0">
-      <b id="programName">Thomas In De Middag</b>
-      <span id="tagline">Elke zaterdagmiddag van 12:00 tot 14:00</span>
-    </div>
-    <span class="show-live" id="showLive" hidden>Nu live</span>
   </section>
 
   <!-- Contact met de studio + terugluisteren -->
@@ -105,7 +93,7 @@
     </div>
     <form id="requestForm" novalidate>
       <h2>Welke plaat wil jij horen?</h2>
-      <p class="muted small" style="margin-top:4px">Zoek je favoriete nummer en wie weet hoor je het zaterdag op de radio.</p>
+      <p class="muted small" style="margin-top:4px">Zoek je favoriete nummer en wie weet hoor je het binnenkort op de radio.</p>
       <label for="search" id="searchLabel">Zoek een nummer of artiest</label>
       <div class="search-field" id="searchField">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -201,22 +189,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const NOTE = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 const PLUS = '<svg class="plus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
-let streamUrl = '', schedule = null, playing = false;
+let streamUrl = '', playing = false;
 
-// ---------- Is het programma nu live? (Nederlandse tijd) ----------
-function isLive() {
-  if (!schedule) return false;
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Amsterdam', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
-  }).formatToParts(new Date()).map(p => [p.type, p.value]));
-  const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday);
-  const hour = Number(parts.hour) + Number(parts.minute) / 60;
-  return day === schedule.day && hour >= schedule.start && hour < schedule.end;
-}
 let program = null; // { current, next } uit de programmering
 function renderProgram() {
   const cur = program && program.current, nxt = program && program.next;
-  const ownLive = isLive() || !!(cur && cur.own);
   $('#progEyebrow').textContent = cur ? 'Nu op RTV Purmerend' : 'RTV Purmerend';
   $('#progTitle').textContent = cur ? cur.title : 'Non-stop muziek';
   $('#progWhenRow').hidden = !cur;
@@ -228,8 +205,6 @@ function renderProgram() {
     const when = nxt.inDays === 0 ? `Straks ${nxt.time}` : nxt.inDays === 1 ? `Morgen ${nxt.time}` : `${nxt.day.split(' ')[0]} ${nxt.time}`;
     $('#progNext').innerHTML = `<span>${esc(when)}</span> <b>${esc(nxt.title)}</b>`;
   }
-  $('#showStrip').classList.toggle('live', ownLive);
-  $('#showLive').hidden = !ownLive;
   document.title = cur ? `${cur.title} – RTV Purmerend` : 'RTV Purmerend';
 }
 function updateStatus() {
@@ -245,7 +220,7 @@ function updateStatus() {
 function renderContact(c) {
   const wa = $('#waBtn'), ms = $('#missedBtn');
   wa.hidden = !c.whatsapp; ms.hidden = !c.missedUrl;
-  if (c.whatsapp) wa.href = 'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent('Hoi ' + $('#programName').textContent + '! ');
+  if (c.whatsapp) wa.href = 'https://wa.me/' + c.whatsapp + '?text=' + encodeURIComponent('Hoi RTV Purmerend! ');
   if (c.missedUrl) ms.href = c.missedUrl;
   $('#quick').hidden = !c.whatsapp && !c.missedUrl;
 }
@@ -256,12 +231,9 @@ async function refresh() {
     const infoRes = await fetch('/api/info');
     if (infoRes.status === 401) { location.reload(); return; } // app is (opnieuw) afgeschermd met een wachtwoord
     const info = await infoRes.json();
-    $('#programName').textContent = info.programName;
-    $('#tagline').textContent = info.tagline;
     streamUrl = info.streamUrl;
     RadioThemes.use('app', info.look);
     renderContact(info.contact || {});
-    schedule = info.schedule;
     program = info.program || null;
     updateStatus();
     renderProgram();
