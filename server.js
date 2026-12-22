@@ -159,7 +159,29 @@ function parseAeron(text) {
   }
   return out;
 }
+// Nieuwsuitzendingen herkennen (bijv. AerOn: titel "----- Nieuws ----- -- %d", artiest "NOS")
+const NEWS_COVER = '/img/nos-nieuws.svg';
+function tidyTitle(t) { // niet-ingevulde AerOn-plaatshouders (%d, %t …) en sierstreepjes weghalen
+  return String(t || '').replace(/%[a-z]\b/gi, ' ').replace(/^[\s\-–—_=*|]+|[\s\-–—_=*|]+$/g, '').replace(/\s*[-–—_=*]{2,}\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function newsInfo(artist, title) {
+  const a = tidyTitle(artist), t = tidyTitle(title);
+  const isNos = /^nos\b/i.test(a) || /^nos\b/i.test(t);
+  const isNews = /^(nos\s*)?(radio\s*)?(nieuws|journaal)(\s*(uitzending|update|bulletin|\d{1,2}([:.]\d{2})?( uur)?))?$/i.test(t);
+  if (isNos && !isNews && !/nieuws|journaal|news/i.test(t)) return null; // andere NOS-items (bijv. sport) laten zoals ze zijn
+  if (!isNos && !isNews) return null;
+  if (isNos) return { title: 'NOS Nieuws', artist: 'Het laatste nieuws', cover: NEWS_COVER, news: true };
+  return { title: 'Nieuws', artist: a, cover: '', news: true };
+}
+function decorateNowPlaying(np) { // nieuws netjes tonen, rommel uit titels halen
+  if (!np || !np.title) return np;
+  const n = newsInfo(np.artist, np.title);
+  if (n) return { ...np, ...n };
+  const t = tidyTitle(np.title);
+  return t && t !== np.title ? { ...np, title: t } : np;
+}
 async function lookupCover(artist, title) {
+  if (newsInfo(artist, title)) return ''; // geen willekeurige platenhoes bij het nieuws
   const key = (artist + '|' + title).toLowerCase();
   if (coverCache.has(key)) return coverCache.get(key);
   let cover = '';
@@ -339,7 +361,8 @@ async function recognitionTick() {
 }
 if (AUDD_TOKEN) setTimeout(recognitionTick, 3000);
 
-function nowPlaying() {
+function nowPlaying() { return decorateNowPlaying(rawNowPlaying()); }
+function rawNowPlaying() {
   const now = Date.now();
   const candidates = [];
   // startedAt / endsAt (ms) waar bekend: gebruikt door de Now Playing-graphic om te weten wanneer de plaat afloopt
