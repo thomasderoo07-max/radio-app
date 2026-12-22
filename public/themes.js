@@ -1,5 +1,6 @@
 // Thema's (kerst, oud en nieuw, winter, lente, Koningsdag, zomer, herfst) voor de luisterapp, de TV-overlay en de studioschermen.
 // Eén bron voor alles: kleuren, slingers, decors en bewegende effecten. Kiezen doe je in de beheerpagina onder "Thema's".
+// Programmathema's (met `show`) gaan vanzelf aan zolang dat programma volgens de programmering bezig is.
 // Let op: geschreven zonder nieuwe JavaScript-syntax en zonder CSS-variabelen in de TV-delen, omdat CasparCG een oudere Chromium gebruikt.
 (function () {
   var THEMES = [
@@ -31,7 +32,13 @@
     { id: 'herfst', name: 'Herfst', desc: 'Warm bruin en amber, met vallende bladeren', fx: 'leaves',
       tv: { deep: '#2a1207', a: '#40200e', b: '#5d2d12', c: '#7e3f17', soft: '#efd9c3', accent: '#e0902f', ink: '#2a1204', glow: '#ffcf87' },
       light: { accent: '#98460f', brandLight: '#fbeee1', bg: '#fbf8f4', surface2: '#f4ede4', line: '#eadfd2', teal: '#7a5410' },
-      dark: { accent: '#b3561a', brandLight: '#4a260f', bg: '#170c05', surface: '#27160b', surface2: '#382112', line: '#50321d', muted: '#c4ab97', teal: '#ffcf87' } }
+      dark: { accent: '#b3561a', brandLight: '#4a260f', bg: '#170c05', surface: '#27160b', surface2: '#382112', line: '#50321d', muted: '#c4ab97', teal: '#ffcf87' } },
+    /* ----- Programma's ----- */
+    { id: 'purmission', name: 'Purmission', desc: 'Roze neon op een paarse muur, met de neonmicrofoon en gloeiende letters', fx: 'sun', fxColors: ['#ff4fb0', '#b56bff', '#ffd0ea'], neon: '#ff4fb0',
+      show: { name: 'Purmission', tagline: 'Hét jongerenprogramma van Purmerend' },
+      tv: { deep: '#14061f', a: '#220c35', b: '#2f1149', c: '#431a66', soft: '#e3cdf3', accent: '#ff4fb0', ink: '#22031a', glow: '#ff9ad3' },
+      light: { accent: '#bf1578', brandLight: '#fde7f3', bg: '#faf6fc', surface2: '#f4ecf8', line: '#eadff0', teal: '#a3146a' },
+      dark: { accent: '#d12a8b', brandLight: '#4a1238', bg: '#0f0518', surface: '#1f0c30', surface2: '#2c1442', line: '#46245f', muted: '#bfa8cf', teal: '#ff9ad3' } }
   ];
   function get(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return THEMES[0]; }
 
@@ -40,6 +47,15 @@
   function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")'; }
   function svg(w, h, body, extra) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"' + (extra || '') + '>' + body + '</svg>'; }
   function n1(v) { return Math.round(v * 10) / 10; }
+
+  /* ================= Neon (Purmission) ================= */
+  var NEON = '#ff4fb0';
+  function neon(d, col, w) { // gloeiende buis: brede zachte lijn, smallere, en een lichte kern
+    return '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '" stroke="' + col + '" stroke-width="' + w * 5 + '" opacity=".13"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + n1(w * 2.6) + '" opacity=".28"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + w + '"/><path d="' + d + '" stroke="#fff" stroke-width="' + n1(w * .32) + '" opacity=".6"/></g>';
+  }
+  function bricks() { // bakstenen muur, 120 × 60
+    return uri(svg(120, 60, '<path d="M0 .5H120M0 30.5H120M30 0V30M90 0V30M0 30V60M60 30V60" stroke="#09020f" stroke-width="2" opacity=".5"/><path d="M0 2.5H120M0 32.5H120" stroke="#c58af0" stroke-width="1" opacity=".07"/>'));
+  }
 
   /* ================= Slingers ================= */
   var LEAF = 'M0 -10 C6 -8 9 -2 7 4 C5 9 2 11 0 14 C-2 11 -5 9 -7 4 C-9 -2 -6 -8 0 -10Z';
@@ -97,6 +113,10 @@
   var WIRE = { kerst: '#20352b', oudennieuw: '#e0ac34', winter: '#e9f8ff', lente: '#5f9e3c', koningsdag: '#fff4e6', zomer: '#eafcff', herfst: '#5b3a1c' };
   // Herhaalbare tegel. phase: 0/1 = om en om (voor twinkelen), null = alles in één.
   function garland(id, o) {
+    if (id === 'purmission') { // geen slinger maar een neonbuis met een onderbreking
+      var L = o.tile || o.w * 4, ny = n1(o.h * .3), nw = n1(4.5 * o.scale);
+      return uri(svg(L, o.h, neon('M' + n1(L * .02) + ' ' + ny + 'H' + n1(L * .8), NEON, nw) + neon('M' + n1(L * .86) + ' ' + ny + 'H' + n1(L * .94), '#b56bff', nw)));
+    }
     var body = '', w = o.w, n = o.n, top = o.top || 0;
     if (o.phase !== 1) body += '<path d="M0 ' + top + 'Q' + (w / 2) + ' ' + (top + o.sag * 2) + ' ' + w + ' ' + top + '" fill="none" stroke="' + WIRE[id] + '" stroke-width="' + n1(2 * o.scale) + '"/>';
     for (var i = 0; i < n; i++) {
@@ -125,6 +145,9 @@
     })(),
     herfst: '<g transform="translate(36 52) rotate(-32) scale(2.9)"><path d="' + LEAF + '" fill="#e8902c"/><path d="M0 -8V17M0 0L4.5 -4M0 0L-4.5 -4M0 6L4.5 2M0 6L-4.5 2" stroke="#7a3410" stroke-width="1" fill="none"/></g><g transform="translate(66 50) rotate(28) scale(2.5)"><path d="' + LEAF + '" fill="#c8451a"/><path d="M0 -8V17M0 0L4.5 -4M0 0L-4.5 -4M0 6L4.5 2M0 6L-4.5 2" stroke="#6b2208" stroke-width="1" fill="none"/></g><g transform="translate(50 78)"><path d="M-10 -4C-10 8 -4 14 0 17C4 14 10 8 10 -4Z" fill="#c98a45"/><path d="M-13 -3C-13 -13 13 -13 13 -3Z" fill="#6d4320"/><path d="M0 -11V-17" stroke="#6d4320" stroke-width="3"/></g>'
   };
+  ORN.purmission = '<g transform="rotate(-17 50 50)"><rect x="29" y="6" width="42" height="64" rx="18" fill="#260d3b" opacity=".92"/><path d="M42 70H58V80H42Z" fill="#260d3b" opacity=".92"/>' +
+    neon('M47 6H53Q71 6 71 24V52Q71 70 53 70H47Q29 70 29 52V24Q29 6 47 6Z', NEON, 3.4) + neon('M42 12V17M50 11V17M58 12V17M36 24H64M36 31H64M36 38H64M36 45H64M36 52H64M42 59V64M50 59V65M58 59V64', NEON, 2.6) +
+    neon('M39 71V75Q39 82 46 82H54Q61 82 61 75V71M45 83V93H55V83', NEON, 3) + '</g>';
   function ornament(id) { return ORN[id] ? svg(100, 100, ORN[id], ' style="overflow:visible"') : ''; }
 
   /* ================= Decor onderaan (1920 × 220) ================= */
@@ -215,10 +238,29 @@
       return '<path d="M0 140Q300 96 660 138T1300 128T1920 116V220H0Z" fill="#8e4a1b" opacity=".5"/>' + t + '<path d="M0 176Q300 154 680 174T1360 170T1920 164V220H0Z" fill="#54290f"/><path d="M0 200Q360 184 760 200T1920 192V220H0Z" fill="#3b1c0a"/>';
     }
   };
+  SCENE.purmission = function () { // neonskyline van Purmerend met de boogbrug
+    var r = seeded(23), out = '', line = '', win = '', x = -10, i;
+    function house() {
+      var w = 58 + Math.round(r() * 30), h = 62 + Math.round(r() * 50), y = 190 - h, k = Math.floor(r() * 3), p = 'M' + x + ' 190V' + y, st = w / 7;
+      if (k === 0) p += 'L' + n1(x + w / 2) + ' ' + n1(y - w * .55) + 'L' + (x + w) + ' ' + y + 'V190';
+      else if (k === 1) { for (i = 0; i < 3; i++) p += 'h' + n1(st) + 'v-12'; p += 'h' + n1(st); for (i = 0; i < 3; i++) p += 'v12h' + n1(st); p += 'V190'; }
+      else p += 'Q' + n1(x + w * .1) + ' ' + (y - 26) + ' ' + n1(x + w / 2) + ' ' + (y - 30) + 'Q' + n1(x + w * .9) + ' ' + (y - 26) + ' ' + (x + w) + ' ' + y + 'V190';
+      line += p; out += '<path d="' + p + 'Z" fill="#1b0929"/>';
+      for (var wy = y + 14; wy < 172; wy += 26) for (i = 0; i < 2; i++) if (r() < .62) win += 'M' + n1(x + w * (i ? .66 : .24)) + ' ' + wy + 'v9';
+      x += w + 6;
+    }
+    while (x < 600) house();
+    x = 1318; while (x < 1900) house();
+    var lamps = ''; for (i = 0; i <= 12; i++) { var t = i / 12, lx = 660 + 600 * t, ly = 186 - 4 * 118 * t * (1 - t); lamps += '<circle cx="' + n1(lx) + '" cy="' + n1(ly - 7) + '" r="9" fill="#ffb44d" opacity=".25"/><circle cx="' + n1(lx) + '" cy="' + n1(ly - 7) + '" r="3.4" fill="#ffd48a"/>'; }
+    var hang = ''; for (i = 1; i < 10; i++) { var q = i / 10, hx = 660 + 600 * q; hang += 'M' + n1(hx) + ' ' + n1(186 - 472 * q * (1 - q)) + 'V' + n1(186 - 150 * q * (1 - q)); }
+    return out + '<path d="M0 190H1920V220H0Z" fill="#12051c"/>' + '<path d="' + hang + '" stroke="#b56bff" stroke-width="2" opacity=".55"/>' + neon(line, NEON, 2.6) + '<path d="' + win + '" stroke="#ffc46b" stroke-width="9" opacity=".8"/>' +
+      neon('M660 186Q960 -50 1260 186', NEON, 5) + neon('M620 190Q960 111 1300 190', '#b56bff', 4) + lamps + neon('M0 191H600M1320 191H1920', '#b56bff', 3) +
+      '<path d="M90 203H240M330 210H420M700 202H860M930 210H1130M1190 203H1260M1420 209H1560M1660 203H1790" stroke="#ff4fb0" stroke-width="3" opacity=".45" stroke-linecap="round"/><path d="M760 212H820M1010 202H1080M1500 201H1540M250 213H300" stroke="#ffb44d" stroke-width="3" opacity=".5" stroke-linecap="round"/>';
+  };
   function scene(id) { return SCENE[id] ? uri(svg(1920, 220, SCENE[id](), ' preserveAspectRatio="xMidYMax slice"')) : 'none'; }
 
   /* ================= Bewegende effecten (canvas) ================= */
-  function startFx(canvas, kind, density) {
+  function startFx(canvas, kind, density, colors) {
     var ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height, unit = W / 1920 < .5 ? .62 : 1, P = [], raf = 0, last = 0, stopped = false, nextBurst = 0;
     function R(a, b) { return a + Math.random() * (b - a); }
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -229,7 +271,7 @@
       if (kind === 'confetti') { p.r = R(6, 12) * unit; p.v = R(55, 120) * unit; p.c = pick(COL.confetti); p.spin = R(1.5, 5); }
       if (kind === 'leaves') { p.r = R(.9, 2) * unit; p.v = R(38, 80) * unit; p.c = pick(COL.leaves); p.spin = R(.5, 1.6); }
       if (kind === 'petals') { p.r = R(4.5, 9) * unit; p.v = R(30, 66) * unit; p.c = pick(COL.petals); p.spin = R(.6, 1.8); p.o = R(.65, .95); }
-      if (kind === 'sun') { p.r = R(5, 26) * unit; p.v = -R(8, 26) * unit; p.c = pick(COL.sun); p.o = R(.08, .3); if (!first) p.y = H + 30; }
+      if (kind === 'sun') { p.r = R(5, 26) * unit; p.v = -R(8, 26) * unit; p.c = pick(colors || COL.sun); p.o = R(.08, .3); if (!first) p.y = H + 30; }
       return p;
     }
     if (kind !== 'fireworks') for (var i = 0; i < density; i++) P.push(make(true));
@@ -285,9 +327,9 @@
   function clear() { for (var i = 0; i < made.length; i++) if (made[i].parentNode) made[i].parentNode.removeChild(made[i]); made = []; if (stopFx) stopFx(); stopFx = null; }
   function keep(node) { made.push(node); return node; }
   function style(css) { var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); return keep(s); }
-  function canvasIn(parent, w, h, kind, density, cls) {
+  function canvasIn(parent, w, h, kind, density, cls, colors) {
     var c = document.createElement('canvas'); c.width = w; c.height = h; c.className = cls; c.setAttribute('aria-hidden', 'true');
-    parent.insertBefore(c, parent.firstChild); keep(c); stopFx = startFx(c, kind, density);
+    parent.insertBefore(c, parent.firstChild); keep(c); stopFx = startFx(c, kind, density, colors);
   }
   function twinkle(name) {
     return '@-webkit-keyframes ' + name + '{0%,100%{opacity:1}50%{opacity:.42}}@keyframes ' + name + '{0%,100%{opacity:1}50%{opacity:.42}}';
@@ -307,6 +349,13 @@
     });
   }
 
+  // Gloeiende letters in de stijl van het programma. Anton is een vrij lettertype dat dicht bij dat van Purmission ligt.
+  function neonType(sel) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Anton&display=swap'; document.head.appendChild(l); keep(l);
+    return sel + '{font-family:Anton,Impact,"Arial Black",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.015em;text-shadow:0 0 .12em rgba(255,255,255,.75),0 0 .45em rgba(255,79,176,.75)}';
+  }
+  function neonBox(w, blur) { return '0 0 0 ' + w + 'px ' + NEON + ',0 0 ' + blur + 'px ' + rgba(NEON, .75) + ',inset 0 0 ' + blur + 'px ' + rgba(NEON, .28); }
+
   /* ----- TV-overlay (CasparCG kanaal 1). Het schermvullende nieuws blijft bewust in de vaste huisstijl. ----- */
   function tv(id, fx) {
     clear(); var t = get(id); if (!t.tv) return;
@@ -323,11 +372,13 @@
       '.bar{overflow:visible}.bar .label{border-radius:14px 0 0 14px}.bar .scroller{border-radius:0 14px 14px 0}.item,.clock,.label{padding-top:12px}.sep{margin-top:12px}' +
       '.card{overflow:visible}.card:before{top:18px;bottom:18px;border-radius:0 4px 4px 0}' +
       '.look-orn{position:absolute;left:-34px;top:-40px;width:92px;height:92px;z-index:3}.look-orn svg{width:100%;height:100%;display:block}' +
-      '.social-wrap,.shout-wrap{z-index:2}.look-fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}');
+      '.social-wrap,.shout-wrap{z-index:2}.look-fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}' +
+      (t.neon ? neonType('.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.np-title,.shout-text,.soon-text,.soon-time,.social-handle{text-shadow:0 0 14px rgba(255,79,176,.6);letter-spacing:.03em}.label{font-size:29px;text-shadow:none;letter-spacing:.04em;padding-left:26px;padding-right:26px}.np-title{line-height:1.3;margin-top:2px;padding:0 6px;margin-left:-6px}.shout-text{line-height:1.4}' +
+        '.bar,.card,.soon{box-shadow:' + neonBox(3, 26) + ',0 14px 44px rgba(10,2,18,.5)}.shout,.social{border:3px solid ' + NEON + ';border-bottom:0}.card:before,.soon:before{display:none}.clock{border-right-color:' + NEON + '}' : ''));
     var edge = keep(el('look-edge', bar));
     edge.innerHTML = '<i class="cap"></i><i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
     keep(el('look-orn', card)).innerHTML = ornament(id);
-    if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 50 : 64, 'look-fx');
+    if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 50 : 64, 'look-fx', t.fxColors);
   }
 
   /* ----- Studioschermen (CasparCG kanaal 2) ----- */
@@ -341,11 +392,17 @@
       '.look-scene{position:absolute;left:0;bottom:0;width:1920px;height:220px;background:' + scene(id) + ' center bottom / 1920px 220px no-repeat;opacity:.9;-webkit-transition:-webkit-transform .8s ease,opacity .8s ease;transition:transform .8s ease,opacity .8s ease}' +
       '.full .look-scene{opacity:.5;-webkit-transform:translateY(120px);transform:translateY(120px)}' +
       '.look-fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}.rings{display:none}.dots i{box-shadow:0 0 0 2px ' + rgba(c.deep, .55) + ';background:' + rgba('#ffffff', .6) + '}.dots i.on{background:' + c.accent + '}' +
-      '.look-orn{position:absolute;right:-6px;top:-10px;width:190px;height:190px;-webkit-transform:rotate(10deg);transform:rotate(10deg)}.look-orn svg{width:100%;height:100%}.greet .g-label{padding-right:180px}');
-    keep(el('look-scene', stage, true));
-    if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 60 : t.fx === 'sun' ? 34 : 80, 'look-fx');
+      '.look-orn{position:absolute;right:-6px;top:-10px;width:190px;height:190px;-webkit-transform:rotate(10deg);transform:rotate(10deg)}.look-orn svg{width:100%;height:100%}.greet .g-label{padding-right:180px}' +
+      (t.neon ? neonType('.s-program .big,.np-title,.req-text .big,.sched h2,.dayview h2,.up h2,.custom .big,.greet .g-name,.prog') + '.look-wall{position:absolute;left:0;top:0;width:1920px;height:1080px;background:' + bricks() + '}' +
+        '.s-program .big{display:inline-block;position:relative;font-size:190px;line-height:1.24;padding:4px 70px 8px 130px;margin-left:90px;border-radius:34px;box-shadow:' + neonBox(7, 46) + '}' +
+        '.s-program .big:before{content:"";position:absolute;left:-150px;top:-60px;width:330px;height:370px;background:' + uri(ornament(id)) + ' center / contain no-repeat}.s-program .when{margin-top:64px}' +
+        '.np-title{line-height:1.3;max-height:232px;padding:0 10px;margin-left:-10px}.req-text .big{line-height:1.2}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700;text-shadow:none}.prog{letter-spacing:.03em}' +
+        '.cover,.prow.own{box-shadow:' + neonBox(4, 30) + '}.look-top i{background-position:0 0}' : ''));
+    keep(el('look-scene', stage, true)); if (t.neon) keep(el('look-wall', stage, true));
+    if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 60 : t.fx === 'sun' ? 34 : 80, 'look-fx', t.fxColors);
     // volgorde: achtergrondvlekken, decor, effect, inhoud
     var blobs = stage.querySelectorAll('.blob'); for (var i = blobs.length - 1; i >= 0; i--) stage.insertBefore(blobs[i], stage.firstChild);
+    var wall = stage.querySelector('.look-wall'); if (wall) stage.insertBefore(wall, stage.firstChild);
     keep(el('look-top', stage)).innerHTML = '<i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
     keep(el('look-orn', stage.querySelector('.greet'))).innerHTML = ornament(id);
   }
@@ -370,18 +427,21 @@
       '.hero,.lock-hero{position:relative;overflow:hidden;padding-top:46px}.hero{padding-bottom:118px}.lock-hero{padding-bottom:128px;padding-top:70px}.lock-hero>*{position:relative;z-index:1}' +
       '.look-top{position:absolute!important;left:0;right:0;top:0;height:52px;z-index:0!important;pointer-events:none}.look-top i{position:absolute;left:0;right:0;top:0;height:52px;background-repeat:repeat-x;background-position:top center}' +
       '.look-top .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-top .g1{background-image:' + g(1) + '}' + twinkle('lookTw') + '@media (prefers-reduced-motion:no-preference){.look-top .g0{animation:lookTw 3s ease-in-out infinite}.look-top .g1{animation:lookTw 3s ease-in-out -1.5s infinite}}' : '') +
-      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a' })[id] + '}' +
+      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a', purmission: '#12051c' })[id] + '}' +
       '.look-fx{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none}' +
-      '.show-strip{position:relative}.look-orn{position:absolute;left:-9px;top:-17px;width:38px;height:38px;pointer-events:none;-webkit-filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.look-orn svg{width:100%;height:100%;display:block}');
+      '.show-strip{position:relative}.look-orn{position:absolute;left:-9px;top:-17px;width:38px;height:38px;pointer-events:none;-webkit-filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.look-orn svg{width:100%;height:100%;display:block}' +
+      (t.neon ? neonType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + bricks() + ' 0 0 / 84px 42px;pointer-events:none}' +
+        '.hero h1{display:inline-block;position:relative;font-size:clamp(1.7rem,8.4vw,2.5rem);line-height:1.3;margin:20px 0 12px 32px;padding:3px 18px 4px 46px;border-radius:13px;box-shadow:' + neonBox(3, 18) + '}' +
+        '.hero h1:before{content:"";position:absolute;left:-40px;top:50%;width:92px;height:102px;margin-top:-53px;background:' + uri(ornament(id)) + ' center / contain no-repeat}' : ''));
     function mount() {
       var hero = document.querySelector('.hero, .lock-hero'); if (!hero || root.getAttribute('data-look') !== id) return;
-      keep(el('look-scene', hero, true));
+      keep(el('look-scene', hero, true)); if (t.neon) keep(el('look-wall', hero, true));
       if (fx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         var w = Math.max(320, hero.offsetWidth || 390), h = hero.offsetHeight || 260;
-        canvasIn(hero, w, h, t.fx, Math.round(Math.min(70, w / (t.fx === 'sun' ? 22 : 11))), 'look-fx');
+        canvasIn(hero, w, h, t.fx, Math.round(Math.min(70, w / (t.fx === 'sun' ? 22 : 11))), 'look-fx', t.fxColors);
       }
       keep(el('look-top', hero, true)).innerHTML = '<i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
-      var strip = document.querySelector('.show-strip'); if (strip) keep(el('look-orn', strip)).innerHTML = ornament(id);
+      var strip = document.querySelector('.show-strip'); if (strip && !t.show) keep(el('look-orn', strip)).innerHTML = ornament(id);
     }
     if (document.querySelector('.hero, .lock-hero')) mount(); else document.addEventListener('DOMContentLoaded', mount);
   }
@@ -390,7 +450,7 @@
   function thumb(id) {
     var t = get(id), c = t.tv || { a: '#22155f', b: '#2c2068', c: '#3f327e', accent: '#06a099', ink: '#fff', glow: '#5fe3d9' };
     var bg = 'linear-gradient(135deg,' + c.a + ',' + c.c + ')';
-    if (t.tv) bg = garland(id, { w: 150, h: 40, n: 4, sag: 6, scale: .62, top: 1, phase: null }) + ' top center / 150px 40px repeat-x,' + scene(id) + ' center bottom / auto 46px repeat-x,' + bg;
+    if (t.tv) bg = garland(id, { w: 150, h: 40, n: 4, sag: 6, scale: .62, top: 1, phase: null, tile: 150 }) + ' top center / 150px 40px repeat-x,' + scene(id) + ' center bottom / auto 46px repeat-x,' + bg;
     return { background: bg, ornament: ornament(id), accent: c.accent, ink: c.ink, glow: c.glow };
   }
 
@@ -401,7 +461,9 @@
     if (key === current) return; current = key;
     ({ app: app, tv: tv, studio: studio })[kind](id, fx);
   }
-  window.RadioThemes = { list: THEMES, get: get, use: use, thumb: thumb };
+  // Het programma waarvan nu de look aan staat (of null): de pagina's tonen dan die naam
+  function show() { return current === null ? null : get(current.split('|')[0]).show || null; }
+  window.RadioThemes = { list: THEMES, show: show, get: get, use: use, thumb: thumb };
   // Luisterapp: de server zet het thema al in <html>, zodat er geen flits van de gewone kleuren is
   var h = document.documentElement;
   if (h.getAttribute('data-page') === 'app') use('app', { id: h.getAttribute('data-look') || 'standaard', fx: h.getAttribute('data-look-fx') === '1' });

@@ -432,7 +432,8 @@
 
   function tickerApply(d) {
     lookApply(d.look);
-    T.label.textContent = d.label || '';
+    var shw = window.RadioThemes && RadioThemes.show();
+    T.label.textContent = d.label && shw ? shw.name : d.label || '';
     T.label.parentNode.style.display = d.label ? '' : 'none';
     T.clock.className = d.showClock ? 'clock' : 'clock off';
     T.speed = d.speed || 110;

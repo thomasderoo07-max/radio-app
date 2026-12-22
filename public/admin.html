@@ -1012,6 +1012,9 @@
             <button class="btn sm" id="lkAutoBtn"></button>
           </section>
           <div class="lk-grid" id="lkGrid"></div>
+          <h2 style="margin:26px 0 4px">Programma's met een eigen look</h2>
+          <p class="small muted" style="margin:0 0 14px">Deze look gaat vanzelf aan als het programma begint en weer uit als het klaar is. Daarna komt je gekozen thema terug.</p>
+          <div class="lk-grid" id="lkShows"></div>
           <section class="card">
             <h2>Bewegende effecten</h2>
             <p class="small muted" style="margin-top:4px">Sneeuw, vuurwerk, confetti of bladeren, passend bij het thema.</p>
@@ -1595,23 +1598,33 @@ function renderLook() {
   const l = data.settings.look; if (!l) return;
   const active = data.look, auto = l.mode === 'auto';
   if (!lkView) lkView = active;
-  const key = [active, auto, lkView].join();
+  const base = auto ? data.autoLook : l.mode, shows = data.programLooks || [];
+  const key = JSON.stringify([active, base, auto, lkView, shows]);
   if (key !== renderLook.key) {
     renderLook.key = key;
-    $('#lkGrid').innerHTML = RadioThemes.list.map(t => {
-      const th = RadioThemes.thumb(t.id), on = t.id === active;
+    $('#lkGrid').innerHTML = RadioThemes.list.filter(t => !t.show).map(t => {
+      const th = RadioThemes.thumb(t.id), on = t.id === base;
       return `<article class="lk-card ${on ? 'on' : ''} ${t.id === lkView ? 'view' : ''}">
         <button type="button" class="lk-thumb" data-lkview="${t.id}" aria-label="Voorbeeld van ${esc(t.name)}">${th.ornament}${on ? '<span class="lk-now">✓ Staat aan</span>' : ''}</button>
         <div class="lk-body"><h2>${esc(t.name)}</h2><p class="small muted">${esc(t.desc)}</p>
         <div class="actions">${on && !auto ? '' : `<button type="button" class="btn sm" data-lkuse="${t.id}">${on ? 'Vastzetten' : 'Zet aan'}</button>`}<button type="button" class="btn ghost sm" data-lkview="${t.id}">Voorbeeld</button></div></div></article>`;
     }).join('');
+    $('#lkShows').innerHTML = shows.map(p => {
+      const t = RadioThemes.get(p.id), fixed = l.mode === p.id;
+      const when = p.times.length ? 'In de programmering: ' + p.times.map(x => `${x.day} ${x.time}${x.end ? '–' + x.end : ''}`).join(', ') + '.' : 'Staat de komende week niet in de programmering, dus de look gaat niet vanzelf aan.';
+      return `<article class="lk-card ${p.live || fixed ? 'on' : ''} ${p.id === lkView ? 'view' : ''}">
+        <button type="button" class="lk-thumb" data-lkview="${p.id}" aria-label="Voorbeeld van ${esc(t.name)}">${RadioThemes.thumb(p.id).ornament}${p.live || fixed ? '<span class="lk-now">✓ Nu in beeld</span>' : ''}</button>
+        <div class="lk-body"><h2>${esc(t.name)}</h2><p class="small muted">${esc(t.desc)}</p><p class="small">${esc(when)}</p>
+        <label class="switch"><input type="checkbox" data-lkshow="${p.id}" ${p.on ? 'checked' : ''}> Vanzelf aan tijdens het programma</label>
+        <div class="actions"><button type="button" class="btn ghost sm" data-lkview="${p.id}">Voorbeeld</button><button type="button" class="btn ghost sm" data-lkuse="${fixed ? 'standaard' : p.id}">${fixed ? 'Uitzetten' : 'Nu vast aanzetten'}</button></div></div></article>`;
+    }).join('');
     document.querySelectorAll('.lk-thumb').forEach(b => b.style.background = RadioThemes.thumb(b.dataset.lkview).background);
-    $('#lkAutoText').textContent = (auto ? `Staat aan. Nu: ${lkName(active)}. ` : `Staat uit. Zou nu ${lkName(data.autoLook)} kiezen. `) +
+    $('#lkAutoText').textContent = (auto ? `Staat aan. Nu: ${lkName(base)}. ` : `Staat uit. Zou nu ${lkName(data.autoLook)} kiezen. `) +
       'Kerst 6–26 december, oud en nieuw t/m 3 januari, winter t/m eind februari (en 1–5 december), lente 1 maart–20 juni met Koningsdag van 20 t/m 27 april, zomer 21 juni–31 augustus, herfst 22 september–30 november. Daarbuiten de standaard huisstijl.';
     $('#lkAutoBtn').textContent = auto ? 'Automatisch uitzetten' : 'Automatisch aanzetten';
     $('#lkAutoBtn').className = 'btn sm' + (auto ? ' ghost' : '');
     $('#lkPrevName').textContent = lkName(lkView);
-    $('#lkPrevUse').hidden = lkView === active; $('#lkPrevUse').textContent = lkName(lkView) + ' aanzetten';
+    $('#lkPrevUse').hidden = lkView === base; $('#lkPrevUse').textContent = lkName(lkView) + ' aanzetten';
   }
   document.querySelectorAll('[data-lkfx]').forEach(c => c.checked = !!l[c.dataset.lkfx]);
   lookPreview();
@@ -1627,15 +1640,16 @@ window.addEventListener('hashchange', () => { if (data) lookPreview(); });
 async function lookPost(body) {
   const r = await api('/api/admin/look', 'POST', body);
   if (r.error) { alert(r.error); return; }
-  data.settings.look = r.settings; data.look = r.look; data.autoLook = r.autoLook;
-  if (body.mode) lkView = r.look;
+  data.settings.look = r.settings; data.look = r.look; data.autoLook = r.autoLook; data.programLooks = r.programLooks;
+  if (body.mode) lkView = body.mode === 'auto' ? r.autoLook : body.mode;
   renderLook();
 }
-$('#lkGrid').addEventListener('click', e => {
+$('#lkShows').addEventListener('change', e => { const c = e.target.closest('[data-lkshow]'); if (c) lookPost({ programs: { [c.dataset.lkshow]: c.checked } }); });
+['#lkGrid', '#lkShows'].forEach(g => $(g).addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.lkuse) lookPost({ mode: b.dataset.lkuse });
   else { lkView = b.dataset.lkview; renderLook(); $('#lkPrev').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-});
+}));
 $('#lkPrevUse').onclick = () => lookPost({ mode: lkView });
 $('#lkAutoBtn').onclick = () => lookPost({ mode: data.settings.look.mode === 'auto' ? 'standaard' : 'auto' });
 document.querySelectorAll('[data-lkfx]').forEach(c => c.onchange = () => lookPost({ [c.dataset.lkfx]: c.checked }));

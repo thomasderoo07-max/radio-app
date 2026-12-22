@@ -270,9 +270,9 @@
     if (s.type === 'program') {
       var sc = d.schedule || { day: 6, start: 12, end: 14 };
       return '<div class="s-program"><div class="big">' + esc(d.programName) + '</div>' +
-        '<div class="when">Elke ' + DAYS[sc.day] + ' van ' + two(sc.start) + ':00 tot ' + two(sc.end) + ':00</div>' +
+        '<div class="when">' + (d.special ? esc(d.special.tagline) : 'Elke ' + DAYS[sc.day] + ' van ' + two(sc.start) + ':00 tot ' + two(sc.end) + ':00') + '</div>' +
         '<div class="where">op <span class="teal">RTV Purmerend</span></div>' +
-        '<div class="chip' + (d.onAir ? ' live' : '') + '" data-countdown="1">' + (d.onAir ? '&#9679; WE ZIJN NU LIVE' : esc(countdown(d))) + '</div></div>';
+        (d.special && !d.onAir ? '' : '<div class="chip' + (d.onAir ? ' live' : '') + '" data-countdown="1">' + (d.onAir ? '&#9679; WE ZIJN NU LIVE' : esc(countdown(d))) + '</div>') + '</div>';
     }
     if (s.type === 'nowplaying') {
       var t = d.track;
@@ -445,6 +445,11 @@
     if (d.serverNow) offset = d.serverNow - Date.now();
     data = d; lastData = new Date().toLocaleTimeString();
     if (window.RadioThemes) RadioThemes.use('studio', d.look);
+    d.special = window.RadioThemes ? RadioThemes.show() : null; // programma met een eigen look: overal die naam
+    if (d.special) {
+      d.programName = d.special.name;
+      (d.guide || []).forEach(function (day) { day.items.forEach(function (it) { it.own = it.title.toLowerCase().indexOf(d.special.name.toLowerCase()) > -1; }); });
+    }
     $('prog').textContent = d.programName;
     $('onair').className = 'onair' + (d.onAir ? ' on' : '');
     $('onairText').textContent = d.onAir ? 'ON AIR' : 'OFF AIR';
