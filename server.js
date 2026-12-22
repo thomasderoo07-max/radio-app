@@ -57,6 +57,10 @@ db.settings.ticker = {
   ],
   ...(db.settings.ticker || {}),
 };
+// Nieuwsfeeds (RSS/Atom) in de tickertape
+if (!Array.isArray(db.settings.ticker.feeds)) db.settings.ticker.feeds = [{ id: 'nos', name: 'NOS', url: 'https://feeds.nos.nl/nosnieuwsalgemeen', on: true }];
+if (db.settings.ticker.newsOn === undefined) db.settings.ticker.newsOn = true;
+if (!db.settings.ticker.newsPerFeed) db.settings.ticker.newsPerFeed = 5;
 delete db.settings.ticker.autoNowPlaying; delete db.settings.ticker.autoRequestCta; delete db.settings.ticker.ctaText; // vervangen door de Now Playing-graphic
 
 // Now Playing-graphic rechtsboven (TV Vormgeving)
@@ -445,12 +449,58 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+// ---------- Nieuwsfeeds voor de tickertape ----------
+let feedCache = load('ticker-feeds', {}); // feed-id → { fetchedAt, title, items: [{ title, link }], error }
+async function fetchFeed(url) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app tickertape)', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' }, signal: ctrl.signal, redirect: 'follow' });
+    if (!r.ok) throw new Error('De feed gaf foutcode ' + r.status + '.');
+    const xml = (await r.text()).slice(0, 2000000);
+    const text = v => decodeEntities(String(v || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+    const tag = (block, name) => { const m = block.match(new RegExp('<' + name + '\\b[^>]*>([\\s\\S]*?)</' + name + '>', 'i')); return m ? m[1] : ''; };
+    const blocks = xml.match(/<item\b[\s\S]*?<\/item>|<entry\b[\s\S]*?<\/entry>/gi) || [];
+    if (!blocks.length) throw new Error('Dit lijkt geen RSS-feed te zijn.');
+    const head = xml.slice(0, xml.search(/<item\b|<entry\b/i));
+    const items = blocks.slice(0, 30).map(b => {
+      const link = text(tag(b, 'link')) || ((b.match(/<link[^>]+href="([^"]+)"/i) || [])[1] || '');
+      return { title: text(tag(b, 'title')).slice(0, 220), link };
+    }).filter(i => i.title);
+    return { title: text(tag(head, 'title')).slice(0, 60), items };
+  } finally { clearTimeout(t); }
+}
+async function refreshFeed(f) {
+  try { feedCache[f.id] = { ...(await fetchFeed(f.url)), fetchedAt: Date.now(), error: '' }; }
+  catch (e) { feedCache[f.id] = { ...(feedCache[f.id] || { items: [] }), error: e.name === 'AbortError' ? 'De feed reageert niet.' : (e.message || 'Ophalen mislukt.') }; }
+}
+async function refreshFeeds() {
+  const t = db.settings.ticker;
+  for (const f of t.feeds) if (f.on) await refreshFeed(f);
+  for (const id of Object.keys(feedCache)) if (!t.feeds.some(f => f.id === id)) delete feedCache[id];
+  save('ticker-feeds', feedCache);
+  broadcastTicker(false);
+}
+setTimeout(refreshFeeds, 2000);
+setInterval(refreshFeeds, 5 * 60 * 1000); // elke 5 minuten het laatste nieuws
+function feedStatus() {
+  const out = {};
+  for (const f of db.settings.ticker.feeds) {
+    const c = feedCache[f.id] || {};
+    out[f.id] = { count: (c.items || []).length, fetchedAt: c.fetchedAt || 0, error: c.error || '', first: (c.items || [])[0] ? c.items[0].title : '' };
+  }
+  return out;
+}
+
 // ---------- Tickertape: inhoud + live-updates (Server-Sent Events) ----------
 let tickerHost = '';
 function tickerPayload() {
   const t = db.settings.ticker;
   const items = [];
   for (const it of t.items) if (it.on && it.text.trim()) items.push({ kind: 'msg', text: it.text.trim() });
+  if (t.newsOn) for (const f of t.feeds) {
+    if (!f.on) continue;
+    for (const n of ((feedCache[f.id] || {}).items || []).slice(0, t.newsPerFeed)) items.push({ kind: 'news', src: f.name, text: n.title });
+  }
   return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items };
 }
 const tickerClients = new Set();
@@ -896,7 +946,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/data' && req.method === 'GET') {
         const { aeronKey, ...settings } = db.settings;
         return send(res, 200, {
-          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle,
+          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(),
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
@@ -1165,6 +1215,29 @@ const server = http.createServer(async (req, res) => {
         if (b.label !== undefined) t.label = clean(b.label, 40);
         if (b.speed !== undefined) t.speed = Math.max(30, Math.min(400, Number(b.speed) || 110));
         if (b.showClock !== undefined) t.showClock = !!b.showClock;
+        if (b.newsOn !== undefined) t.newsOn = !!b.newsOn;
+        if (b.newsPerFeed !== undefined) t.newsPerFeed = Math.max(1, Math.min(20, Math.round(Number(b.newsPerFeed) || 5)));
+        if (Array.isArray(b.feeds)) { // naam, aan/uit en volgorde van bestaande feeds
+          const byId = new Map(t.feeds.map(f => [f.id, f]));
+          const next = [];
+          for (const x of b.feeds) { const f = byId.get(String(x.id)); if (f && !next.includes(f)) { f.name = clean(x.name, 30) || f.name; const wasOff = !f.on; f.on = x.on !== false; if (wasOff && f.on) await refreshFeed(f); next.push(f); } }
+          t.feeds = next;
+        }
+        if (b.addFeed) {
+          let url = clean(b.addFeed.url, 500);
+          if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+          try { new URL(url); } catch { return send(res, 400, { error: 'Dat is geen geldige link.' }); }
+          if (t.feeds.some(f => f.url === url)) return send(res, 400, { error: 'Deze feed staat er al in.' });
+          if (t.feeds.length >= 15) return send(res, 400, { error: 'Maximaal 15 feeds.' });
+          let feed;
+          try { feed = await fetchFeed(url); } catch (e) { return send(res, 400, { error: 'Kon de feed niet ophalen: ' + (e.name === 'AbortError' ? 'geen reactie.' : e.message) }); }
+          const f = { id: 'f' + crypto.randomUUID().slice(0, 8), name: clean(b.addFeed.name, 30) || feed.title.slice(0, 30) || new URL(url).hostname, url, on: true };
+          t.feeds.push(f);
+          feedCache[f.id] = { ...feed, fetchedAt: Date.now(), error: '' };
+          save('ticker-feeds', feedCache);
+        }
+        if (b.removeFeed) { t.feeds = t.feeds.filter(f => f.id !== b.removeFeed); delete feedCache[b.removeFeed]; save('ticker-feeds', feedCache); }
+        if (b.refreshFeeds) await refreshFeeds();
         if (Array.isArray(b.items)) {
           t.items = b.items.slice(0, 50).map(it => ({
             id: /^[\w-]{1,40}$/.test(it.id) ? it.id : crypto.randomUUID(),
@@ -1173,7 +1246,7 @@ const server = http.createServer(async (req, res) => {
         }
         save('settings', db.settings);
         broadcastTicker(true);
-        return send(res, 200, { ok: true, ticker: t, preview: tickerPayload() });
+        return send(res, 200, { ok: true, ticker: t, preview: tickerPayload(), feedStatus: feedStatus() });
       }
 
       if (p === '/api/admin/logout' && req.method === 'POST') {

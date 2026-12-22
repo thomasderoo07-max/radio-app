@@ -194,6 +194,17 @@
     .icon-sm:hover { color: var(--text); }
     .icon-sm:disabled { opacity: .3; cursor: default; }
     .tk-sub { font-size: .95rem; margin: 20px 0 0; }
+    .fd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+    .fd-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); min-width: 0; }
+    .fd-list li.off { opacity: .55; }
+    .muted-card .fd-list, .muted-card .fd-add { opacity: .5; }
+    .fd-list input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+    .fd-list .fd-name { width: 110px; flex: none; padding: 6px 10px; font-weight: 700; text-transform: uppercase; background: var(--surface); }
+    .fd-list .grow { flex: 1; min-width: 0; }
+    .fd-list .grow p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fd-list .err { color: var(--live); }
+    .fd-add { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; margin-top: 10px; }
+    @media (max-width: 600px) { .fd-add { grid-template-columns: 1fr; } }
     input[type=range] { padding: 0; background: transparent; accent-color: var(--accent); }
     .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .copy-row code { flex: 1; min-width: 0; padding: 9px 12px; font-size: .85rem; }
@@ -597,6 +608,21 @@
               <div class="card-head"><h2>Berichten</h2><span class="small muted" id="tkSaved" role="status"></span></div>
               <ul class="tk-list" id="tkList"></ul>
               <button class="btn ghost sm" id="tkAdd" style="margin-top:10px">+ Bericht toevoegen</button>            </section>
+
+            <section class="card" id="fdCard">
+              <div class="card-head"><h2>Nieuwsfeeds</h2><label class="switch" style="margin:0"><input type="checkbox" id="tkNewsOn"> Nieuws in de tickertape</label></div>
+              <p class="small muted" style="margin:0 0 10px">De koppen van deze RSS-feeds lopen na je eigen berichten door de tickertape, met de naam van de bron ervoor. Elke 5 minuten ververst.</p>
+              <ul class="fd-list" id="fdList"></ul>
+              <form class="fd-add" id="fdAddForm">
+                <input id="fdUrl" placeholder="Link naar een RSS-feed, bijv. feeds.nos.nl/nossportalgemeen" aria-label="Link naar RSS-feed">
+                <input id="fdName" maxlength="30" placeholder="Naam (optioneel)" aria-label="Naam van de bron">
+                <button class="btn ghost sm" type="submit">+ Feed toevoegen</button>
+              </form>
+              <div class="row" style="margin-top:12px; align-items:end">
+                <div><label for="tkNewsPer">Koppen per feed</label><input id="tkNewsPer" type="number" min="1" max="20"></div>
+                <div><button class="btn ghost sm" id="fdRefresh" type="button">Nu verversen</button></div>
+              </div>
+            </section>
 
             <section class="card">
               <div class="card-head"><h2>Weergave</h2></div>
@@ -1258,6 +1284,7 @@ function renderTicker(t) {
   if (tkEditing || tkBox.contains(document.activeElement) || tkTimer) return;
   tkItems = t.items.map(i => ({ ...i }));
   drawTkList();
+  drawFeeds();
   $('#tkLabel').value = t.label;
   $('#tkSpeed').value = t.speed;
   $('#tkSpeedVal').textContent = speedName(t.speed);
@@ -1274,6 +1301,61 @@ function drawTkList() {
       <button class="icon-sm" data-tk-del="${i}" aria-label="Verwijderen" title="Verwijderen">✕</button>
     </li>`).join('') : '<li class="muted small">Nog geen eigen berichten.</li>';
 }
+function drawFeeds() {
+  const t = data.settings.ticker, st = data.feedStatus || {};
+  $('#tkNewsOn').checked = !!t.newsOn;
+  if (document.activeElement !== $('#tkNewsPer')) $('#tkNewsPer').value = t.newsPerFeed || 5;
+  $('#fdCard').classList.toggle('muted-card', !t.newsOn);
+  $('#fdList').innerHTML = (t.feeds || []).length ? t.feeds.map((f, i) => {
+    const x = st[f.id] || {};
+    const info = x.error ? `<span class="err">⚠ ${esc(x.error)}</span>`
+      : x.count ? `${x.count} koppen · opgehaald ${new Date(x.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} · “${esc(x.first)}”`
+      : f.on ? 'Nog niet opgehaald…' : 'Uit';
+    return `<li class="${f.on ? '' : 'off'}">
+      <input type="checkbox" data-fd-on="${i}" ${f.on ? 'checked' : ''} aria-label="Feed ${esc(f.name)} gebruiken">
+      <input type="text" class="fd-name" data-fd-name="${i}" value="${esc(f.name)}" maxlength="30" aria-label="Naam in de tickertape" title="Naam die voor de koppen in de tickertape staat">
+      <div class="grow"><p class="small">${esc(f.url)}</p><p class="small muted">${info}</p></div>
+      <button class="icon-sm" type="button" data-fd-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Omhoog" title="Omhoog">▲</button>
+      <button class="icon-sm" type="button" data-fd-down="${i}" ${i === t.feeds.length - 1 ? 'disabled' : ''} aria-label="Omlaag" title="Omlaag">▼</button>
+      <button class="icon-sm" type="button" data-fd-del="${f.id}" aria-label="Verwijderen" title="Verwijderen">✕</button>
+    </li>`;
+  }).join('') : '<li class="muted small">Nog geen feeds.</li>';
+}
+async function saveFeeds(patch) {
+  const r = await saveTicker(patch);
+  if (r.error) { alert(r.error); return r; }
+  if (r.feedStatus) data.feedStatus = r.feedStatus;
+  if (!$('#fdList').contains(document.activeElement)) drawFeeds();
+  return r;
+}
+const feedsPatch = () => ({ feeds: data.settings.ticker.feeds.map(f => ({ id: f.id, name: f.name, on: f.on })) });
+$('#tkNewsOn').onchange = () => saveFeeds({ newsOn: $('#tkNewsOn').checked });
+$('#tkNewsPer').onchange = () => saveFeeds({ newsPerFeed: Number($('#tkNewsPer').value) });
+$('#fdRefresh').onclick = async () => { const b = $('#fdRefresh'); b.disabled = true; b.textContent = 'Bezig…'; try { await saveFeeds({ refreshFeeds: true }); } finally { b.disabled = false; b.textContent = 'Nu verversen'; } };
+$('#fdAddForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const url = $('#fdUrl').value.trim(); if (!url) return;
+  const b = $('#fdAddForm button'); b.disabled = true; b.textContent = 'Ophalen…';
+  try {
+    const r = await saveFeeds({ addFeed: { url, name: $('#fdName').value.trim() } });
+    if (!r.error) { $('#fdUrl').value = ''; $('#fdName').value = ''; }
+  } finally { b.disabled = false; b.textContent = '+ Feed toevoegen'; }
+});
+$('#fdList').addEventListener('change', e => {
+  const t = data.settings.ticker, d = e.target.dataset;
+  if (d.fdOn !== undefined) { t.feeds[d.fdOn].on = e.target.checked; saveFeeds(feedsPatch()); }
+  if (d.fdName !== undefined) { const v = e.target.value.trim(); if (v) { t.feeds[d.fdName].name = v; saveFeeds(feedsPatch()); } }
+});
+$('#fdList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.fdName !== undefined) { e.preventDefault(); e.target.blur(); } });
+$('#fdList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = data.settings.ticker;
+  if (b.dataset.fdDel) { const f = t.feeds.find(x => x.id === b.dataset.fdDel); if (confirm(`Feed "${f ? f.name : ''}" verwijderen?`)) saveFeeds({ removeFeed: b.dataset.fdDel }); return; }
+  const i = +(b.dataset.fdUp ?? b.dataset.fdDown), j = b.dataset.fdUp !== undefined ? i - 1 : i + 1;
+  if (isNaN(i) || j < 0 || j >= t.feeds.length) return;
+  [t.feeds[i], t.feeds[j]] = [t.feeds[j], t.feeds[i]];
+  saveFeeds(feedsPatch());
+});
 async function saveTicker(patch, quiet) {
   const r = await api('/api/admin/ticker', 'POST', patch);
   if (r.ticker) data.settings.ticker = r.ticker;

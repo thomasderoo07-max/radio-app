@@ -84,7 +84,8 @@ De tickertape is een een lopende tekstbalk in de huisstijl. De inhoud en het in-
 - **Afspelen in CasparCG:** `PLAY 1-20 [HTML] "https://<app>/tv/ticker"`. Je kunt hem ook als HTML-item in de CasparCG Client zetten.
 - **In/uit beeld vanuit CasparCG zelf:** `CG 1-20 ADD 1 "https://<app>/tv/ticker" 0`, gevolgd door `CG 1-20 PLAY 1` en `CG 1-20 STOP 1`. De pagina heeft de templatefuncties `play()`, `stop()`, `next()` en `update()`. Met `update` kun je JSON meesturen, bijvoorbeeld `{"label":"NIEUWS"}`. Een wijziging in de beheerpagina neemt de bediening daarna weer over.
 - **URL-opties:** `?always=1` (altijd in beeld) en `?preview=1` (het voorbeeld in de beheerpagina).
-- **Inhoud:** je eigen berichten (aan/uit en volgorde).
+- **Inhoud:** je eigen berichten (aan/uit en volgorde), daarna de koppen uit je **nieuwsfeeds**.
+- **Nieuwsfeeds:** standaard de NOS (`feeds.nos.nl/nosnieuwsalgemeen`). Onder **Nieuwsfeeds** voeg je meer RSS-feeds toe (link + korte naam), zet je ze aan/uit, verander je de volgorde en kies je hoeveel koppen per feed meegaan. Voor elke kop staat de naam van de bron, bijv. **NOS**. De feeds worden elke 5 minuten ververst.
 
 ### Now Playing rechtsboven
 

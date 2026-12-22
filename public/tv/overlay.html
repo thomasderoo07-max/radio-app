@@ -93,6 +93,7 @@
   .scroller:after { right: 0; background: linear-gradient(270deg, #3f327e, rgba(63,50,126,0)); }
   .track { position: absolute; left: 0; top: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
   .item { display: inline-flex; align-items: center; color: #fff; font-weight: 600; font-size: 32px; padding: 0 8px; }
+  .item .src { display: inline-block; margin-right: 16px; padding: 5px 11px 4px; border-radius: 6px; background: #fff; color: #3f327e; font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
   .sep { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #06a099; margin: 0 34px; flex: none; }
 
   /* ===== Now Playing ===== */
@@ -228,7 +229,10 @@
   }
   function tickerBuild(items) {
     if (!items.length) { T.track.innerHTML = ''; T.loopWidth = 0; return; }
-    var one = items.map(function (it) { return '<span class="item">' + esc(it.text) + '</span><span class="sep"></span>'; }).join('');
+    var one = items.map(function (it) {
+      var src = it.kind === 'news' && it.src ? '<span class="src">' + esc(it.src) + '</span>' : '';
+      return '<span class="item' + (it.kind === 'news' ? ' newsitem' : '') + '">' + src + esc(it.text) + '</span><span class="sep"></span>';
+    }).join('');
     T.track.innerHTML = one;
     var w = T.track.scrollWidth || 1, reps = Math.max(1, Math.ceil(1800 / w)), seq = '';
     for (var i = 0; i < reps; i++) seq += one;
