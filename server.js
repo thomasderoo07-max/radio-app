@@ -398,7 +398,19 @@ function rawNowPlaying() {
 }
 
 // ---------- Hulpfuncties ----------
-const sessions = new Set();
+// Inlogsessies op het volume bewaren, zodat je na een update (herstart) ingelogd blijft.
+// Alleen een hash van het token wordt opgeslagen; een nieuw wachtwoord maakt alle sessies ongeldig.
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
+const pwFingerprint = sha('pw:' + ADMIN_PASSWORD);
+const storedSessions = load('sessions', { pw: '', list: {} });
+const sessionMap = new Map(storedSessions.pw === pwFingerprint ? Object.entries(storedSessions.list || {}) : []); // hash → verloopt
+const saveSessions = () => save('sessions', { pw: pwFingerprint, list: Object.fromEntries(sessionMap) });
+const sessions = {
+  has(token) { const exp = sessionMap.get(sha(token)); if (!exp) return false; if (exp < Date.now()) { sessionMap.delete(sha(token)); saveSessions(); return false; } return true; },
+  add(token) { for (const [h, exp] of sessionMap) if (exp < Date.now()) sessionMap.delete(h); sessionMap.set(sha(token), Date.now() + SESSION_MS); saveSessions(); },
+  delete(token) { sessionMap.delete(sha(token)); saveSessions(); },
+};
 function isAdmin(req) {
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)admin=([a-f0-9]+)/);
   return !!(m && sessions.has(m[1]));
