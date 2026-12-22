@@ -75,9 +75,10 @@ db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token
 db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend.nl/radio/gemist', ...(db.settings.contact || {}) };
 // Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
 db.settings.look = { mode: 'standaard', fxApp: true, fxStudio: true, fxTv: false, ...(db.settings.look || {}) };
-const LOOKS = ['standaard', 'kerst', 'oudennieuw', 'koningsdag', 'zomer', 'herfst'];
+const LOOKS = ['standaard', 'kerst', 'oudennieuw', 'winter', 'lente', 'koningsdag', 'zomer', 'herfst'];
 const LOOK_DATES = [ // [van, t/m, thema] als maand-dag
   ['12-06', '12-26', 'kerst'], ['12-27', '12-31', 'oudennieuw'], ['01-01', '01-03', 'oudennieuw'],
+  ['12-01', '12-05', 'winter'], ['01-04', '02-29', 'winter'], ['03-01', '04-19', 'lente'], ['04-28', '06-20', 'lente'],
   ['04-20', '04-27', 'koningsdag'], ['06-21', '08-31', 'zomer'], ['09-22', '11-30', 'herfst'],
 ];
 function currentLook(mode = db.settings.look.mode) {

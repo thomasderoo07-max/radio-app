@@ -1,4 +1,4 @@
-// Thema's (kerst, oud en nieuw, Koningsdag, zomer, herfst) voor de luisterapp, de TV-overlay en de studioschermen.
+// Thema's (kerst, oud en nieuw, winter, lente, Koningsdag, zomer, herfst) voor de luisterapp, de TV-overlay en de studioschermen.
 // Eén bron voor alles: kleuren, slingers, decors en bewegende effecten. Kiezen doe je in de beheerpagina onder "Thema's".
 // Let op: geschreven zonder nieuwe JavaScript-syntax en zonder CSS-variabelen in de TV-delen, omdat CasparCG een oudere Chromium gebruikt.
 (function () {
@@ -12,6 +12,14 @@
       tv: { deep: '#070a20', a: '#0d1233', b: '#182052', c: '#263277', soft: '#c3caf0', accent: '#e0ac34', ink: '#17132b', glow: '#ffe08a' },
       light: { accent: '#263277', brandLight: '#e9ecfb', bg: '#f6f7fc', surface2: '#eef0f8', line: '#e0e4f2', teal: '#86610a' },
       dark: { accent: '#5a68d6', brandLight: '#1b2355', bg: '#070a1c', surface: '#101535', surface2: '#1a2149', line: '#29326a', muted: '#a5abcf', teal: '#ffe08a' } },
+    { id: 'winter', name: 'Winter', desc: 'IJsblauw en wit, met schaatsers op de vaart en een molen in de sneeuw', fx: 'snow', blink: true,
+      tv: { deep: '#0f2a45', a: '#1a4168', b: '#26598a', c: '#3572a3', soft: '#d3e8f5', accent: '#bfe8fa', ink: '#0c2a44', glow: '#cdf0ff' },
+      light: { accent: '#23628f', brandLight: '#e4f1fa', bg: '#f4f8fb', surface2: '#e9f1f7', line: '#d9e6ef', teal: '#1d6b8f' },
+      dark: { accent: '#3a7fb3', brandLight: '#143a5a', bg: '#07131f', surface: '#0e2134', surface2: '#163049', line: '#23435f', muted: '#a3bccf', teal: '#bfe8fa' } },
+    { id: 'lente', name: 'Lente', desc: 'Frisgroen en bloesemroze, met tulpenvelden, lammetjes en dwarrelende blaadjes', fx: 'petals',
+      tv: { deep: '#1d4419', a: '#2b5e22', b: '#38732c', c: '#478536', soft: '#e2f2d6', accent: '#ff9cc0', ink: '#4a0a28', glow: '#ffec94' },
+      light: { accent: '#b32c69', brandLight: '#fdebf3', bg: '#f8fbf5', surface2: '#eff6e9', line: '#e0ecd7', teal: '#35702a' },
+      dark: { accent: '#c23f7b', brandLight: '#47152d', bg: '#0a1608', surface: '#142612', surface2: '#1f371b', line: '#304f2a', muted: '#aec4a5', teal: '#ffb3d0' } },
     { id: 'koningsdag', name: 'Koningsdag', desc: 'Oranje boven, met vlaggetjes, wimpels en confetti', fx: 'confetti',
       tv: { deep: '#6b2600', a: '#963800', b: '#b34600', c: '#cc5600', soft: '#ffe3c9', accent: '#1c4a9c', ink: '#ffffff', glow: '#ffe9c4' },
       light: { accent: '#bd4a00', brandLight: '#fff0e2', bg: '#fdf8f3', surface2: '#f8efe6', line: '#f0e2d4', teal: '#1c4a9c' },
@@ -40,6 +48,19 @@
     for (var i = 0; i < 10; i++) { var a = Math.PI * i / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; p += (i ? 'L' : 'M') + n1(Math.cos(a) * q) + ' ' + n1(Math.sin(a) * q); }
     return '<path d="' + p + 'Z" fill="' + fill + '"/>';
   }
+  function flake(r, w, col) { // sneeuwkristal
+    var p = '', k = r * .28;
+    for (var i = 0; i < 6; i++) p += '<path d="M0 0V-' + n1(r) + 'M0 -' + n1(r * .55) + 'L' + n1(k) + ' -' + n1(r * .55 + k) + 'M0 -' + n1(r * .55) + 'L-' + n1(k) + ' -' + n1(r * .55 + k) + '" transform="rotate(' + i * 60 + ')"/>';
+    return '<g fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round">' + p + '</g>';
+  }
+  function blossom(r, col, heart) {
+    var p = '';
+    for (var i = 0; i < 5; i++) p += '<ellipse cx="0" cy="-' + n1(r * .58) + '" rx="' + n1(r * .4) + '" ry="' + n1(r * .5) + '" transform="rotate(' + i * 72 + ')"/>';
+    return '<g fill="' + col + '">' + p + '</g><circle r="' + n1(r * .26) + '" fill="' + heart + '"/>';
+  }
+  function tulip(col, side) { // kelk met de onderkant op (0,0), 20 hoog
+    return '<path d="M0 0C-9 0 -10 -9 -8 -19L-3.5 -13L0 -20L3.5 -13L8 -19C10 -9 9 0 0 0Z" fill="' + col + '"/><path d="M0 0C5 -4 6 -12 3.5 -13L8 -19C10 -9 9 0 0 0Z" fill="' + side + '"/>';
+  }
   // Eén onderdeel van de slinger, hangend aan het punt (0,0). i = volgnummer.
   var HANG = {
     kerst: function (i) {
@@ -50,6 +71,14 @@
     oudennieuw: function (i) {
       return '<path d="M0 0V7" stroke="#e0ac34" stroke-width="1.4"/><g transform="translate(0 16)"><circle r="14" fill="#ffe08a" opacity=".14"/>' +
         (i % 2 ? '<circle r="6.5" fill="#f1f3ff"/><circle cx="-2" cy="-2" r="2" fill="#fff"/>' : star(11, i % 4 ? '#ffe08a' : '#e9b63f')) + '</g>';
+    },
+    winter: function (i) {
+      if (i % 2) { var l = [0, 25, 0, 18][i % 4]; return '<path d="M-5 0H5L.8 ' + l + 'Q0 ' + (l + 3) + ' -.8 ' + l + 'Z" fill="#dff5ff"/><path d="M1 0H5L.8 ' + l + 'Z" fill="#8ecbe8"/>'; }
+      return '<path d="M0 0V5" stroke="#e9f8ff" stroke-width="1.2"/><g transform="translate(0 16)"><circle r="14" fill="#dff5ff" opacity=".16"/>' + flake(i % 4 ? 9 : 11.5, 1.9, '#ffffff') + '</g>';
+    },
+    lente: function (i) {
+      var c = ['#ffa9ca', '#ffffff', '#ffe27a', '#f77fae'][i % 4];
+      return '<path d="M0 2Q-13 -1 -15 9Q-5 11 0 2Z" fill="#8fcf5f"/><path d="M0 2Q13 -1 15 9Q5 11 0 2Z" fill="#74b84a"/><g transform="translate(0 12) rotate(' + [8, -20, 30, -6][i % 4] + ')">' + blossom(13, c, i % 4 === 2 ? '#e8862c' : '#ffc93c') + '</g>';
     },
     koningsdag: function (i) {
       var c = ['#d22c3a', '#ffffff', '#2458b3', '#ff9a2e'][i % 4];
@@ -65,7 +94,7 @@
       return '<g transform="rotate(' + [18, -24, 10, -14][i % 4] + ') translate(0 12)"><path d="' + LEAF + '" transform="scale(1.05)" fill="' + c + '"/><path d="M0 -12V11M0 -2L4 -5M0 -2L-4 -5M0 4L4.4 .6M0 4L-4.4 .6" stroke="#4a200c" stroke-width="1.1" fill="none" opacity=".55"/></g>';
     }
   };
-  var WIRE = { kerst: '#20352b', oudennieuw: '#e0ac34', koningsdag: '#fff4e6', zomer: '#eafcff', herfst: '#5b3a1c' };
+  var WIRE = { kerst: '#20352b', oudennieuw: '#e0ac34', winter: '#e9f8ff', lente: '#5f9e3c', koningsdag: '#fff4e6', zomer: '#eafcff', herfst: '#5b3a1c' };
   // Herhaalbare tegel. phase: 0/1 = om en om (voor twinkelen), null = alles in één.
   function garland(id, o) {
     var body = '', w = o.w, n = o.n, top = o.top || 0;
@@ -86,6 +115,8 @@
   var ORN = {
     kerst: '<g transform="rotate(-14 50 50)"><path d="M16 72C18 36 40 12 66 14C84 16 94 32 92 50C84 40 76 40 72 46C77 54 80 63 80 72Z" fill="#d11a34"/><path d="M58 26C68 30 74 38 72 46C77 54 80 63 80 72H66C68 54 66 38 58 26Z" fill="#9f1026" opacity=".7"/><circle cx="92" cy="54" r="9.5" fill="#fff"/><circle cx="89.5" cy="51.5" r="4" fill="#e3eef3"/><rect x="8" y="66" width="80" height="19" rx="9.5" fill="#fff"/><path d="M12 78Q48 84 84 78Q80 85 74 85H18Q13 84 12 78Z" fill="#d5e4eb"/></g>',
     oudennieuw: '<g transform="translate(47 50)">' + star(36, '#ffd35c') + '' + star(22, '#ffe9a6') + '</g><g transform="translate(84 22)">' + star(11, '#fff2c4') + '</g><g transform="translate(14 82)">' + star(9, '#fff2c4') + '</g>',
+    winter: '<path d="M22 84Q50 98 78 84L74 70H26Z" fill="#d6343f"/><path d="M62 80L80 98L68 100L54 84Z" fill="#b3212e"/><circle cx="50" cy="52" r="29" fill="#fff"/><path d="M68 29A29 29 0 0 1 41 79.5A34 34 0 0 0 68 29Z" fill="#cfe3ef"/><circle cx="40" cy="46" r="3.8" fill="#1d2c3a"/><circle cx="60" cy="46" r="3.8" fill="#1d2c3a"/><path d="M48 52L76 58L48 61Q44 56 48 52Z" fill="#ff8a2a"/><path d="M36 66Q46 74 57 69" fill="none" stroke="#1d2c3a" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-10 50 26)"><rect x="29" y="-2" width="42" height="28" rx="4" fill="#23384d"/><rect x="29" y="16" width="42" height="8" fill="#5fb4dc"/><rect x="16" y="23" width="68" height="8" rx="4" fill="#1a2b3c"/></g>',
+    lente: '<path d="M50 98Q48 70 30 46M50 98Q50 60 52 36M50 98Q54 72 74 50" fill="none" stroke="#4f9a35" stroke-width="5" stroke-linecap="round"/><path d="M49 98Q20 88 18 62Q42 70 49 98Z" fill="#69b545"/><path d="M51 98Q80 90 86 66Q58 72 51 98Z" fill="#3f8a2b"/><g transform="translate(29 47) rotate(-20) scale(1.75)">' + tulip('#ffd84a', '#f2b41f') + '</g><g transform="translate(75 51) rotate(20) scale(1.75)">' + tulip('#e23b4e', '#b81f36') + '</g><g transform="translate(52 39) scale(2)">' + tulip('#ff86b3', '#ea5a92') + '</g>',
     koningsdag: '<g transform="rotate(-12 50 50)"><path d="M12 76L6 34L30 52L50 18L70 52L94 34L88 76Z" fill="#ffb21f"/><path d="M50 18L70 52L94 34L88 76H50Z" fill="#f08c00" opacity=".55"/><rect x="11" y="72" width="78" height="14" rx="4" fill="#ffc94d"/><circle cx="6" cy="32" r="6" fill="#d22c3a"/><circle cx="50" cy="15" r="7" fill="#fff"/><circle cx="94" cy="32" r="6" fill="#2458b3"/><circle cx="30" cy="79" r="4" fill="#d22c3a"/><circle cx="50" cy="79" r="4" fill="#fff"/><circle cx="70" cy="79" r="4" fill="#2458b3"/></g>',
     zomer: (function () {
       var r = '';
@@ -121,7 +152,46 @@
     for (var i = 0; i < 3; i++) { var ty = -34 - i * 24, w = 34 - i * 8; p += '<path d="M0 ' + ty + 'L' + w + ' ' + (ty + 28) + 'H-' + w + 'Z" fill="' + ['#0f4a33', '#13593e', '#186a4a'][i] + '"/>' + (snow ? '<path d="M0 ' + ty + 'L' + (w * .5) + ' ' + (ty + 14) + 'Q' + (w * .2) + ' ' + (ty + 11) + ' 0 ' + (ty + 16) + 'Q-' + (w * .2) + ' ' + (ty + 11) + ' -' + (w * .5) + ' ' + (ty + 14) + 'Z" fill="#fff"/>' : ''); }
     return p + '</g>';
   }
+  function mill(x, y, s, o) { // poldermolen
+    var a = '';
+    for (var i = 0; i < 4; i++) a += '<g transform="rotate(' + (i * 90 + 22) + ')"><path d="M0 0V-56" stroke="' + o.sail + '" stroke-width="3"/><path d="M2 -54H13V-14H2ZM2 -44H13M2 -34H13M2 -24H13M7.5 -54V-14" fill="' + o.cloth + '" stroke="' + o.sail + '" stroke-width="1.2"/></g>';
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M-21 0L-12 -66H12L21 0Z" fill="' + o.body + '"/><path d="M3 -66H12L21 0H6Z" fill="#000" opacity=".16"/><rect x="-26" y="-25" width="52" height="4" fill="' + o.sail + '"/><path d="M-23 -21L-18 -8M23 -21L18 -8" stroke="' + o.sail + '" stroke-width="2"/><rect x="-5" y="-15" width="10" height="15" fill="' + o.sail + '"/><rect x="-4" y="-46" width="8" height="9" rx="1" fill="' + o.win + '"/><path d="M-15 -65Q-13 -84 1 -84Q14 -83 15 -65Z" fill="' + o.cap + '"/>' +
+      (o.snow ? '<path d="M-15 -70Q-13 -86 1 -86Q14 -85 15 -70Q8 -76 0 -73Q-8 -76 -15 -70Z" fill="#fff"/><rect x="-27" y="-28" width="54" height="4" rx="2" fill="#fff"/>' : '') + '<g transform="translate(0 -72)">' + a + '<circle r="4" fill="' + o.sail + '"/></g></g>';
+  }
+  function willow(x, y, s, o) { // knotwilg
+    var p = '';
+    for (var i = -4; i <= 4; i++) p += 'M' + n1(i * 1.6) + ' -34Q' + n1(i * 4.4) + ' -46 ' + n1(i * 5.6) + ' -' + (74 - Math.abs(i) * 3);
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="' + p + '" fill="none" stroke="' + o.twig + '" stroke-width="2" stroke-linecap="round"/><path d="M-7 2Q-4 -18 -9 -34Q0 -44 9 -34Q4 -18 7 2Z" fill="' + o.trunk + '"/>' + (o.snow ? '<path d="M-10 -34Q0 -47 10 -34Q0 -39 -10 -34Z" fill="#fff"/>' : '') + '</g>';
+  }
+  function skater(x, y, s, coat, scarf, dir) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s * dir + ' ' + s + ')"><path d="M-2 -20L6 -10L4 0M-2 -20L-10 -9L-20 -6" fill="none" stroke="#1b2f44" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-1 1.5H11M-25 -3L-15 -4" stroke="#0c1d2e" stroke-width="1.6" stroke-linecap="round"/><path d="M-3 -19L6 -35" stroke="' + coat + '" stroke-width="9" stroke-linecap="round"/><path d="M4 -33L-6 -27L-12 -31" fill="none" stroke="' + coat + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 -38L-7 -41" stroke="' + scarf + '" stroke-width="3.5" stroke-linecap="round"/><circle cx="10" cy="-44" r="5.5" fill="#f3c9a5"/><path d="M4 -45Q5 -52 11 -51Q16 -50 15.5 -45Z" fill="' + scarf + '"/></g>';
+  }
+  function lamb(x, y, s, dir) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s * dir + ' ' + s + ')"><path d="M-9 -8V1M-4 -7V1M5 -7V1M10 -8V1" stroke="#4a3b33" stroke-width="2.5"/><g fill="#fff"><circle cx="-9" cy="-14" r="7"/><circle cx="-2" cy="-17" r="8"/><circle cx="6" cy="-16" r="8"/><circle cx="10" cy="-12" r="6"/><circle cx="0" cy="-10" r="8"/></g><ellipse cx="17" cy="-19" rx="6" ry="4.5" transform="rotate(25 17 -19)" fill="#4a3b33"/><circle cx="13" cy="-23" r="3.5" fill="#fff"/></g>';
+  }
   var SCENE = {
+    winter: function () {
+      var w = { trunk: '#3d4f60', twig: '#4c6275', snow: true };
+      return '<path d="M0 134Q300 96 640 128T1290 118T1920 134V220H0Z" fill="#6ea6cb" opacity=".45"/><path d="M0 152Q240 128 520 148T1080 142T1560 146T1920 152V220H0Z" fill="#a9cfe4"/>' +
+        houses({ seed: 13, from: 960, to: 1330, base: 158, fill: ['#3f5f7d', '#53718c', '#6b4a4a', '#35536f'], win: '#ffe3a0', dim: '#ffe3a0', lit: 1, snow: true, gap: 10 }) +
+        mill(430, 156, 1.05, { body: '#5a4334', sail: '#33271f', cloth: '#f4ead8', cap: '#3c2d23', win: '#ffe3a0', snow: true }) +
+        willow(90, 162, .95, w) + willow(190, 160, .8, w) + willow(640, 160, .85, w) + willow(1470, 160, .95, w) + willow(1590, 161, .8, w) + willow(1790, 162, .9, w) +
+        '<path d="M0 158Q200 150 480 158T960 156T1440 158T1920 158V220H0Z" fill="#fff"/><path d="M0 172Q260 164 560 172T1160 170T1920 172V220H0Z" fill="#b9dcec"/><path d="M60 184H340M520 192H760M900 182H1220M1380 193H1610M1700 183H1850" stroke="#fff" stroke-width="2" opacity=".75" stroke-linecap="round"/>' +
+        skater(300, 200, .92, '#c8323f', '#ffd25e', 1) + skater(720, 194, .8, '#2f7d6b', '#ff8a5c', -1) + skater(800, 197, .84, '#e08a2a', '#ffffff', -1) + skater(1390, 200, .92, '#5a4aa8', '#7fe0c8', 1) + skater(1680, 194, .78, '#c8323f', '#ffffff', 1) +
+        '<path d="M0 206Q320 196 720 207T1420 204T1920 206V220H0Z" fill="#fff"/>';
+    },
+    lente: function () {
+      var r = seeded(17), t = '', x, i;
+      function green(x, y, s) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M0 0V-34" stroke="#6a4a32" stroke-width="6"/><ellipse cx="0" cy="-54" rx="21" ry="29" fill="#93d163"/><path d="M4 -83C16 -80 21 -68 21 -54C21 -38 12 -26 0 -25C12 -38 13 -64 4 -83Z" fill="#76b949"/></g>'; }
+      function tree(x, y, s) { var o = '<path d="M' + x + ' ' + y + 'v-' + n1(38 * s) + '" stroke="#6a4632" stroke-width="' + n1(6 * s) + '"/>', q = [[0, -58, 24, '#f58fb8'], [-20, -46, 18, '#ffb3d0'], [20, -46, 18, '#f7a0c4'], [-8, -64, 15, '#ffd0e2'], [10, -40, 14, '#ffc2d9']]; for (var j = 0; j < q.length; j++) o += '<circle cx="' + n1(x + q[j][0] * s) + '" cy="' + n1(y + q[j][1] * s) + '" r="' + n1(q[j][2] * s) + '" fill="' + q[j][3] + '"/>'; return o; }
+      var col = [['#e8404f', '#bd2438'], ['#ffd94d', '#eeb01f'], ['#ff8db8', '#e9608f'], ['#fff6f0', '#f3cfd9'], ['#a45fc4', '#7f3fa0']];
+      for (i = 0; i < 80; i++) { x = i * 24 + 6 + r() * 8; var c = col[Math.floor(i / 8) % 5], y = 206 + r() * 7; t += '<path d="M' + n1(x) + ' 222V' + n1(y - 8) + '" stroke="#3f8a2b" stroke-width="3"/><g transform="translate(' + n1(x) + ' ' + n1(y - 6) + ') scale(.95)">' + tulip(c[0], c[1]) + '</g>'; }
+      return '<path d="M0 132Q300 92 640 126T1290 114T1920 132V220H0Z" fill="#7cc256" opacity=".45"/><path d="M0 154Q240 130 520 150T1080 144T1560 148T1920 154V220H0Z" fill="#6cb548"/>' +
+        mill(1420, 154, 1.05, { body: '#8a4a34', sail: '#4a2f22', cloth: '#fff6e6', cap: '#5b3a28', win: '#fff0b8' }) +
+        tree(120, 164, 1) + tree(230, 160, .8) + tree(760, 158, .95) + tree(1000, 156, .8) + tree(1090, 158, 1) + tree(1700, 160, 1) + tree(1810, 162, .82) + green(560, 160, .8) + green(625, 159, .62) + green(1250, 158, .85) +
+        '<path d="M0 162Q300 150 700 160T1400 158T1920 162V220H0Z" fill="#58a339"/>' + lamb(380, 178, 1, 1) + lamb(450, 174, .72, -1) + lamb(880, 176, .95, -1) + lamb(1590, 177, 1, 1) + lamb(1540, 174, .7, 1) +
+        '<path d="M0 186Q320 178 720 187T1420 184T1920 186V220H0Z" fill="#478f2d"/>' + t;
+    },
     kerst: function () {
       var r = seeded(21), t = '';
       for (var i = 0; i < 26; i++) { var x = i < 13 ? r() * 620 : 1300 + r() * 620; t += pine(Math.round(x), 168 + Math.round(r() * 16), n1(.75 + r() * .7), true); }
@@ -152,12 +222,13 @@
     var ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height, unit = W / 1920 < .5 ? .62 : 1, P = [], raf = 0, last = 0, stopped = false, nextBurst = 0;
     function R(a, b) { return a + Math.random() * (b - a); }
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-    var COL = { confetti: ['#ff9a2e', '#ffffff', '#d22c3a', '#2f6bd0', '#ffc44d'], leaves: ['#e8902c', '#c8501d', '#f0bd4a', '#a8421c'], sun: ['#ffe27a', '#ffffff', '#ffb98a'], fireworks: ['#ffe08a', '#ff7aa8', '#8ad0ff', '#a6ffcf', '#ffffff', '#ffb04d'] };
+    var COL = { confetti: ['#ff9a2e', '#ffffff', '#d22c3a', '#2f6bd0', '#ffc44d'], petals: ['#ffc2d9', '#ffffff', '#ff9cc0', '#ffe0ec'], leaves: ['#e8902c', '#c8501d', '#f0bd4a', '#a8421c'], sun: ['#ffe27a', '#ffffff', '#ffb98a'], fireworks: ['#ffe08a', '#ff7aa8', '#8ad0ff', '#a6ffcf', '#ffffff', '#ffb04d'] };
     function make(first) {
       var p = { x: R(-20, W + 20), y: first ? R(-20, H) : -30, s: R(0, 6.28), k: R(.4, 1.3) };
       if (kind === 'snow') { p.r = R(1.8, 6) * unit; p.v = (18 + p.r * 11) * (unit < 1 ? .8 : 1); p.o = R(.45, .95); }
       if (kind === 'confetti') { p.r = R(6, 12) * unit; p.v = R(55, 120) * unit; p.c = pick(COL.confetti); p.spin = R(1.5, 5); }
       if (kind === 'leaves') { p.r = R(.9, 2) * unit; p.v = R(38, 80) * unit; p.c = pick(COL.leaves); p.spin = R(.5, 1.6); }
+      if (kind === 'petals') { p.r = R(4.5, 9) * unit; p.v = R(30, 66) * unit; p.c = pick(COL.petals); p.spin = R(.6, 1.8); p.o = R(.65, .95); }
       if (kind === 'sun') { p.r = R(5, 26) * unit; p.v = -R(8, 26) * unit; p.c = pick(COL.sun); p.o = R(.08, .3); if (!first) p.y = H + 30; }
       return p;
     }
@@ -185,7 +256,7 @@
         ctx.globalAlpha = 1; return;
       }
       for (i = 0; i < P.length; i++) {
-        p = P[i]; p.s += dt * p.k; p.y += p.v * dt; p.x += Math.sin(p.s) * (kind === 'leaves' ? 46 : 14) * unit * dt;
+        p = P[i]; p.s += dt * p.k; p.y += p.v * dt; p.x += Math.sin(p.s) * (kind === 'leaves' || kind === 'petals' ? 46 : 14) * unit * dt;
         if (p.y > H + 34 || p.y < -34 && kind === 'sun') { P[i] = make(false); continue; }
         if (kind === 'snow' || kind === 'sun') {
           ctx.globalAlpha = kind === 'sun' ? p.o * (.6 + .4 * Math.sin(p.s * 2)) : p.o; ctx.fillStyle = p.c || '#fff';
@@ -193,6 +264,7 @@
         } else {
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.s * p.spin); ctx.fillStyle = p.c;
           if (kind === 'confetti') { ctx.scale(1, Math.cos(p.s * p.spin * 1.3)); ctx.fillRect(-p.r / 2, -p.r * .32, p.r, p.r * .64); }
+          else if (kind === 'petals') { ctx.globalAlpha = p.o; ctx.scale(p.r, p.r * (.45 + .55 * Math.abs(Math.cos(p.s)))); ctx.beginPath(); ctx.moveTo(0, 1.1); ctx.bezierCurveTo(-1.2, .3, -.9, -1.1, -.15, -1); ctx.lineTo(0, -.75); ctx.lineTo(.15, -1); ctx.bezierCurveTo(.9, -1.1, 1.2, .3, 0, 1.1); ctx.fill(); }
           else { ctx.scale(p.r, p.r * (.55 + .45 * Math.abs(Math.cos(p.s)))); ctx.beginPath(); ctx.moveTo(0, -10); ctx.bezierCurveTo(6, -8, 9, -2, 7, 4); ctx.bezierCurveTo(5, 9, 2, 11, 0, 14); ctx.bezierCurveTo(-2, 11, -5, 9, -7, 4); ctx.bezierCurveTo(-9, -2, -6, -8, 0, -10); ctx.fill(); }
           ctx.restore();
         }
@@ -247,7 +319,7 @@
       '.look-edge i{position:absolute;left:0;right:0;top:0;height:46px;background-repeat:repeat-x}' +
       '.look-edge .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-edge .g1{background-image:' + g(1) + '}' : '') +
       (t.blink ? twinkle('lookTw') + '.look-edge .g0{-webkit-animation:lookTw 2.4s ease-in-out infinite;animation:lookTw 2.4s ease-in-out infinite}.look-edge .g1{-webkit-animation:lookTw 2.4s ease-in-out -1.2s infinite;animation:lookTw 2.4s ease-in-out -1.2s infinite}' : '') +
-      '.look-edge .cap{top:-3px;height:24px;background-image:' + (id === 'kerst' ? snowCap(240, 24) : 'none') + '}' +
+      '.look-edge .cap{top:-3px;height:24px;background-image:' + (id === 'kerst' || id === 'winter' ? snowCap(240, 24) : 'none') + '}' +
       '.bar{overflow:visible}.bar .label{border-radius:14px 0 0 14px}.bar .scroller{border-radius:0 14px 14px 0}.item,.clock,.label{padding-top:12px}.sep{margin-top:12px}' +
       '.card{overflow:visible}.card:before{top:18px;bottom:18px;border-radius:0 4px 4px 0}' +
       '.look-orn{position:absolute;left:-34px;top:-40px;width:92px;height:92px;z-index:3}.look-orn svg{width:100%;height:100%;display:block}' +
@@ -298,7 +370,7 @@
       '.hero,.lock-hero{position:relative;overflow:hidden;padding-top:46px}.hero{padding-bottom:118px}.lock-hero{padding-bottom:128px;padding-top:70px}.lock-hero>*{position:relative;z-index:1}' +
       '.look-top{position:absolute!important;left:0;right:0;top:0;height:52px;z-index:0!important;pointer-events:none}.look-top i{position:absolute;left:0;right:0;top:0;height:52px;background-repeat:repeat-x;background-position:top center}' +
       '.look-top .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-top .g1{background-image:' + g(1) + '}' + twinkle('lookTw') + '@media (prefers-reduced-motion:no-preference){.look-top .g0{animation:lookTw 3s ease-in-out infinite}.look-top .g1{animation:lookTw 3s ease-in-out -1.5s infinite}}' : '') +
-      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: '#dcebf1', oudennieuw: '#0e1336', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a' })[id] + '}' +
+      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a' })[id] + '}' +
       '.look-fx{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none}' +
       '.show-strip{position:relative}.look-orn{position:absolute;left:-9px;top:-17px;width:38px;height:38px;pointer-events:none;-webkit-filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.look-orn svg{width:100%;height:100%;display:block}');
     function mount() {

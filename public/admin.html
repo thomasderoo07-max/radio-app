@@ -1607,7 +1607,7 @@ function renderLook() {
     }).join('');
     document.querySelectorAll('.lk-thumb').forEach(b => b.style.background = RadioThemes.thumb(b.dataset.lkview).background);
     $('#lkAutoText').textContent = (auto ? `Staat aan. Nu: ${lkName(active)}. ` : `Staat uit. Zou nu ${lkName(data.autoLook)} kiezen. `) +
-      'Kerst 6–26 december, oud en nieuw t/m 3 januari, Koningsdag 20–27 april, zomer 21 juni–31 augustus, herfst 22 september–30 november. Daarbuiten de standaard huisstijl.';
+      'Kerst 6–26 december, oud en nieuw t/m 3 januari, winter t/m eind februari (en 1–5 december), lente 1 maart–20 juni met Koningsdag van 20 t/m 27 april, zomer 21 juni–31 augustus, herfst 22 september–30 november. Daarbuiten de standaard huisstijl.';
     $('#lkAutoBtn').textContent = auto ? 'Automatisch uitzetten' : 'Automatisch aanzetten';
     $('#lkAutoBtn').className = 'btn sm' + (auto ? ' ghost' : '');
     $('#lkPrevName').textContent = lkName(lkView);

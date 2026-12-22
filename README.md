@@ -130,7 +130,7 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 
 ## Thema's
 
-- **Beheer → Vormgeving → Thema's:** standaard, kerst, oud en nieuw, Koningsdag, zomer en herfst. "Zet aan" verandert de luisterapp, de TV-overlay en de studioschermen tegelijk.
+- **Beheer → Vormgeving → Thema's:** standaard, kerst, oud en nieuw, winter, lente, Koningsdag, zomer en herfst. "Zet aan" verandert de luisterapp, de TV-overlay en de studioschermen tegelijk.
 - **Automatisch wisselen** kiest het thema op datum (zie `LOOK_DATES` in `server.js`).
 - **Voorbeeld via de link:** `?look=kerst` achter `/`, `/tv/overlay?preview=look&look=kerst` of `/tv/studio`.
 - Kleuren en decor staan in `public/themes.js`. Het schermvullende nieuws en "Laatste nieuws" houden hun eigen kleuren.
