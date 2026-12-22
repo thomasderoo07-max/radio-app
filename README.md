@@ -77,6 +77,10 @@ Bij de start van het nieuws druk je op **📰 Headlines in beeld**. Die knop sta
 - **Foto's (auteursrecht):** klik op de foto bij een headline. Je kunt een **eigen foto uploaden** (wordt verkleind tot max. 1920×1080 en op het volume bewaard), een fotolink plakken, de **foto weghalen** of de foto van de website terugzetten. Met **Fotobron** zet je bijvoorbeeld "Foto: ANP" in beeld.
 - Tijdens het nieuws blijft de Now Playing-kaart weg. CasparCG `stop()` haalt ook het nieuws weg.
 
+### Social pop-up
+
+Voor bijvoorbeeld de eindtune: een pop-up die uit de tickertape omhoog schuift, met links een klein logo (Instagram, Facebook, TikTok, YouTube, X of Website) en daarnaast je naam, standaard **@rtvpurmerend**. Aan- en uitzetten doe je in **TV Vormgeving → Social pop-up** of met **📣 Social pop-up** op **Home**. Daar stel je ook het platform, de tekst en de duur in (standaard 30 seconden; 0 = blijft staan tot je hem weghaalt). Staat de tickertape uit beeld, dan komt de pop-up onderin. Hij zit in de overlay (`/tv/overlay`) en in `/tv/ticker`; CasparCG `stop()` haalt hem ook weg.
+
 ### Tickertape
 
 De tickertape is een een lopende tekstbalk in de huisstijl. De inhoud en het in- of uit beeld zetten regel je in **Beheer → TV Vormgeving**. Wijzigingen komen direct binnen (Server-Sent Events), zonder herladen.

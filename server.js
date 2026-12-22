@@ -61,6 +61,9 @@ db.settings.ticker = {
 if (!Array.isArray(db.settings.ticker.feeds)) db.settings.ticker.feeds = [{ id: 'nos', name: 'NOS', url: 'https://feeds.nos.nl/nosnieuwsalgemeen', on: true }];
 if (db.settings.ticker.newsOn === undefined) db.settings.ticker.newsOn = true;
 if (!db.settings.ticker.newsPerFeed) db.settings.ticker.newsPerFeed = 5;
+// Social pop-up boven de tickertape (bijv. tijdens de eindtune)
+db.settings.social = { platform: 'instagram', handle: '@rtvpurmerend', seconds: 30, visible: false, until: 0, ...(db.settings.social || {}) };
+const SOCIAL_PLATFORMS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'website'];
 delete db.settings.ticker.autoNowPlaying; delete db.settings.ticker.autoRequestCta; delete db.settings.ticker.ctaText; // vervangen door de Now Playing-graphic
 
 // Now Playing-graphic rechtsboven (TV Vormgeving)
@@ -521,7 +524,9 @@ function tickerPayload() {
     const n = Math.max(msgs.length, news.length);
     for (let i = 0; i < n; i++) { items.push(msgs[i % msgs.length]); if (news[i]) items.push(news[i]); }
   }
-  return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items };
+  const so = db.settings.social;
+  return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items,
+    social: { visible: !!so.visible, platform: so.platform, handle: so.handle } };
 }
 const tickerClients = new Set();
 let lastTickerJson = '';
@@ -532,6 +537,11 @@ function broadcastTicker(force) {
   for (const res of tickerClients) res.write(`data: ${json}\n\n`);
 }
 setInterval(() => broadcastTicker(false), 5000);
+// Social pop-up na de ingestelde tijd automatisch weghalen
+setInterval(() => {
+  const so = db.settings.social;
+  if (so.visible && so.until && Date.now() >= so.until) { so.visible = false; so.until = 0; save('settings', db.settings); broadcastTicker(true); }
+}, 500);
 setInterval(() => { for (const res of [...tickerClients, ...npTvClients]) res.write(': ping\n\n'); }, 25000); // verbinding openhouden
 
 // ---------- Now Playing-graphic: inhoud + live-updates ----------
@@ -1228,6 +1238,21 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true, tvNowPlaying: s });
       }
 
+      if (p === '/api/admin/social' && req.method === 'POST') {
+        const b = await readBody(req);
+        const so = db.settings.social;
+        if (SOCIAL_PLATFORMS.includes(b.platform)) so.platform = b.platform;
+        if (b.handle !== undefined) so.handle = clean(b.handle, 60);
+        if (b.seconds !== undefined) so.seconds = Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0)));
+        if (b.show === true) {
+          if (!so.handle) return send(res, 400, { error: 'Vul eerst een naam in, bijv. @rtvpurmerend.' });
+          so.visible = true; so.until = so.seconds ? Date.now() + so.seconds * 1000 : 0;
+        }
+        if (b.show === false) { so.visible = false; so.until = 0; }
+        save('settings', db.settings);
+        broadcastTicker(true);
+        return send(res, 200, { ok: true, social: so, serverNow: Date.now() });
+      }
       if (p === '/api/admin/ticker' && req.method === 'POST') {
         const b = await readBody(req);
         const t = db.settings.ticker;

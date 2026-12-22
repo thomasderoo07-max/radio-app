@@ -420,6 +420,7 @@
               <div class="actions" style="margin:0 0 14px">
                 <button class="btn" id="homeNews">📰 Headlines in beeld</button>
                 <button class="btn ghost" id="homeNewsStop" hidden>■ Stop nieuws</button>
+                <button class="btn ghost" id="homeSocial">📣 Social pop-up</button>
               </div>
               <label class="switch" style="margin-top:0"><input type="checkbox" id="homeOpen"> Aanvragen staan open</label>
               <div class="actions" style="margin-top:14px">
@@ -590,6 +591,40 @@
                 </div>
                 <p class="small muted" style="margin-top:10px">Bij een nieuw nummer komt de kaart direct in beeld en daarna steeds terug, tot de plaat is afgelopen. Vlak voor het einde van de plaat komt hij niet meer in beeld.</p>
                 <span class="small muted" id="npTvSaved" role="status"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Social pop-up -->
+          <section class="card" id="soCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Social pop-up</h2>
+              <div class="recog-row">
+                <span class="conn" id="soStatus"></span>
+                <button class="btn sm" id="soToggle"></button>
+              </div>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">Schuift uit de tickertape omhoog met een logo en je naam, bijvoorbeeld tijdens de eindtune. Staat de tickertape uit beeld, dan komt hij onderin.</p>
+            <div class="tv-grid" style="margin:0">
+              <div>
+                <label for="soPlatform">Platform (logo)</label>
+                <select id="soPlatform">
+                  <option value="instagram">Instagram</option>
+                  <option value="facebook">Facebook</option>
+                  <option value="tiktok">TikTok</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="x">X</option>
+                  <option value="website">Website</option>
+                </select>
+                <label for="soHandle">Tekst</label>
+                <input id="soHandle" maxlength="60" placeholder="@rtvpurmerend">
+                <label for="soSec">Hoe lang in beeld (seconden)</label>
+                <input id="soSec" type="number" min="0" max="600" style="max-width:140px">
+                <p class="small muted" style="margin-top:4px">0 = blijft staan tot je hem zelf weghaalt.</p>
+                <span class="small muted" id="soSaved" role="status"></span>
+              </div>
+              <div>
+                <div class="tv-preview" aria-label="Voorbeeld social pop-up"><iframe id="soPreview" src="/tv/ticker?preview=social" title="Voorbeeld social pop-up" tabindex="-1"></iframe></div>
               </div>
             </div>
           </section>
@@ -956,8 +991,55 @@ async function load() {
   loadNews();
 }
 
+// ---------- Social pop-up ----------
+let soTimer = null, soUntilLocal = 0;
+function renderSocial() {
+  const so = data.settings.social; if (!so) return;
+  const left = so.visible && so.until ? Math.max(0, Math.ceil((so.until - (Date.now() + clockOffset)) / 1000)) : 0;
+  const on = so.visible && (!so.until || left > 0);
+  $('#soStatus').className = 'conn ' + (on ? 'ok' : '');
+  $('#soStatus').textContent = on ? (so.until ? `In beeld · nog ${left} s` : 'In beeld') : 'Uit beeld';
+  $('#soToggle').textContent = on ? 'Weghalen' : 'In beeld zetten';
+  $('#soToggle').className = 'btn sm' + (on ? ' ghost nw-running' : '');
+  $('#homeSocial').textContent = on ? `■ Social weg${so.until ? ` (${left} s)` : ''}` : '📣 Social pop-up';
+  $('#homeSocial').className = 'btn ' + (on ? 'nw-running' : 'ghost');
+  if ($('#soCard').contains(document.activeElement) || soTimer) return;
+  $('#soPlatform').value = so.platform;
+  $('#soHandle').value = so.handle;
+  $('#soSec').value = so.seconds;
+}
+async function socialPost(body) {
+  const r = await api('/api/admin/social', 'POST', body);
+  if (r.error) { alert(r.error); return r; }
+  if (r.serverNow) clockOffset = r.serverNow - Date.now();
+  data.settings.social = r.social;
+  renderSocial();
+  return r;
+}
+function socialSaveSoon() {
+  clearTimeout(soTimer);
+  soTimer = setTimeout(async () => {
+    try {
+      await socialPost({ platform: $('#soPlatform').value, handle: $('#soHandle').value.trim(), seconds: Number($('#soSec').value) });
+      $('#soSaved').textContent = 'Opgeslagen ✓'; setTimeout(() => $('#soSaved').textContent = '', 1800);
+    } finally { soTimer = null; }
+  }, 500);
+}
+['#soPlatform', '#soSec'].forEach(id => $(id).addEventListener('change', socialSaveSoon));
+$('#soHandle').addEventListener('input', socialSaveSoon);
+const socialToggle = async () => {
+  const so = data.settings.social;
+  const on = so.visible && (!so.until || so.until > Date.now() + clockOffset);
+  if (!on && soTimer) { clearTimeout(soTimer); soTimer = null; await socialPost({ platform: $('#soPlatform').value, handle: $('#soHandle').value.trim(), seconds: Number($('#soSec').value) }); }
+  socialPost({ show: !on });
+};
+$('#soToggle').onclick = socialToggle;
+$('#homeSocial').onclick = socialToggle;
+setInterval(() => { if (data && data.settings && data.settings.social && !$('#app').hidden) renderSocial(); }, 1000);
+
 function render() {
   const { requests, tips, settings, nowPlaying } = data;
+  renderSocial();
   $('#progName').textContent = settings.programName;
   const newReq = requests.filter(r => r.status === 'nieuw').length;
   const newTip = tips.filter(t => t.status === 'nieuw').length;

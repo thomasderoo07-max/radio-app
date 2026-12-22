@@ -77,6 +77,27 @@
     transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease;
   }
   .bar.on { -webkit-transform: translateY(0); transform: translateY(0); opacity: 1; }
+
+  /* ===== Social pop-up: schuift uit de tickertape omhoog ===== */
+  .social-wrap { position: absolute; left: 120px; bottom: 140px; height: 120px; width: 1500px; overflow: hidden; pointer-events: none;
+                 -webkit-transition: bottom .6s cubic-bezier(.2,.8,.2,1); transition: bottom .6s cubic-bezier(.2,.8,.2,1); }
+  .social-wrap.nobar { bottom: 64px; }
+  .social { position: absolute; left: 0; bottom: 0; height: 92px; display: -webkit-inline-box; display: inline-flex; -webkit-box-align: center; align-items: center;
+            padding: 0 34px 0 16px; border-radius: 16px 16px 0 0; background: linear-gradient(90deg, #22155f 0%, #3f327e 100%);
+            box-shadow: 0 -8px 30px rgba(10, 6, 40, .35); border-top: 4px solid #06a099;
+            -webkit-transform: translateY(110%); transform: translateY(110%);
+            -webkit-transition: -webkit-transform .7s cubic-bezier(.2,.8,.2,1); transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+  .social-wrap.nobar .social { border-radius: 16px; }
+  .social.on { -webkit-transform: translateY(0); transform: translateY(0); }
+  .social-icon { width: 60px; height: 60px; border-radius: 16px; display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; -webkit-box-pack: center; justify-content: center; margin-right: 22px; flex: none; }
+  .social-icon svg { width: 38px; height: 38px; }
+  .social-icon.instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%); }
+  .social-icon.facebook { background: #1877f2; }
+  .social-icon.tiktok { background: #000; }
+  .social-icon.youtube { background: #ff0000; }
+  .social-icon.x { background: #000; }
+  .social-icon.website { background: #06a099; }
+  .social-handle { color: #fff; font-size: 44px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
   .label {
     flex: none; display: flex; align-items: center; padding: 0 16px;
     background: #06a099; color: #fff; font-weight: 800; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
@@ -146,6 +167,7 @@
   </div>
 
   <!-- Tickertape onderin -->
+  <div class="social-wrap" id="socialWrap"><div class="social" id="social"><div class="social-icon" id="socialIcon"></div><div class="social-handle" id="socialHandle"></div></div></div>
   <div class="bar" id="bar">
     <div class="label"><span id="label">RTV PURMEREND</span></div>
     <div class="clock" id="clock">--:--</div>
@@ -168,9 +190,10 @@
   var previewParam = params.get('preview');
   var PREVIEW_NEWS = previewParam === 'news';
   if (PREVIEW_NEWS) { SHOW_TICKER = false; SHOW_NP = false; SHOW_NEWS = true; }
-  var PREVIEW_TICKER = previewParam === '1' || previewParam === 'ticker' || previewParam === 'all';
+  var PREVIEW_SOCIAL = previewParam === 'social';
+  var PREVIEW_TICKER = previewParam === '1' || previewParam === 'ticker' || previewParam === 'all' || PREVIEW_SOCIAL;
   var PREVIEW_NP = previewParam === '1' || previewParam === 'nowplaying' || previewParam === 'all';
-  if (previewParam === 'ticker') SHOW_NP = false;
+  if (previewParam === 'ticker' || previewParam === 'social') SHOW_NP = false;
   if (previewParam === 'nowplaying') SHOW_TICKER = false;
   var ALWAYS = params.get('always') === '1';
   var DEBUG = params.get('debug') === '1';
@@ -240,6 +263,34 @@
     T.loopWidth = T.track.scrollWidth / 2;
     debugInfo.build = 'lus ' + Math.round(T.loopWidth) + ' px';
   }
+  /* ================= Social pop-up ================= */
+  var SOCIAL_ICONS = {
+    instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="#fff" stroke="none"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3z"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3c-1.4.1-2.6-.3-3.9-1.1v6c0 3.6-2.9 6.1-6.3 5.8-3.6-.3-5.7-3.9-4.6-7.2.8-2.4 3.2-4 5.9-3.7v3.2c-.4-.1-.8-.2-1.2-.1-1.4.1-2.4 1.3-2.2 2.7.2 1.6 1.8 2.6 3.3 2.1 1.1-.3 1.8-1.3 1.8-2.5V3h3.3z"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M9.5 8.3v7.4l6.4-3.7z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>',
+    website: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>'
+  };
+  var S = { wrap: document.getElementById('socialWrap'), el: document.getElementById('social'), icon: document.getElementById('socialIcon'),
+            handle: document.getElementById('socialHandle'), key: '', on: false, suppressed: false, data: null };
+  function socialApply(sd) {
+    S.data = sd || null;
+    var show = !!(sd && (sd.visible || PREVIEW_SOCIAL) && sd.handle) && !S.suppressed && SHOW_TICKER;
+    if (sd) {
+      var key = sd.platform + '|' + sd.handle;
+      if (key !== S.key) {
+        S.key = key;
+        var p = SOCIAL_ICONS[sd.platform] ? sd.platform : 'instagram';
+        S.icon.className = 'social-icon ' + p;
+        S.icon.innerHTML = SOCIAL_ICONS[p];
+        S.handle.textContent = sd.handle;
+      }
+    }
+    var barOn = T.bar.className.indexOf(' on') > -1;
+    S.wrap.className = 'social-wrap' + (barOn ? '' : ' nobar');
+    if (show !== S.on) { S.on = show; S.el.className = 'social' + (show ? ' on' : ''); }
+  }
   function tickerApply(d) {
     T.label.textContent = d.label || '';
     T.label.parentNode.style.display = d.label ? '' : 'none';
@@ -251,6 +302,7 @@
     var key = JSON.stringify(d.items || []);
     if (key !== T.key) { T.key = key; if (!T.loopWidth) { tickerBuild(d.items || []); T.x = 0; } else T.pending = d.items || []; }
     tickerApplyVisible();
+    socialApply(d.social);
   }
   if (SHOW_TICKER) {
     setInterval(tickClock, 1000); tickClock();
@@ -397,8 +449,9 @@
     T.override = SHOW_NP ? null : true;   // alleen-ticker: play = in beeld (zoals voorheen); overlay: beheerpagina bepaalt
     tickerApplyVisible();
     N.suppressed = false; if (SHOW_NP && npTrack()) npShow(true);
+    S.suppressed = false; socialApply(S.data);
   };
-  window.stop = function () { T.override = false; tickerApplyVisible(); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
+  window.stop = function () { T.override = false; tickerApplyVisible(); S.suppressed = true; socialApply(S.data); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
   window.next = function () { N.suppressed = false; npShow(true); };
   window.update = function (data) { try { var d = JSON.parse(data); if (d.label !== undefined) T.label.textContent = d.label; } catch (e) {} };
   window.remove = function () { window.stop(); };
