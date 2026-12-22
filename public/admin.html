@@ -470,22 +470,13 @@
         <!-- ===== Input Luisteraars ===== -->
         <section class="view" data-view="luisteraars" aria-labelledby="h-luisteraars" hidden>
           <div class="page-head">
-            <div><h1 id="h-luisteraars">Input Luisteraars</h1><p>Aanvragen en tips van je luisteraars, en wat er nu op de radio is.</p></div>
+            <div><h1 id="h-luisteraars">Input Luisteraars</h1><p>Aanvragen en tips van je luisteraars.</p></div>
           </div>
 
           <div class="stats">
             <div class="stat"><b id="sReq">0</b><span class="muted small">nieuwe aanvragen</span></div>
             <div class="stat"><b id="sTip">0</b><span class="muted small">nieuwe tips</span></div>
           </div>
-
-          <section class="card">
-            <div class="card-head"><h2>Nu op de radio</h2><span class="small muted" id="npSource"></span></div>
-            <div class="now" id="npNow"></div>
-            <label for="npSearch">Zelf instellen: zoek een nummer</label>
-            <input id="npSearch" type="search" placeholder="Zoek op Deezer…" autocomplete="off">
-            <ul class="results" id="npResults"></ul>
-            <div class="actions"><button class="btn ghost sm" id="npClear">Leegmaken</button></div>
-          </section>
 
           <div class="tabs" role="tablist">
             <button class="tab" role="tab" aria-controls="pReq" aria-selected="true">Aanvragen</button>
@@ -1189,14 +1180,6 @@ function render() {
   $('#navCount').hidden = !(newReq + newTip);
   $('#navCount').textContent = newReq + newTip;
   $('#navCount').setAttribute('aria-label', `${newReq + newTip} nieuw`);
-
-  // Nu op de radio
-  $('#npSource').textContent = { aeron: 'automatisch via AerOn', playlist: 'uit je playlist', recognized: 'herkend uit de stream', stream: 'automatisch uit de stream', manual: 'handmatig ingesteld' }[nowPlaying?.source] || '';
-  $('#npNow').innerHTML = nowPlaying
-    ? `${nowPlaying.cover ? `<img class="cover" src="${esc(nowPlaying.cover)}" alt="">` : '<div class="cover"></div>'}
-       <div><p class="now-title">${esc(nowPlaying.title)}</p><p class="now-artist">${esc(nowPlaying.artist)}</p></div>`
-    : '<p class="muted">Niets ingesteld. Luisteraars zien nu "RTV Purmerend – Luister live mee".</p>';
-  $('#npClear').hidden = !nowPlaying || nowPlaying.source !== 'manual';
 
   // Muziekherkenning
   const rc = data.recognition || {};
@@ -2160,26 +2143,6 @@ document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', (
 }));
 $('#showDoneReq').onchange = render;
 $('#showDoneTip').onchange = render;
-
-// Nu op de radio handmatig zoeken
-let npTimer;
-$('#npSearch').addEventListener('input', e => {
-  clearTimeout(npTimer);
-  const q = e.target.value.trim();
-  if (q.length < 2) { $('#npResults').innerHTML = ''; return; }
-  npTimer = setTimeout(async () => {
-    const list = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json();
-    $('#npResults').innerHTML = list.map((t, i) => `<li><button type="button" class="result" data-np="${i}">
-      <img src="${esc(t.cover)}" alt=""><span><span class="t">${esc(t.title)}</span><span class="a">${esc(t.artist)}</span></span></button></li>`).join('');
-    $('#npResults').querySelectorAll('[data-np]').forEach(btn => btn.onclick = async () => {
-      const t = list[btn.dataset.np];
-      await api('/api/admin/now-playing', 'POST', { title: t.title, artist: t.artist, cover: t.cover });
-      $('#npSearch').value = ''; $('#npResults').innerHTML = '';
-      load();
-    });
-  }, 300);
-});
-$('#npClear').onclick = async () => { await api('/api/admin/now-playing', 'POST', {}); load(); };
 
 // Muziekherkenning
 $('#recogStart').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: Number($('#recogMinutes').value) }); load(); };
