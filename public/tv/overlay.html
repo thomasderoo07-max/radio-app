@@ -13,6 +13,8 @@
     /tv/overlay      beide graphics        →  PLAY 1-20 [HTML] "https://<jouw-app>/tv/overlay"
     /tv/ticker       alleen de tickertape
     /tv/nowplaying   alleen de Now Playing
+  Verder in beeld te zetten vanuit de beheerpagina: laatste nieuws, straks in de uitzending, groetjes en social pop-up.
+  Het thema (kerst, Koningsdag …) komt uit themes.js.
   Opties:  ?preview=ticker | ?preview=nowplaying | ?preview=1   vast in beeld als voorbeeld (beheerpagina)
            ?always=1   tickertape altijd in beeld
   CasparCG-templatefuncties: play() = weer bedienen vanuit de beheerpagina (en Now Playing tonen),
@@ -21,7 +23,8 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-<style>
+<script src="/themes.js"></script>
+<style data-base>
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
   .hidden-part { display: none !important; }
@@ -160,6 +163,33 @@
   @keyframes eq { 0%, 100% { height: 5px; } 50% { height: 16px; } }
   .np-title { font-size: 34px; font-weight: 800; line-height: 1.15; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .np-artist { font-size: 24px; font-weight: 600; color: rgba(255,255,255,.8); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ===== Laatste nieuws: rode balk over de tickertape heen (altijd rood, bij elk thema) ===== */
+  .brk { position: absolute; left: 96px; right: 96px; bottom: 64px; height: 92px; display: flex; align-items: stretch; border-radius: 14px; overflow: hidden; z-index: 4;
+         background: linear-gradient(90deg, #a50e22 0%, #c8152c 100%); box-shadow: 0 10px 44px rgba(60, 0, 10, .55);
+         -webkit-transform: translateY(180px); transform: translateY(180px); opacity: 0;
+         -webkit-transition: -webkit-transform .55s cubic-bezier(.2,.8,.2,1), opacity .35s ease; transition: transform .55s cubic-bezier(.2,.8,.2,1), opacity .35s ease; }
+  .brk.on { -webkit-transform: translateY(0); transform: translateY(0); opacity: 1; }
+  .brk-label { flex: none; display: flex; align-items: center; padding: 0 28px; background: #fff; color: #a50e22; font-size: 31px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; position: relative; z-index: 2; }
+  .brk-label i { display: block; width: 16px; height: 16px; border-radius: 50%; background: #c8152c; margin-right: 16px; -webkit-animation: brkp 1.2s ease-in-out infinite; animation: brkp 1.2s ease-in-out infinite; }
+  @-webkit-keyframes brkp { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+  @keyframes brkp { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+  .brk-view { position: relative; flex: 1; overflow: hidden; }
+  .brk-text { position: absolute; left: 30px; top: 0; height: 92px; line-height: 92px; color: #fff; font-size: 40px; font-weight: 700; white-space: nowrap; }
+
+  /* ===== Straks in de uitzending (linksboven) ===== */
+  .soon { position: absolute; left: 96px; top: 54px; min-width: 420px; max-width: 900px; padding: 20px 34px 22px 30px; border-radius: 18px;
+          background: linear-gradient(135deg, #22155f 0%, #3f327e 100%); box-shadow: 0 14px 44px rgba(10, 6, 40, .5); color: #fff;
+          -webkit-transform: translateX(-140px); transform: translateX(-140px); opacity: 0;
+          -webkit-transition: -webkit-transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease; transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease; }
+  .soon.on { -webkit-transform: translateX(0); transform: translateX(0); opacity: 1; }
+  .soon:before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 6px; border-radius: 0 4px 4px 0; background: #06a099; }
+  .soon-label { color: #5fe3d9; font-size: 20px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .soon-row { display: flex; align-items: baseline; margin-top: 10px; }
+  .soon-time { flex: none; min-width: 106px; margin-right: 20px; color: #5fe3d9; font-size: 34px; font-weight: 800; }
+  .soon-text { font-size: 34px; font-weight: 700; line-height: 1.25; }
+  .soon.one .soon-time { font-size: 42px; min-width: 0; }
+  .soon.one .soon-text { font-size: 42px; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -185,6 +215,9 @@
     </div>
   </div>
 
+  <!-- Straks in de uitzending linksboven -->
+  <div class="soon" id="soon"><div class="soon-label">Straks in de uitzending</div><div id="soonRows"></div></div>
+
   <!-- Tickertape onderin -->
   <div class="shout-wrap" id="shoutWrap"><div class="shout" id="shout"><div class="shout-label" id="shoutLabel"></div><div class="shout-text" id="shoutText"></div><div class="shout-song" id="shoutSong"></div></div></div>
   <div class="social-wrap" id="socialWrap"><div class="social" id="social"><div class="social-icon" id="socialIcon"></div><div class="social-handle" id="socialHandle"></div></div></div>
@@ -193,6 +226,8 @@
     <div class="clock" id="clock">--:--</div>
     <div class="scroller"><div class="track" id="track"></div></div>
   </div>
+  <!-- Laatste nieuws, over de tickertape heen -->
+  <div class="brk" id="brk"><div class="brk-label"><i></i>LAATSTE NIEUWS</div><div class="brk-view" id="brkView"><div class="brk-text" id="brkText"></div></div></div>
 </div>
 
 <script>
@@ -212,9 +247,11 @@
   if (PREVIEW_NEWS) { SHOW_TICKER = false; SHOW_NP = false; SHOW_NEWS = true; }
   var PREVIEW_SOCIAL = previewParam === 'social';
   var PREVIEW_SHOUT = previewParam === 'shoutout';
-  var PREVIEW_TICKER = previewParam === '1' || previewParam === 'ticker' || previewParam === 'all' || PREVIEW_SOCIAL || PREVIEW_SHOUT;
-  var PREVIEW_NP = previewParam === '1' || previewParam === 'nowplaying' || previewParam === 'all';
-  if (previewParam === 'ticker' || previewParam === 'social' || PREVIEW_SHOUT) SHOW_NP = false;
+  var PREVIEW_BRK = previewParam === 'breaking', PREVIEW_SOON = previewParam === 'upcoming';
+  var PREVIEW_LOOK = previewParam === 'look'; // voorbeeld van een thema: balk, plaat en groet samen
+  var PREVIEW_TICKER = PREVIEW_BRK || PREVIEW_SOON || PREVIEW_LOOK || previewParam === '1' || previewParam === 'ticker' || previewParam === 'all' || PREVIEW_SOCIAL || PREVIEW_SHOUT;
+  var PREVIEW_NP = PREVIEW_LOOK || previewParam === '1' || previewParam === 'nowplaying' || previewParam === 'all';
+  if (previewParam === 'ticker' || previewParam === 'social' || PREVIEW_SHOUT || PREVIEW_BRK || PREVIEW_SOON) SHOW_NP = false;
   if (previewParam === 'nowplaying') SHOW_TICKER = false;
   var ALWAYS = params.get('always') === '1';
   var DEBUG = params.get('debug') === '1';
@@ -237,6 +274,7 @@
   var stage = document.getElementById('stage');
   if (!SHOW_TICKER) document.getElementById('bar').className += ' hidden-part';
   if (!SHOW_NP) document.getElementById('card').className += ' hidden-part';
+  if (!SHOW_TICKER) { document.getElementById('soon').className += ' hidden-part'; document.getElementById('brk').className += ' hidden-part'; }
 
   function fit() {
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
@@ -318,7 +356,7 @@
         S.handle.textContent = sd.handle;
       }
     }
-    var barOn = T.bar.className.indexOf(' on') > -1;
+    var barOn = B.on || T.bar.className.indexOf(' on') > -1;
     S.wrap.className = 'social-wrap' + (barOn ? '' : ' nobar');
     if (show !== S.on) { S.on = show; S.el.className = 'social' + (show ? ' on' : ''); }
     shoutApply(SH.data);
@@ -328,15 +366,15 @@
   var SH = { wrap: document.getElementById('shoutWrap'), el: document.getElementById('shout'), label: document.getElementById('shoutLabel'),
              text: document.getElementById('shoutText'), song: document.getElementById('shoutSong'), on: false, token: -1, data: null, timer: null };
   function shoutFill(d) {
-    SH.label.textContent = d.name ? 'Groetjes van ' + d.name : 'Groetjes';
+    SH.label.textContent = d.label ? d.label : d.name ? 'Groetjes van ' + d.name : 'Groetjes';
     SH.text.textContent = d.text || '';
     SH.song.textContent = d.song ? '\u266B ' + d.song : '';
   }
   function shoutApply(d) {
     SH.data = d || null;
-    if (PREVIEW_SHOUT && d && !d.name && !d.text) d = { visible: true, name: 'Marja', text: 'Groetjes aan iedereen in de Wheermolen!', song: '', token: 0 };
-    var show = !!(d && (d.visible || PREVIEW_SHOUT) && (d.name || d.text)) && !S.suppressed && SHOW_TICKER;
-    var barOn = T.bar.className.indexOf(' on') > -1;
+    if (PREVIEW_LOOK || (PREVIEW_SHOUT && d && !d.name && !d.text)) d = { visible: true, name: 'Marja', text: 'Groetjes aan iedereen in de Wheermolen!', song: '', token: 0 };
+    var show = !!(d && (d.visible || PREVIEW_SHOUT || PREVIEW_LOOK) && (d.name || d.text)) && !S.suppressed && SHOW_TICKER;
+    var barOn = B.on || T.bar.className.indexOf(' on') > -1;
     SH.wrap.className = 'shout-wrap' + (barOn ? '' : ' nobar') + (S.on ? ' up' : '');
     if (show && SH.on && d.token !== SH.token) {
       // Nieuwe groet terwijl er al een staat: eerst wegschuiven, dan de nieuwe tonen
@@ -347,7 +385,53 @@
     if (show && !SH.on) { clearTimeout(SH.timer); shoutFill(d); SH.token = d.token; }
     if (show !== SH.on) { SH.on = show; SH.el.className = 'shout' + (show ? ' on' : ''); }
   }
+  /* ================= Laatste nieuws ================= */
+  var B = { el: document.getElementById('brk'), view: document.getElementById('brkView'), text: document.getElementById('brkText'), on: false, token: null, x: 0, loop: 0, wait: 0, data: null };
+  function brkFill(txt) {
+    B.x = 0; B.loop = 0; B.wait = 2.5;
+    B.text.textContent = txt; B.text.style.webkitTransform = B.text.style.transform = 'none';
+    var w = B.text.scrollWidth, room = B.view.offsetWidth - 60;
+    if (w > room) { // past niet: doorschuiven zoals een tickertape
+      B.text.innerHTML = '<span>' + esc(txt) + '</span><span style="padding:0 60px;opacity:.6">+++</span><span>' + esc(txt) + '</span>';
+      B.loop = B.text.children[2].offsetLeft - B.text.children[0].offsetLeft;
+    }
+  }
+  function brkApply(d) {
+    B.data = d || null;
+    if (PREVIEW_BRK && !(d && d.text)) d = { text: 'Hier komt het laatste nieuws in beeld', token: 0 };
+    var show = !!(d && (previewParam ? PREVIEW_BRK : d.visible) && d.text) && !S.suppressed && SHOW_TICKER;
+    if (show && (!B.on || d.token !== B.token || d.text !== B.shownText)) { brkFill(d.text); B.token = d.token; B.shownText = d.text; }
+    if (show !== B.on) { B.on = show; B.el.className = 'brk' + (show ? ' on' : '') + (SHOW_TICKER ? '' : ' hidden-part'); }
+  }
+  function brkMove(dt) {
+    if (!B.on || !B.loop) return;
+    if (B.wait > 0) { B.wait -= dt; return; }          // eerst even stil, zodat het begin leesbaar is
+    B.x -= 190 * dt;
+    if (-B.x >= B.loop) { B.x = 0; B.wait = 2; }
+    B.text.style.webkitTransform = B.text.style.transform = 'translate3d(' + B.x.toFixed(2) + 'px,0,0)';
+  }
+
+  /* ================= Straks in de uitzending ================= */
+  var ST = { el: document.getElementById('soon'), rows: document.getElementById('soonRows'), on: false, token: null, data: null, timer: null };
+  function soonApply(d) {
+    ST.data = d || null;
+    if (PREVIEW_SOON && !(d && d.items && d.items.length)) d = { items: [{ time: '13:15', text: 'Interview met de burgemeester' }], token: 0 };
+    var show = !!(d && (previewParam ? PREVIEW_SOON : d.visible) && d.items && d.items.length) && !S.suppressed && SHOW_TICKER;
+    if (show && ST.on && d.token !== ST.token) { // iets anders tonen: eerst wegschuiven
+      ST.on = false; ST.el.className = 'soon' + (d.items.length === 1 ? ' one' : ''); clearTimeout(ST.timer);
+      ST.timer = setTimeout(function () { soonApply(ST.data); }, 650); return;
+    }
+    if (show && !ST.on) {
+      clearTimeout(ST.timer); ST.token = d.token;
+      ST.rows.innerHTML = d.items.map(function (i) { return '<div class="soon-row">' + (i.time ? '<div class="soon-time">' + esc(i.time) + '</div>' : '') + '<div class="soon-text">' + esc(i.text) + '</div></div>'; }).join('');
+      ST.el.className = 'soon' + (d.items.length === 1 ? ' one' : ''); ST.el.offsetWidth;
+    }
+    if (show !== ST.on) { ST.on = show; ST.el.className = 'soon' + (ST.rows.children.length === 1 ? ' one' : '') + (show ? ' on' : '') + (SHOW_TICKER ? '' : ' hidden-part'); }
+  }
+  function lookApply(l) { if (window.RadioThemes) RadioThemes.use('tv', l); }
+
   function tickerApply(d) {
+    lookApply(d.look);
     T.label.textContent = d.label || '';
     T.label.parentNode.style.display = d.label ? '' : 'none';
     T.clock.className = d.showClock ? 'clock' : 'clock off';
@@ -358,6 +442,7 @@
     var key = JSON.stringify(d.items || []);
     if (key !== T.key) { T.key = key; if (!T.loopWidth) { tickerBuild(d.items || []); T.x = 0; } else T.pending = d.items || []; }
     tickerApplyVisible();
+    brkApply(d.breaking); soonApply(d.upcoming);
     SH.data = d.shoutout || null;
     socialApply(d.social);
   }
@@ -376,6 +461,7 @@
         if (-T.x >= T.loopWidth) { T.x += T.loopWidth; if (T.pending) { tickerBuild(T.pending); T.pending = null; T.x = 0; } }
         T.track.style.webkitTransform = T.track.style.transform = 'translate3d(' + T.x.toFixed(2) + 'px,0,0)';
       }
+      brkMove(dt);
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -487,6 +573,7 @@
   }
   function tvApply(d) { // één live-verbinding voor Now Playing én nieuws
     if (d.serverNow) N.offset = d.serverNow - Date.now();
+    lookApply(d.look);
     newsApply(d.news || null);
     if (SHOW_NP) npApply(d);
   }
@@ -506,9 +593,9 @@
     T.override = SHOW_NP ? null : true;   // alleen-ticker: play = in beeld (zoals voorheen); overlay: beheerpagina bepaalt
     tickerApplyVisible();
     N.suppressed = false; if (SHOW_NP && npTrack()) npShow(true);
-    S.suppressed = false; socialApply(S.data);
+    S.suppressed = false; brkApply(B.data); soonApply(ST.data); socialApply(S.data);
   };
-  window.stop = function () { T.override = false; tickerApplyVisible(); S.suppressed = true; socialApply(S.data); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
+  window.stop = function () { T.override = false; tickerApplyVisible(); S.suppressed = true; brkApply(B.data); soonApply(ST.data); socialApply(S.data); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
   window.next = function () { N.suppressed = false; npShow(true); };
   window.update = function (data) { try { var d = JSON.parse(data); if (d.label !== undefined) T.label.textContent = d.label; } catch (e) {} };
   window.remove = function () { window.stop(); };

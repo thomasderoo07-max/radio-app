@@ -1,0 +1,336 @@
+// Thema's (kerst, oud en nieuw, Koningsdag, zomer, herfst) voor de luisterapp, de TV-overlay en de studioschermen.
+// Eén bron voor alles: kleuren, slingers, decors en bewegende effecten. Kiezen doe je in de beheerpagina onder "Thema's".
+// Let op: geschreven zonder nieuwe JavaScript-syntax en zonder CSS-variabelen in de TV-delen, omdat CasparCG een oudere Chromium gebruikt.
+(function () {
+  var THEMES = [
+    { id: 'standaard', name: 'Standaard', desc: 'De vaste huisstijl van RTV Purmerend' },
+    { id: 'kerst', name: 'Kerst', desc: 'Dennengroen en rood, lampjes, sneeuw en een besneeuwd dorp', fx: 'snow', blink: true,
+      tv: { deep: '#071f16', a: '#0c3324', b: '#114633', c: '#1a6147', soft: '#bfe0cf', accent: '#c4162f', ink: '#ffffff', glow: '#ffd77a' },
+      light: { accent: '#b3122b', brandLight: '#fdecee', bg: '#f5f8f6', surface2: '#edf3ef', line: '#dfe9e3', teal: '#0f6b48' },
+      dark: { accent: '#d32f47', brandLight: '#43141c', bg: '#07150f', surface: '#0e241a', surface2: '#173426', line: '#224836', muted: '#a3bdb0', teal: '#ffd77a' } },
+    { id: 'oudennieuw', name: 'Oud en nieuw', desc: 'Middernachtblauw en goud, met vuurwerk boven de stad', fx: 'fireworks', blink: true,
+      tv: { deep: '#070a20', a: '#0d1233', b: '#182052', c: '#263277', soft: '#c3caf0', accent: '#e0ac34', ink: '#17132b', glow: '#ffe08a' },
+      light: { accent: '#263277', brandLight: '#e9ecfb', bg: '#f6f7fc', surface2: '#eef0f8', line: '#e0e4f2', teal: '#86610a' },
+      dark: { accent: '#5a68d6', brandLight: '#1b2355', bg: '#070a1c', surface: '#101535', surface2: '#1a2149', line: '#29326a', muted: '#a5abcf', teal: '#ffe08a' } },
+    { id: 'koningsdag', name: 'Koningsdag', desc: 'Oranje boven, met vlaggetjes, wimpels en confetti', fx: 'confetti',
+      tv: { deep: '#6b2600', a: '#963800', b: '#b34600', c: '#cc5600', soft: '#ffe3c9', accent: '#1c4a9c', ink: '#ffffff', glow: '#ffe9c4' },
+      light: { accent: '#bd4a00', brandLight: '#fff0e2', bg: '#fdf8f3', surface2: '#f8efe6', line: '#f0e2d4', teal: '#1c4a9c' },
+      dark: { accent: '#cf5600', brandLight: '#4a2208', bg: '#1a0d04', surface: '#2a170a', surface2: '#3b2211', line: '#54331b', muted: '#ccb29c', teal: '#ffb067' } },
+    { id: 'zomer', name: 'Zomer', desc: 'Zeeblauw en zonnig geel, met lampionnen, golven en zeilbootjes', fx: 'sun', blink: true,
+      tv: { deep: '#033a52', a: '#04506e', b: '#066583', c: '#0b7c93', soft: '#cdeef2', accent: '#ff8a4c', ink: '#3a1400', glow: '#ffe27a' },
+      light: { accent: '#07708f', brandLight: '#e2f4f8', bg: '#f4fafb', surface2: '#e9f4f6', line: '#d8eaee', teal: '#a8480f' },
+      dark: { accent: '#0c80a1', brandLight: '#0b3a4b', bg: '#04161e', surface: '#0a2530', surface2: '#113543', line: '#1b4a5b', muted: '#9fbfca', teal: '#ffe27a' } },
+    { id: 'herfst', name: 'Herfst', desc: 'Warm bruin en amber, met vallende bladeren', fx: 'leaves',
+      tv: { deep: '#2a1207', a: '#40200e', b: '#5d2d12', c: '#7e3f17', soft: '#efd9c3', accent: '#e0902f', ink: '#2a1204', glow: '#ffcf87' },
+      light: { accent: '#98460f', brandLight: '#fbeee1', bg: '#fbf8f4', surface2: '#f4ede4', line: '#eadfd2', teal: '#7a5410' },
+      dark: { accent: '#b3561a', brandLight: '#4a260f', bg: '#170c05', surface: '#27160b', surface2: '#382112', line: '#50321d', muted: '#c4ab97', teal: '#ffcf87' } }
+  ];
+  function get(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return THEMES[0]; }
+
+  function rgb(hex) { return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)]; }
+  function rgba(hex, a) { return 'rgba(' + rgb(hex).join(',') + ',' + a + ')'; }
+  function uri(svg) { return 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")'; }
+  function svg(w, h, body, extra) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"' + (extra || '') + '>' + body + '</svg>'; }
+  function n1(v) { return Math.round(v * 10) / 10; }
+
+  /* ================= Slingers ================= */
+  var LEAF = 'M0 -10 C6 -8 9 -2 7 4 C5 9 2 11 0 14 C-2 11 -5 9 -7 4 C-9 -2 -6 -8 0 -10Z';
+  function star(r, fill) {
+    var p = '';
+    for (var i = 0; i < 10; i++) { var a = Math.PI * i / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; p += (i ? 'L' : 'M') + n1(Math.cos(a) * q) + ' ' + n1(Math.sin(a) * q); }
+    return '<path d="' + p + 'Z" fill="' + fill + '"/>';
+  }
+  // Eén onderdeel van de slinger, hangend aan het punt (0,0). i = volgnummer.
+  var HANG = {
+    kerst: function (i) {
+      var c = ['#ff5252', '#ffd25e', '#52d69a', '#6fb7ff'][i % 4];
+      return '<circle cx="0" cy="13" r="15" fill="' + c + '" opacity=".22"/><rect x="-3.5" y="0" width="7" height="6" rx="1.5" fill="#2b3a33"/>' +
+        '<path d="M0 25 C-8 20 -8 9 -4 5 L4 5 C8 9 8 20 0 25Z" fill="' + c + '"/><ellipse cx="-2.4" cy="12" rx="1.6" ry="4" fill="#fff" opacity=".65"/>';
+    },
+    oudennieuw: function (i) {
+      return '<path d="M0 0V7" stroke="#e0ac34" stroke-width="1.4"/><g transform="translate(0 16)"><circle r="14" fill="#ffe08a" opacity=".14"/>' +
+        (i % 2 ? '<circle r="6.5" fill="#f1f3ff"/><circle cx="-2" cy="-2" r="2" fill="#fff"/>' : star(11, i % 4 ? '#ffe08a' : '#e9b63f')) + '</g>';
+    },
+    koningsdag: function (i) {
+      var c = ['#d22c3a', '#ffffff', '#2458b3', '#ff9a2e'][i % 4];
+      return '<path d="M-13 -1L13 -1L0 27Z" fill="' + c + '"/><path d="M-13 -1L13 -1L11.5 2.5L-11.5 2.5Z" fill="#000" opacity=".13"/>';
+    },
+    zomer: function (i) {
+      var c = ['#ffd75e', '#ff8a5c', '#ff6f91', '#7fe0c8'][i % 4];
+      return '<circle cx="0" cy="15" r="18" fill="' + c + '" opacity=".18"/><path d="M0 0V5" stroke="#fff" stroke-width="1.4"/><ellipse cx="0" cy="15" rx="12" ry="10.5" fill="' + c + '"/>' +
+        '<path d="M-9.5 9.5H9.5M-11.6 15H11.6M-9.5 20.5H9.5" stroke="#fff" stroke-width="1.1" opacity=".55"/><rect x="-4" y="3.5" width="8" height="2.6" rx="1" fill="#7a4a21"/>';
+    },
+    herfst: function (i) {
+      var c = ['#e8902c', '#c8501d', '#f0bd4a', '#9c3b1a'][i % 4];
+      return '<g transform="rotate(' + [18, -24, 10, -14][i % 4] + ') translate(0 12)"><path d="' + LEAF + '" transform="scale(1.05)" fill="' + c + '"/><path d="M0 -12V11M0 -2L4 -5M0 -2L-4 -5M0 4L4.4 .6M0 4L-4.4 .6" stroke="#4a200c" stroke-width="1.1" fill="none" opacity=".55"/></g>';
+    }
+  };
+  var WIRE = { kerst: '#20352b', oudennieuw: '#e0ac34', koningsdag: '#fff4e6', zomer: '#eafcff', herfst: '#5b3a1c' };
+  // Herhaalbare tegel. phase: 0/1 = om en om (voor twinkelen), null = alles in één.
+  function garland(id, o) {
+    var body = '', w = o.w, n = o.n, top = o.top || 0;
+    if (o.phase !== 1) body += '<path d="M0 ' + top + 'Q' + (w / 2) + ' ' + (top + o.sag * 2) + ' ' + w + ' ' + top + '" fill="none" stroke="' + WIRE[id] + '" stroke-width="' + n1(2 * o.scale) + '"/>';
+    for (var i = 0; i < n; i++) {
+      if (o.phase !== null && o.phase !== undefined && i % 2 !== o.phase) continue;
+      var t = (i + .5) / n, y = top + 4 * o.sag * t * (1 - t), ang = Math.atan2(4 * o.sag * (1 - 2 * t), w) * 180 / Math.PI;
+      body += '<g transform="translate(' + n1(w * t) + ' ' + n1(y) + ') rotate(' + n1(id === 'koningsdag' ? ang : 0) + ') scale(' + o.scale + ')">' + HANG[id](i) + '</g>';
+    }
+    return uri(svg(w, o.h, body));
+  }
+  function snowCap(w, h) { // laagje sneeuw op de rand van een balk
+    var k = w / 240;
+    return uri(svg(w, h, '<g transform="scale(' + k + ' ' + (h / 24) + ')"><path d="M0 15C14 5 30 4 46 9C62 2 84 3 98 9C112 4 128 5 140 10C156 2 180 2 194 8C212 4 228 7 240 15L240 19C232 24 226 18 218 19C208 25 198 23 190 18C176 21 170 25 160 19C146 18 138 24 126 19C112 18 104 25 92 19C78 19 70 24 58 19C44 18 36 25 24 19C14 18 8 23 0 19Z" fill="#fff"/><path d="M0 17C20 14 40 16 60 15S110 17 130 15S200 17 240 17L240 19C232 24 226 18 218 19C208 25 198 23 190 18C176 21 170 25 160 19C146 18 138 24 126 19C112 18 104 25 92 19C78 19 70 24 58 19C44 18 36 25 24 19C14 18 8 23 0 19Z" fill="#cfe4ee"/></g>'));
+  }
+
+  /* ================= Losse versiering (100 × 100) ================= */
+  var ORN = {
+    kerst: '<g transform="rotate(-14 50 50)"><path d="M16 72C18 36 40 12 66 14C84 16 94 32 92 50C84 40 76 40 72 46C77 54 80 63 80 72Z" fill="#d11a34"/><path d="M58 26C68 30 74 38 72 46C77 54 80 63 80 72H66C68 54 66 38 58 26Z" fill="#9f1026" opacity=".7"/><circle cx="92" cy="54" r="9.5" fill="#fff"/><circle cx="89.5" cy="51.5" r="4" fill="#e3eef3"/><rect x="8" y="66" width="80" height="19" rx="9.5" fill="#fff"/><path d="M12 78Q48 84 84 78Q80 85 74 85H18Q13 84 12 78Z" fill="#d5e4eb"/></g>',
+    oudennieuw: '<g transform="translate(47 50)">' + star(36, '#ffd35c') + '' + star(22, '#ffe9a6') + '</g><g transform="translate(84 22)">' + star(11, '#fff2c4') + '</g><g transform="translate(14 82)">' + star(9, '#fff2c4') + '</g>',
+    koningsdag: '<g transform="rotate(-12 50 50)"><path d="M12 76L6 34L30 52L50 18L70 52L94 34L88 76Z" fill="#ffb21f"/><path d="M50 18L70 52L94 34L88 76H50Z" fill="#f08c00" opacity=".55"/><rect x="11" y="72" width="78" height="14" rx="4" fill="#ffc94d"/><circle cx="6" cy="32" r="6" fill="#d22c3a"/><circle cx="50" cy="15" r="7" fill="#fff"/><circle cx="94" cy="32" r="6" fill="#2458b3"/><circle cx="30" cy="79" r="4" fill="#d22c3a"/><circle cx="50" cy="79" r="4" fill="#fff"/><circle cx="70" cy="79" r="4" fill="#2458b3"/></g>',
+    zomer: (function () {
+      var r = '';
+      for (var i = 0; i < 12; i++) r += '<path d="M46 14L50 1L54 14Z" transform="rotate(' + (i * 30) + ' 50 50)" fill="#ffb52e"/>';
+      return r + '<circle cx="50" cy="50" r="33" fill="#ffd84d"/><circle cx="50" cy="50" r="33" fill="none" stroke="#ffbf2e" stroke-width="3"/><path d="M22 41H78V46C78 55 72 58 66 58C58 58 54 53 53 47H47C46 53 42 58 34 58C28 58 22 55 22 46Z" fill="#20303a"/><path d="M27 44H35L30 52Q27 50 27 44ZM58 44H66L61 53Q58 50 58 44Z" fill="#fff" opacity=".35"/><path d="M38 66Q50 76 62 66" fill="none" stroke="#a85a00" stroke-width="4" stroke-linecap="round"/>';
+    })(),
+    herfst: '<g transform="translate(36 52) rotate(-32) scale(2.9)"><path d="' + LEAF + '" fill="#e8902c"/><path d="M0 -8V17M0 0L4.5 -4M0 0L-4.5 -4M0 6L4.5 2M0 6L-4.5 2" stroke="#7a3410" stroke-width="1" fill="none"/></g><g transform="translate(66 50) rotate(28) scale(2.5)"><path d="' + LEAF + '" fill="#c8451a"/><path d="M0 -8V17M0 0L4.5 -4M0 0L-4.5 -4M0 6L4.5 2M0 6L-4.5 2" stroke="#6b2208" stroke-width="1" fill="none"/></g><g transform="translate(50 78)"><path d="M-10 -4C-10 8 -4 14 0 17C4 14 10 8 10 -4Z" fill="#c98a45"/><path d="M-13 -3C-13 -13 13 -13 13 -3Z" fill="#6d4320"/><path d="M0 -11V-17" stroke="#6d4320" stroke-width="3"/></g>'
+  };
+  function ornament(id) { return ORN[id] ? svg(100, 100, ORN[id], ' style="overflow:visible"') : ''; }
+
+  /* ================= Decor onderaan (1920 × 220) ================= */
+  function seeded(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  function houses(o) { // rij Hollandse gevels
+    var r = seeded(o.seed), x = o.from, out = '';
+    while (x < o.to) {
+      var w = 54 + Math.round(r() * 34), h = 62 + Math.round(r() * 52), y = o.base - h, type = Math.floor(r() * 3), g = '', cap = '';
+      if (type === 0) { g = 'M' + x + ' ' + o.base + 'V' + y + 'L' + (x + w / 2) + ' ' + (y - w * .62) + 'L' + (x + w) + ' ' + y + 'V' + o.base + 'Z'; cap = 'M' + (x - 4) + ' ' + (y + 3) + 'L' + (x + w / 2) + ' ' + (y - w * .62 - 7) + 'L' + (x + w + 4) + ' ' + (y + 3) + 'L' + (x + w - 3) + ' ' + (y + 5) + 'L' + (x + w / 2) + ' ' + (y - w * .62 + 6) + 'L' + (x + 3) + ' ' + (y + 5) + 'Z'; }
+      else if (type === 1) { var s = w / 7; g = 'M' + x + ' ' + o.base + 'V' + y; for (var i = 0; i < 3; i++) g += 'h' + n1(s) + 'v-13'; g += 'h' + n1(s); for (i = 0; i < 3; i++) { g += 'v13h' + n1(s); cap += 'M' + n1(x + i * s) + ' ' + (y - i * 13 - 4) + 'h' + n1(s) + 'v5h-' + n1(s) + 'ZM' + n1(x + w - (i + 1) * s) + ' ' + (y - i * 13 - 4) + 'h' + n1(s) + 'v5h-' + n1(s) + 'Z'; } g += 'V' + o.base + 'Z'; cap += 'M' + n1(x + 3 * s) + ' ' + (y - 43) + 'h' + n1(s) + 'v5h-' + n1(s) + 'Z'; }
+      else { g = 'M' + x + ' ' + o.base + 'V' + y + 'C' + (x + w * .2) + ' ' + y + ' ' + (x + w * .24) + ' ' + (y - 16) + ' ' + (x + w * .26) + ' ' + (y - 30) + 'Q' + (x + w / 2) + ' ' + (y - 48) + ' ' + (x + w * .74) + ' ' + (y - 30) + 'C' + (x + w * .76) + ' ' + (y - 16) + ' ' + (x + w * .8) + ' ' + y + ' ' + (x + w) + ' ' + y + 'V' + o.base + 'Z'; cap = 'M' + n1(x + w * .22) + ' ' + (y - 29) + 'Q' + (x + w / 2) + ' ' + (y - 53) + ' ' + n1(x + w * .78) + ' ' + (y - 29) + 'Q' + (x + w / 2) + ' ' + (y - 43) + ' ' + n1(x + w * .22) + ' ' + (y - 29) + 'Z'; }
+      out += '<path d="' + g + '" fill="' + o.fill[Math.floor(r() * o.fill.length)] + '"/>';
+      if (o.snow) out += '<path d="' + cap + '" fill="#fff"/>';
+      for (var wy = y + 12; wy < o.base - 18; wy += 24) for (var k = 0; k < 2; k++) out += '<rect x="' + n1(x + w * (k ? .6 : .2)) + '" y="' + wy + '" width="' + n1(w * .2) + '" height="13" rx="1.5" fill="' + (r() < o.lit ? o.win : o.dim) + '"/>';
+      if (o.flag && r() < .55) { // vlag met oranje wimpel
+        var fx = x + w / 2, fy = y - 58;
+        out += '<path d="M' + fx + ' ' + (y - 20) + 'V' + (fy - 14) + '" stroke="#5b2a08" stroke-width="2.5"/><path d="M' + fx + ' ' + (fy - 14) + 'q20 5 40 0v4q-20 5 -40 0z" fill="#ffa53a"/><path d="M' + fx + ' ' + fy + 'q18 -5 36 0v8q-18 -5 -36 0z" fill="#d22c3a"/><path d="M' + fx + ' ' + (fy + 8) + 'q18 -5 36 0v8q-18 -5 -36 0z" fill="#fff"/><path d="M' + fx + ' ' + (fy + 16) + 'q18 -5 36 0v8q-18 -5 -36 0z" fill="#2458b3"/>';
+      }
+      x += w + (o.gap ? Math.round(r() * o.gap) : 0);
+    }
+    return out;
+  }
+  function pine(x, y, s, snow) {
+    var p = '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><rect x="-4" y="-10" width="8" height="12" fill="#3a2717"/>';
+    for (var i = 0; i < 3; i++) { var ty = -34 - i * 24, w = 34 - i * 8; p += '<path d="M0 ' + ty + 'L' + w + ' ' + (ty + 28) + 'H-' + w + 'Z" fill="' + ['#0f4a33', '#13593e', '#186a4a'][i] + '"/>' + (snow ? '<path d="M0 ' + ty + 'L' + (w * .5) + ' ' + (ty + 14) + 'Q' + (w * .2) + ' ' + (ty + 11) + ' 0 ' + (ty + 16) + 'Q-' + (w * .2) + ' ' + (ty + 11) + ' -' + (w * .5) + ' ' + (ty + 14) + 'Z" fill="#fff"/>' : ''); }
+    return p + '</g>';
+  }
+  var SCENE = {
+    kerst: function () {
+      var r = seeded(21), t = '';
+      for (var i = 0; i < 26; i++) { var x = i < 13 ? r() * 620 : 1300 + r() * 620; t += pine(Math.round(x), 168 + Math.round(r() * 16), n1(.75 + r() * .7), true); }
+      return '<path d="M0 150Q280 90 620 146T1260 140T1920 120V220H0Z" fill="#2b7a5c" opacity=".55"/>' + houses({ seed: 7, from: 640, to: 1270, base: 182, fill: ['#7d2430', '#5c3a2a', '#31493f', '#8a4a2c'], win: '#ffdf8a', dim: '#ffdf8a', lit: 1, snow: true, gap: 14 }) + t +
+        '<path d="M0 178Q240 156 520 176T1060 174T1540 172T1920 166V220H0Z" fill="#fff"/><path d="M0 200Q300 184 700 200T1400 196T1920 194V220H0Z" fill="#dcebf1"/>';
+    },
+    oudennieuw: function () {
+      return '<path d="M0 160Q480 120 960 156T1920 146V220H0Z" fill="#1d2660" opacity=".8"/>' + houses({ seed: 11, from: -20, to: 1930, base: 220, fill: ['#0a0e2a', '#0e1336', '#121841'], win: '#ffd76a', dim: '#1d2555', lit: .6 });
+    },
+    koningsdag: function () {
+      return '<path d="M0 160Q480 124 960 156T1920 146V220H0Z" fill="#e06a10" opacity=".5"/>' + houses({ seed: 29, from: -20, to: 1930, base: 220, fill: ['#6e2a05', '#7f3306', '#5c2305', '#8e3c0a'], win: '#ffe2ae', dim: '#a9561f', lit: .7, flag: true });
+    },
+    zomer: function () {
+      function wave(y, h, len, fill, op) { var p = 'M0 ' + y; for (var x = 0; x < 1920; x += len) p += 'q' + (len / 4) + ' -' + h + ' ' + (len / 2) + ' 0t' + (len / 2) + ' 0'; return '<path d="' + p + 'V220H0Z" fill="' + fill + '" opacity="' + op + '"/>'; }
+      function boat(x, y, s, c) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M0 -76V0" stroke="#5a3a1c" stroke-width="3"/><path d="M4 -74Q40 -44 40 -12H4Z" fill="#fff"/><path d="M-4 -66Q-28 -38 -28 -12H-4Z" fill="' + c + '"/><path d="M-40 -6H46L32 14H-28Z" fill="#8a4b20"/></g>'; }
+      return '<circle cx="1560" cy="130" r="126" fill="#ffd75e" opacity=".12"/><circle cx="1560" cy="130" r="104" fill="#ffd75e" opacity=".18"/><circle cx="1560" cy="130" r="82" fill="#ffd75e"/>' + wave(130, 14, 320, '#1795ab', 1) + boat(330, 146, 1.1, '#ff8a5c') + boat(1190, 142, .85, '#ffd75e') + wave(158, 16, 240, '#0e7f99', 1) + wave(186, 14, 192, '#0a6a86', 1);
+    },
+    herfst: function () {
+      var r = seeded(5), t = '', c = ['#c8501d', '#e08a2a', '#9c3b1a', '#d9a53a', '#b5651d'];
+      for (var i = 0; i < 24; i++) { var x = Math.round(i * 82 + r() * 40), y = 176 + Math.round(r() * 12), s = 26 + r() * 26, f = c[Math.floor(r() * c.length)]; t += '<path d="M' + x + ' ' + y + 'v-' + n1(s * 1.1) + '" stroke="#2c1407" stroke-width="' + n1(s * .2) + '"/><circle cx="' + x + '" cy="' + n1(y - s * 1.6) + '" r="' + n1(s) + '" fill="' + f + '"/><circle cx="' + n1(x + s * .5) + '" cy="' + n1(y - s * 1.2) + '" r="' + n1(s * .7) + '" fill="' + f + '"/><circle cx="' + n1(x - s * .3) + '" cy="' + n1(y - s * 1.9) + '" r="' + n1(s * .45) + '" fill="#fff" opacity=".1"/>'; }
+      return '<path d="M0 140Q300 96 660 138T1300 128T1920 116V220H0Z" fill="#8e4a1b" opacity=".5"/>' + t + '<path d="M0 176Q300 154 680 174T1360 170T1920 164V220H0Z" fill="#54290f"/><path d="M0 200Q360 184 760 200T1920 192V220H0Z" fill="#3b1c0a"/>';
+    }
+  };
+  function scene(id) { return SCENE[id] ? uri(svg(1920, 220, SCENE[id](), ' preserveAspectRatio="xMidYMax slice"')) : 'none'; }
+
+  /* ================= Bewegende effecten (canvas) ================= */
+  function startFx(canvas, kind, density) {
+    var ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height, unit = W / 1920 < .5 ? .62 : 1, P = [], raf = 0, last = 0, stopped = false, nextBurst = 0;
+    function R(a, b) { return a + Math.random() * (b - a); }
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    var COL = { confetti: ['#ff9a2e', '#ffffff', '#d22c3a', '#2f6bd0', '#ffc44d'], leaves: ['#e8902c', '#c8501d', '#f0bd4a', '#a8421c'], sun: ['#ffe27a', '#ffffff', '#ffb98a'], fireworks: ['#ffe08a', '#ff7aa8', '#8ad0ff', '#a6ffcf', '#ffffff', '#ffb04d'] };
+    function make(first) {
+      var p = { x: R(-20, W + 20), y: first ? R(-20, H) : -30, s: R(0, 6.28), k: R(.4, 1.3) };
+      if (kind === 'snow') { p.r = R(1.8, 6) * unit; p.v = (18 + p.r * 11) * (unit < 1 ? .8 : 1); p.o = R(.45, .95); }
+      if (kind === 'confetti') { p.r = R(6, 12) * unit; p.v = R(55, 120) * unit; p.c = pick(COL.confetti); p.spin = R(1.5, 5); }
+      if (kind === 'leaves') { p.r = R(.9, 2) * unit; p.v = R(38, 80) * unit; p.c = pick(COL.leaves); p.spin = R(.5, 1.6); }
+      if (kind === 'sun') { p.r = R(5, 26) * unit; p.v = -R(8, 26) * unit; p.c = pick(COL.sun); p.o = R(.08, .3); if (!first) p.y = H + 30; }
+      return p;
+    }
+    if (kind !== 'fireworks') for (var i = 0; i < density; i++) P.push(make(true));
+    function burst() {
+      var x = R(W * .08, W * .92), y = R(H * .1, H * .5), c = pick(COL.fireworks), c2 = pick(COL.fireworks), n = Math.round(density * .7), sp = R(260, 470) * unit;
+      for (var i = 0; i < n; i++) { var a = 6.283 * i / n + R(-.05, .05), v = sp * R(.75, 1.05) * (i % 3 ? 1 : .55); P.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: R(1.6, 2.6), c: i % 3 ? c : c2, r: R(2.6, 4.6) * unit }); }
+    }
+    function frame(ts) {
+      if (stopped) return;
+      raf = requestAnimationFrame(frame);
+      if (!canvas.offsetWidth) { last = ts; return; }            // niet zichtbaar: niets tekenen
+      if (last && ts - last < 15) return;
+      var dt = Math.min(.06, (ts - (last || ts)) / 1000); last = ts;
+      ctx.clearRect(0, 0, W, H);
+      var i, p;
+      if (kind === 'fireworks') {
+        if (ts > nextBurst) { burst(); nextBurst = ts + R(500, 1500); }
+        for (i = P.length - 1; i >= 0; i--) {
+          p = P[i]; p.life += dt; if (p.life > p.max) { P.splice(i, 1); continue; }
+          var drag = Math.pow(.22, dt); p.vx *= drag; p.vy = p.vy * drag + 42 * unit * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+          var q = 1 - p.life / p.max; ctx.globalAlpha = Math.min(1, q * 1.5); ctx.strokeStyle = p.c; ctx.lineWidth = p.r; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * .11, p.y - p.vy * .11); ctx.stroke();
+        }
+        ctx.globalAlpha = 1; return;
+      }
+      for (i = 0; i < P.length; i++) {
+        p = P[i]; p.s += dt * p.k; p.y += p.v * dt; p.x += Math.sin(p.s) * (kind === 'leaves' ? 46 : 14) * unit * dt;
+        if (p.y > H + 34 || p.y < -34 && kind === 'sun') { P[i] = make(false); continue; }
+        if (kind === 'snow' || kind === 'sun') {
+          ctx.globalAlpha = kind === 'sun' ? p.o * (.6 + .4 * Math.sin(p.s * 2)) : p.o; ctx.fillStyle = p.c || '#fff';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+        } else {
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.s * p.spin); ctx.fillStyle = p.c;
+          if (kind === 'confetti') { ctx.scale(1, Math.cos(p.s * p.spin * 1.3)); ctx.fillRect(-p.r / 2, -p.r * .32, p.r, p.r * .64); }
+          else { ctx.scale(p.r, p.r * (.55 + .45 * Math.abs(Math.cos(p.s)))); ctx.beginPath(); ctx.moveTo(0, -10); ctx.bezierCurveTo(6, -8, 9, -2, 7, 4); ctx.bezierCurveTo(5, 9, 2, 11, 0, 14); ctx.bezierCurveTo(-2, 11, -5, 9, -7, 4); ctx.bezierCurveTo(-9, -2, -6, -8, 0, -10); ctx.fill(); }
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    raf = requestAnimationFrame(frame);
+    return function () { stopped = true; cancelAnimationFrame(raf); ctx.clearRect(0, 0, W, H); };
+  }
+
+  /* ================= Hulpjes voor de pagina's ================= */
+  function el(cls, parent, first) {
+    var d = document.createElement('div'); d.className = cls; d.setAttribute('aria-hidden', 'true');
+    if (first && parent.firstChild) parent.insertBefore(d, parent.firstChild); else parent.appendChild(d);
+    return d;
+  }
+  var made = [], stopFx = null;
+  function clear() { for (var i = 0; i < made.length; i++) if (made[i].parentNode) made[i].parentNode.removeChild(made[i]); made = []; if (stopFx) stopFx(); stopFx = null; }
+  function keep(node) { made.push(node); return node; }
+  function style(css) { var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); return keep(s); }
+  function canvasIn(parent, w, h, kind, density, cls) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h; c.className = cls; c.setAttribute('aria-hidden', 'true');
+    parent.insertBefore(c, parent.firstChild); keep(c); stopFx = startFx(c, kind, density);
+  }
+  function twinkle(name) {
+    return '@-webkit-keyframes ' + name + '{0%,100%{opacity:1}50%{opacity:.42}}@keyframes ' + name + '{0%,100%{opacity:1}50%{opacity:.42}}';
+  }
+
+  // Neemt de eigen opmaak van de pagina en zet alle huisstijlkleuren om naar de themakleuren. Zo loopt nooit iets uit de pas.
+  var baseCss = null;
+  function recolor(t, skip) {
+    if (baseCss === null) { baseCss = ''; var ss = document.querySelectorAll('style[data-base]'); for (var i = 0; i < ss.length; i++) baseCss += ss[i].textContent; }
+    var c = t.tv, hex = { '#0f0833': c.deep, '#160b48': c.deep, '#1b0f52': c.deep, '#22155f': c.a, '#2c2068': c.b, '#3f327e': c.c, '#06a099': c.accent, '#5fe3d9': c.glow, '#b9b2e6': c.soft };
+    var tri = { '27,15,82': c.deep, '44,32,104': c.b, '63,50,126': c.c, '6,160,153': c.accent, '123,107,224': c.glow };
+    return baseCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{([^{}]*)\}/g, function (all, sel, body) {
+      if (skip && skip.test(sel)) return sel.indexOf('@') > -1 ? all : '';
+      var alpha = /blob\.b/.test(sel) ? .4 : 1;
+      return sel + '{' + body.replace(/#[0-9a-f]{6}/gi, function (h) { return hex[h.toLowerCase()] || h; })
+        .replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g, function (a, r, g, b, o) { var h = tri[r + ',' + g + ',' + b]; return h ? rgba(h, o * alpha) : a; }) + '}';
+    });
+  }
+
+  /* ----- TV-overlay (CasparCG kanaal 1). Het schermvullende nieuws blijft bewust in de vaste huisstijl. ----- */
+  function tv(id, fx) {
+    clear(); var t = get(id); if (!t.tv) return;
+    var stage = document.getElementById('stage'), bar = document.getElementById('bar'), card = document.getElementById('card');
+    var c = t.tv, e = { w: 192, h: 46, n: 4, sag: 5, scale: .72, top: 8 };
+    function g(ph) { return garland(id, { w: e.w, h: e.h, n: e.n, sag: e.sag, scale: e.scale, top: e.top, phase: ph }); }
+    style(recolor(t, /\.news|#debug/) +
+      '.label,.shout-label{color:' + c.ink + '}.item .src{color:' + c.a + '}' +
+      '.look-edge{position:absolute;left:0;right:0;top:-14px;height:46px;z-index:1;pointer-events:none}' +
+      '.look-edge i{position:absolute;left:0;right:0;top:0;height:46px;background-repeat:repeat-x}' +
+      '.look-edge .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-edge .g1{background-image:' + g(1) + '}' : '') +
+      (t.blink ? twinkle('lookTw') + '.look-edge .g0{-webkit-animation:lookTw 2.4s ease-in-out infinite;animation:lookTw 2.4s ease-in-out infinite}.look-edge .g1{-webkit-animation:lookTw 2.4s ease-in-out -1.2s infinite;animation:lookTw 2.4s ease-in-out -1.2s infinite}' : '') +
+      '.look-edge .cap{top:-3px;height:24px;background-image:' + (id === 'kerst' ? snowCap(240, 24) : 'none') + '}' +
+      '.bar{overflow:visible}.bar .label{border-radius:14px 0 0 14px}.bar .scroller{border-radius:0 14px 14px 0}.item,.clock,.label{padding-top:12px}.sep{margin-top:12px}' +
+      '.card{overflow:visible}.card:before{top:18px;bottom:18px;border-radius:0 4px 4px 0}' +
+      '.look-orn{position:absolute;left:-34px;top:-40px;width:92px;height:92px;z-index:3}.look-orn svg{width:100%;height:100%;display:block}' +
+      '.social-wrap,.shout-wrap{z-index:2}.look-fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}');
+    var edge = keep(el('look-edge', bar));
+    edge.innerHTML = '<i class="cap"></i><i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
+    keep(el('look-orn', card)).innerHTML = ornament(id);
+    if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 50 : 64, 'look-fx');
+  }
+
+  /* ----- Studioschermen (CasparCG kanaal 2) ----- */
+  function studio(id, fx) {
+    clear(); var t = get(id); if (!t.tv) return;
+    var stage = document.getElementById('stage'), c = t.tv;
+    function g(ph) { return garland(id, { w: 480, h: 96, n: 8, sag: 17, scale: 1.2, top: 2, phase: ph }); }
+    style(recolor(t) + '.prog-chip.own,.prog-chip.own b{color:' + c.ink + '}' +
+      '.look-top{position:absolute;left:0;right:0;top:0;height:96px;z-index:3;pointer-events:none}.look-top i{position:absolute;left:0;right:0;top:0;height:96px;background-repeat:repeat-x}' +
+      '.look-top .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-top .g1{background-image:' + g(1) + '}' + twinkle('lookTw') + '.look-top .g0{-webkit-animation:lookTw 3s ease-in-out infinite;animation:lookTw 3s ease-in-out infinite}.look-top .g1{-webkit-animation:lookTw 3s ease-in-out -1.5s infinite;animation:lookTw 3s ease-in-out -1.5s infinite}' : '') +
+      '.look-scene{position:absolute;left:0;bottom:0;width:1920px;height:220px;background:' + scene(id) + ' center bottom / 1920px 220px no-repeat;opacity:.9;-webkit-transition:-webkit-transform .8s ease,opacity .8s ease;transition:transform .8s ease,opacity .8s ease}' +
+      '.full .look-scene{opacity:.5;-webkit-transform:translateY(120px);transform:translateY(120px)}' +
+      '.look-fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}.rings{display:none}.dots i{box-shadow:0 0 0 2px ' + rgba(c.deep, .55) + ';background:' + rgba('#ffffff', .6) + '}.dots i.on{background:' + c.accent + '}' +
+      '.look-orn{position:absolute;right:-6px;top:-10px;width:190px;height:190px;-webkit-transform:rotate(10deg);transform:rotate(10deg)}.look-orn svg{width:100%;height:100%}.greet .g-label{padding-right:180px}');
+    keep(el('look-scene', stage, true));
+    if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 60 : t.fx === 'sun' ? 34 : 80, 'look-fx');
+    // volgorde: achtergrondvlekken, decor, effect, inhoud
+    var blobs = stage.querySelectorAll('.blob'); for (var i = blobs.length - 1; i >= 0; i--) stage.insertBefore(blobs[i], stage.firstChild);
+    keep(el('look-top', stage)).innerHTML = '<i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
+    keep(el('look-orn', stage.querySelector('.greet'))).innerHTML = ornament(id);
+  }
+
+  /* ----- Luisterapp ----- */
+  function appVars(t, m) {
+    var c = t.tv, v = t[m], dark = m === 'dark';
+    return '--brand:' + c.c + ';--brand-dark:' + c.a + ';--brand-light:' + v.brandLight + ';--teal:' + c.accent + ';--teal-ink:' + v.teal + ';--bg:' + v.bg + ';--surface-2:' + v.surface2 + ';--line:' + v.line + ';--accent:' + v.accent + ';' +
+      (dark ? '--surface:' + v.surface + ';--muted:' + v.muted + ';' : '') +
+      '--hero:linear-gradient(135deg,' + (dark ? c.deep : c.a) + ' 0%,' + c.b + ' 55%,' + (dark ? c.b : c.c) + ' 100%);';
+  }
+  function app(id, fx) {
+    clear(); var t = get(id), root = document.documentElement;
+    root.setAttribute('data-look', t.id);
+    if (!t.tv) { root.removeAttribute('data-bar'); return; }
+    var c = t.tv; root.setAttribute('data-bar', c.a);
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', c.a);
+    function g(ph) { return garland(id, { w: 220, h: 52, n: 6 + (id === 'koningsdag' ? 2 : 0), sag: 8, scale: .68, top: 1, phase: ph }); }
+    var r = ':root[data-look="' + id + '"]';
+    style(r + '{' + appVars(t, 'light') + '}@media (prefers-color-scheme:dark){' + r + ':not([data-theme="light"]){' + appVars(t, 'dark') + '}}' + r + '[data-theme="dark"]{' + appVars(t, 'dark') + '}' +
+      '.hero-eyebrow,.hero-next span{color:' + c.glow + '}.play{color:' + c.ink + '}.hero::after{display:none}' +
+      '.hero,.lock-hero{position:relative;overflow:hidden;padding-top:46px}.hero{padding-bottom:118px}.lock-hero{padding-bottom:128px;padding-top:70px}.lock-hero>*{position:relative;z-index:1}' +
+      '.look-top{position:absolute!important;left:0;right:0;top:0;height:52px;z-index:0!important;pointer-events:none}.look-top i{position:absolute;left:0;right:0;top:0;height:52px;background-repeat:repeat-x;background-position:top center}' +
+      '.look-top .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-top .g1{background-image:' + g(1) + '}' + twinkle('lookTw') + '@media (prefers-reduced-motion:no-preference){.look-top .g0{animation:lookTw 3s ease-in-out infinite}.look-top .g1{animation:lookTw 3s ease-in-out -1.5s infinite}}' : '') +
+      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: '#dcebf1', oudennieuw: '#0e1336', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a' })[id] + '}' +
+      '.look-fx{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none}' +
+      '.show-strip{position:relative}.look-orn{position:absolute;left:-9px;top:-17px;width:38px;height:38px;pointer-events:none;-webkit-filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.look-orn svg{width:100%;height:100%;display:block}');
+    function mount() {
+      var hero = document.querySelector('.hero, .lock-hero'); if (!hero || root.getAttribute('data-look') !== id) return;
+      keep(el('look-scene', hero, true));
+      if (fx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        var w = Math.max(320, hero.offsetWidth || 390), h = hero.offsetHeight || 260;
+        canvasIn(hero, w, h, t.fx, Math.round(Math.min(70, w / (t.fx === 'sun' ? 22 : 11))), 'look-fx');
+      }
+      keep(el('look-top', hero, true)).innerHTML = '<i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
+      var strip = document.querySelector('.show-strip'); if (strip) keep(el('look-orn', strip)).innerHTML = ornament(id);
+    }
+    if (document.querySelector('.hero, .lock-hero')) mount(); else document.addEventListener('DOMContentLoaded', mount);
+  }
+
+  // Klein voorbeeldplaatje voor de beheerpagina
+  function thumb(id) {
+    var t = get(id), c = t.tv || { a: '#22155f', b: '#2c2068', c: '#3f327e', accent: '#06a099', ink: '#fff', glow: '#5fe3d9' };
+    var bg = 'linear-gradient(135deg,' + c.a + ',' + c.c + ')';
+    if (t.tv) bg = garland(id, { w: 150, h: 40, n: 4, sag: 6, scale: .62, top: 1, phase: null }) + ' top center / 150px 40px repeat-x,' + scene(id) + ' center bottom / auto 46px repeat-x,' + bg;
+    return { background: bg, ornament: ornament(id), accent: c.accent, ink: c.ink, glow: c.glow };
+  }
+
+  // Alleen opnieuw opbouwen als er echt iets verandert. ?look=<id> in het adres wint (voorbeelden in de beheerpagina).
+  var m = location.search.match(/[?&]look=([\w-]+)/), FORCED = m ? m[1] : null, current = null;
+  function use(kind, look) {
+    var id = get(FORCED || (look && look.id)).id, fx = !!(look && look.fx), key = id + '|' + fx;
+    if (key === current) return; current = key;
+    ({ app: app, tv: tv, studio: studio })[kind](id, fx);
+  }
+  window.RadioThemes = { list: THEMES, get: get, use: use, thumb: thumb };
+  // Luisterapp: de server zet het thema al in <html>, zodat er geen flits van de gewone kleuren is
+  var h = document.documentElement;
+  if (h.getAttribute('data-page') === 'app') use('app', { id: h.getAttribute('data-look') || 'standaard', fx: h.getAttribute('data-look-fx') === '1' });
+})();

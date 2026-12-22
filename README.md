@@ -128,6 +128,21 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 - **Groetjes op TV:** klik in Input Luisteraars bij een verzoekje of tip op "📡 Op TV", of typ zelf een groet in TV Vormgeving. De groet verschijnt in `/tv/overlay` en `/tv/ticker`.
 - **Spamfilter** (Input Luisteraars): maximum aantal verzoekjes en tips per persoon per uur, en geblokkeerde woorden. `woord*` blokkeert ook langere woorden die ermee beginnen.
 
+## Thema's
+
+- **Beheer → Vormgeving → Thema's:** standaard, kerst, oud en nieuw, Koningsdag, zomer en herfst. "Zet aan" verandert de luisterapp, de TV-overlay en de studioschermen tegelijk.
+- **Automatisch wisselen** kiest het thema op datum (zie `LOOK_DATES` in `server.js`).
+- **Voorbeeld via de link:** `?look=kerst` achter `/`, `/tv/overlay?preview=look&look=kerst` of `/tv/studio`.
+- Kleuren en decor staan in `public/themes.js`. Het schermvullende nieuws en "Laatste nieuws" houden hun eigen kleuren.
+
+## Laatste nieuws, Straks, verjaardagen en verslag
+
+- **Laatste nieuws** (TV Vormgeving): rode balk over de tickertape, met een tijd of tot je hem weghaalt.
+- **Straks in de uitzending** (TV Vormgeving): zet onderwerpen met een tijd klaar en toon er één of een overzicht (max. 4).
+- **Verjaardagen** (Input Luisteraars): elke jarige staat bij de eerste uitzending op of na de verjaardag. Maximaal 3 per persoon per uur; 14 dagen na de verjaardag vanzelf verwijderd.
+- **Uitzendverslag** (Radio): gedraaide platen, verzoekjes, tips en jarigen, te printen of als CSV te downloaden. Platen uit het eigen programma blijven bewaard, andere 14 dagen.
+- **WhatsApp-nummer en link naar Uitzending gemist:** Beheer → Instellingen Website.
+
 ## Wachtwoord op de luisterapp
 
 Onder **Instellingen Website → Wachtwoord op de app** kun je de luisterapp afschermen met één gedeeld wachtwoord (minimaal 4 tekens). Luisteraars zien dan eerst een inlogscherm (`lock.html`) en blijven daarna 90 dagen ingelogd op dat apparaat. Alleen de app zelf (`/`) en de bijbehorende API's (`/api/info`, `/api/search`, `/api/requests`, `/api/tips`) zitten achter het slot; de TV-graphics, AerOn en het beheer werken gewoon. Wie in het beheer is ingelogd, komt er altijd in. Het wachtwoord wordt als scrypt-hash bewaard in `site-lock.json` op het volume; een nieuw wachtwoord logt alle luisteraars uit.

@@ -15,7 +15,7 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       const dark = choice === 'dark' || (choice === 'system' && darkQuery.matches);
-      meta.setAttribute('content', dark ? '#0e0b24' : '#22155f');
+      meta.setAttribute('content', root.getAttribute('data-bar') || (dark ? '#0e0b24' : '#22155f'));
     }
   }
   apply(getChoice());

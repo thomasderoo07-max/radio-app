@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <script src="/themes.js"></script>
   <script src="/theme.js"></script>
   <style>
     /* ---------- Indeling: menubalk links + inhoud ---------- */
@@ -128,7 +129,7 @@
     .steps { padding-left: 20px; margin: 16px 0; display: grid; gap: 14px; }
     .steps ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
     code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; background: var(--surface-2); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
     .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
     .stat b { display: block; font-size: 1.6rem; line-height: 1.1; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
@@ -227,6 +228,40 @@
     .tv-preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; color-scheme: light; }
     .tv-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; align-items: start; }
     .tv-grid > .card { margin-bottom: 16px; }
+    .btn.danger { background: #c8152c; color: #fff; }
+    .up-add { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: end; }
+    @media (max-width: 560px) { .up-add { grid-template-columns: 1fr; } }
+    .up-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+    .up-list li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); }
+    .up-list b { min-width: 48px; } .up-list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .up-list li.past { opacity: .55; }
+    .bday-show { font-size: .8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--teal-ink); margin: 18px 0 4px; }
+    .lk-auto { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .lk-auto .grow { flex: 1; min-width: 240px; } .lk-auto p { margin-top: 4px; }
+    .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .lk-card { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
+    .lk-card.on { border-color: var(--teal); } .lk-card.view { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+    .lk-thumb { position: relative; height: 128px; border: 0; padding: 0; width: 100%; cursor: pointer; display: grid; place-items: center; }
+    .lk-thumb svg { width: 58px; height: 58px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); margin-top: -4px; }
+    .lk-now { position: absolute; right: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: #fff; color: #18181b; font-size: .72rem; font-weight: 800; }
+    .lk-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; } .lk-body p { flex: 1; } .lk-body .actions { margin-top: 10px; }
+    .lk-fx { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 4px; }
+    .lk-prev { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; } .lk-prev figure { margin: 0; } .lk-prev figcaption { text-align: center; font-size: .82rem; color: var(--muted); margin-top: 6px; }
+    .lk-screens { flex: 1; min-width: 280px; display: grid; gap: 16px; }
+    .lk-phone { width: 260px; height: 520px; border-radius: 30px; border: 8px solid #15131f; overflow: hidden; background: #15131f; }
+    .lk-phone iframe { width: 390px; height: 806px; border: 0; transform: scale(.6257); transform-origin: 0 0; pointer-events: none; }
+    @media (max-width: 760px) { .lk-prev { justify-content: center; } .lk-screens { min-width: 100%; } }
+    .rp-form { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: end; } .rp-form > div { flex: 1 1 130px; } .rp-form .btn { margin-top: 12px; }
+    .rp-head { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 14px; } .rp-head h2 { font-size: 1.4rem; }
+    .rp-nums { display: flex; flex-wrap: wrap; gap: 8px 26px; padding: 12px 0; border-block: 1px solid var(--line); } .rp-nums b { font-size: 1.2rem; }
+    #rpOut h3 { margin: 24px 0 8px; font-size: 1.02rem; }
+    .rp-table { width: 100%; border-collapse: collapse; font-size: .92rem; } .rp-table th { text-align: left; font-size: .75rem; color: var(--muted); padding: 4px 8px 6px 0; }
+    .rp-table td { padding: 7px 8px 7px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; } .rp-table td:first-child { white-space: nowrap; width: 1%; padding-right: 16px; color: var(--muted); }
+    @media print {
+      :root, :root[data-theme], :root:not([data-theme="light"]) { --text: #000; --muted: #444; --line: #ccc; --surface: #fff; --bg: #fff; color-scheme: light; }
+      body.print-report { background: #fff; } body.print-report .sidebar, body.print-report .no-print, body.print-report .topbar-m, body.print-report #scrim { display: none !important; }
+      body.print-report .layout { display: block; } body.print-report .content, body.print-report .content-inner { padding: 0; margin: 0; max-width: none; }
+      body.print-report #rpOut { border: 0; box-shadow: none; padding: 0; } .rp-table tr { break-inside: avoid; } #rpOut h3 { break-after: avoid; }
+    }
     .spam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
     #spamCard textarea, #shCard textarea { width: 100%; resize: vertical; font: inherit; }
     @media (max-width: 1200px) { .tv-grid { grid-template-columns: 1fr; } }
@@ -408,6 +443,9 @@
             <li><a href="#studio" data-view="studio" title="Studio Vormgeving">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="9" height="7" rx="1.5"/><rect x="13" y="4" width="9" height="7" rx="1.5"/><path d="M6.5 11v3M17.5 11v3M4 20h16M12 14v6"/></svg>
               <span class="label">Studio Vormgeving</span> <span class="dot" id="navOnAir"></span></a></li>
+            <li><a href="#themas" data-view="themas" title="Thema's">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15v4M21 17h-4M5 3v3M6.5 4.5h-3"/></svg>
+              <span class="label">Thema's</span></a></li>
           </ul>
         </li>
         <li class="nav-group" data-group="radio">
@@ -418,6 +456,9 @@
             <li><a href="#playlist" data-view="playlist" title="Playlist">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 12h12M3 18h8"/><path d="M17 18V8l4-1v9"/><circle cx="15.5" cy="18" r="1.5"/><circle cx="19.5" cy="16" r="1.5"/></svg>
               <span class="label">Playlist</span> <span class="dot" id="navPlDot"></span></a></li>
+            <li><a href="#verslag" data-view="verslag" title="Uitzendverslag">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+              <span class="label">Uitzendverslag</span></a></li>
             <li><a href="#programmering" data-view="programmering" title="Programmering">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h6"/></svg>
               <span class="label">Programmering</span></a></li>
@@ -507,17 +548,19 @@
         <!-- ===== Input Luisteraars ===== -->
         <section class="view" data-view="luisteraars" aria-labelledby="h-luisteraars" hidden>
           <div class="page-head">
-            <div><h1 id="h-luisteraars">Input Luisteraars</h1><p>Aanvragen en tips van je luisteraars.</p></div>
+            <div><h1 id="h-luisteraars">Input Luisteraars</h1><p>Aanvragen, tips en verjaardagen van je luisteraars.</p></div>
           </div>
 
           <div class="stats">
             <div class="stat"><b id="sReq">0</b><span class="muted small">nieuwe aanvragen</span></div>
             <div class="stat"><b id="sTip">0</b><span class="muted small">nieuwe tips</span></div>
+            <div class="stat"><b id="sBday">0</b><span class="muted small">jarigen</span></div>
           </div>
 
-          <div class="tabs" role="tablist">
+          <div class="tabs three" role="tablist">
             <button class="tab" role="tab" aria-controls="pReq" aria-selected="true">Aanvragen</button>
             <button class="tab" role="tab" aria-controls="pTip" aria-selected="false">Tips</button>
+            <button class="tab" role="tab" aria-controls="pBday" aria-selected="false">Verjaardagen</button>
           </div>
 
           <section class="card" id="pReq" role="tabpanel">
@@ -534,6 +577,15 @@
               <div class="filter"><input type="checkbox" id="showDoneTip"><label for="showDoneTip">Toon afgehandeld</label></div>
             </div>
             <div id="tipList"></div>
+          </section>
+
+          <section class="card" id="pBday" role="tabpanel" hidden>
+            <div class="card-head">
+              <h2>Verjaardagen</h2>
+              <div class="filter"><input type="checkbox" id="showDoneBday"><label for="showDoneBday">Toon gefeliciteerd</label></div>
+            </div>
+            <p class="small muted" style="margin:0 0 6px">Elke jarige staat bij de eerste uitzending op of na de verjaardag, dus je feliciteert nooit te vroeg. Twee weken na de verjaardag worden de gegevens vanzelf verwijderd.</p>
+            <div id="bdayList"></div>
           </section>
 
           <section class="card" id="spamCard">
@@ -703,6 +755,52 @@
               <div>
                 <div class="tv-preview" aria-label="Voorbeeld social pop-up"><iframe id="soPreview" src="/tv/ticker?preview=social" title="Voorbeeld social pop-up" tabindex="-1"></iframe></div>
               </div>
+            </div>
+          </section>
+
+          <!-- Laatste nieuws -->
+          <section class="card" id="brCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Laatste nieuws</h2>
+              <div class="recog-row"><span class="conn" id="brStatus"></span><button class="btn ghost sm" id="brStop" hidden>Weghalen</button></div>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">Voor dringend nieuws: een rode balk die tijdelijk de tickertape vervangt. Hij komt ook in beeld als de tickertape uit staat.</p>
+            <div class="tv-grid" style="margin:0">
+              <form id="brForm">
+                <label for="brText">Nieuwsbericht</label>
+                <textarea id="brText" maxlength="240" rows="3" placeholder="Bijv. Brug bij de Melkweg afgesloten na aanrijding"></textarea>
+                <label for="brSec">Hoe lang in beeld (seconden)</label>
+                <input id="brSec" type="number" min="0" max="3600" style="max-width:140px">
+                <p class="small muted" style="margin-top:4px">0 = blijft staan tot je hem zelf weghaalt. Een lang bericht schuift vanzelf door.</p>
+                <div class="actions" style="margin-top:10px"><button class="btn sm danger" type="submit">🔴 In beeld zetten</button> <span class="small muted" id="brMsg" role="status"></span></div>
+              </form>
+              <div><div class="tv-preview" aria-label="Voorbeeld laatste nieuws"><iframe src="/tv/ticker?preview=breaking" title="Voorbeeld laatste nieuws" tabindex="-1"></iframe></div></div>
+            </div>
+          </section>
+
+          <!-- Straks in de uitzending -->
+          <section class="card" id="upCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Straks in de uitzending</h2>
+              <div class="recog-row"><span class="conn" id="upStatus"></span><button class="btn ghost sm" id="upStop" hidden>Weghalen</button></div>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">Zet vooraf klaar wat er komt en laat het tijdens de uitzending linksboven in beeld verschijnen.</p>
+            <div class="tv-grid" style="margin:0">
+              <div>
+                <form id="upForm">
+                  <div class="up-add">
+                    <div><label for="upTime">Tijd</label><input id="upTime" type="time"></div>
+                    <div><label for="upText">Onderwerp</label><input id="upText" maxlength="90" placeholder="Bijv. Interview met de burgemeester"></div>
+                    <button class="btn sm" type="submit">Toevoegen</button>
+                  </div>
+                </form>
+                <ul class="up-list" id="upList"></ul>
+                <div class="actions" style="margin-top:12px"><button class="btn sm" id="upNext" hidden>📺 Volgende tonen</button><button class="btn ghost sm" id="upAll" hidden>Overzicht tonen</button><button class="btn ghost sm" id="upClear" hidden>Lijst leegmaken</button></div>
+                <label for="upSec">Hoe lang in beeld (seconden)</label>
+                <input id="upSec" type="number" min="0" max="600" style="max-width:140px">
+                <p class="small muted" style="margin-top:4px">0 = blijft staan tot je hem zelf weghaalt.</p>
+              </div>
+              <div><div class="tv-preview" aria-label="Voorbeeld straks in de uitzending"><iframe src="/tv/ticker?preview=upcoming" title="Voorbeeld straks in de uitzending" tabindex="-1"></iframe></div></div>
             </div>
           </section>
 
@@ -907,6 +1005,49 @@
         </section>
 
         <!-- ===== Programmering ===== -->
+        <section class="view" data-view="themas" aria-labelledby="h-themas" hidden>
+          <div class="page-head"><div><h1 id="h-themas">Thema's</h1><p>Met één klik een andere sfeer in de luisterapp, op TV en op de studioschermen.</p></div></div>
+          <section class="card lk-auto" id="lkAuto">
+            <div class="grow"><h2>Automatisch wisselen</h2><p class="small muted" id="lkAutoText"></p></div>
+            <button class="btn sm" id="lkAutoBtn"></button>
+          </section>
+          <div class="lk-grid" id="lkGrid"></div>
+          <section class="card">
+            <h2>Bewegende effecten</h2>
+            <p class="small muted" style="margin-top:4px">Sneeuw, vuurwerk, confetti of bladeren, passend bij het thema.</p>
+            <div class="lk-fx">
+              <label class="switch"><input type="checkbox" data-lkfx="fxApp"> In de luisterapp</label>
+              <label class="switch"><input type="checkbox" data-lkfx="fxStudio"> Op de studioschermen</label>
+              <label class="switch"><input type="checkbox" data-lkfx="fxTv"> Over het hele TV-beeld <span class="muted">(ook over de camera's)</span></label>
+            </div>
+          </section>
+          <section class="card" id="lkPrev">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px"><h2>Voorbeeld: <span id="lkPrevName"></span></h2><button class="btn sm" id="lkPrevUse"></button></div>
+            <div class="lk-prev">
+              <figure><div class="lk-phone"><iframe id="lkApp" title="Voorbeeld luisterapp" tabindex="-1"></iframe></div><figcaption>Luisterapp</figcaption></figure>
+              <div class="lk-screens">
+                <figure><div class="tv-preview"><iframe id="lkTv" title="Voorbeeld TV" tabindex="-1"></iframe></div><figcaption>TV (kanaal 1)</figcaption></figure>
+                <figure><div class="tv-preview studio-preview"><iframe id="lkStudio" title="Voorbeeld studioscherm" tabindex="-1"></iframe></div><figcaption>Studioschermen (kanaal 2)</figcaption></figure>
+              </div>
+            </div>
+            <p class="small muted" style="margin-top:12px">Het schermvullende nieuws en de balk "Laatste nieuws" houden altijd hun eigen, zakelijke kleuren.</p>
+          </section>
+        </section>
+
+        <!-- ===== Uitzendverslag ===== -->
+        <section class="view" data-view="verslag" aria-labelledby="h-verslag" hidden>
+          <div class="page-head no-print"><div><h1 id="h-verslag">Uitzendverslag</h1><p>Wat er is gedraaid en binnengekomen, om te bewaren of te printen.</p></div></div>
+          <section class="card no-print">
+            <form id="rpForm" class="rp-form">
+              <div><label for="rpDate">Datum</label><input id="rpDate" type="date" required></div>
+              <div><label for="rpFrom">Van</label><input id="rpFrom" type="time" required></div>
+              <div><label for="rpTo">Tot</label><input id="rpTo" type="time" required></div>
+              <button class="btn" type="submit">Verslag maken</button>
+            </form>
+          </section>
+          <section class="card" id="rpOut"><p class="empty">Het verslag wordt opgehaald…</p></section>
+        </section>
+
         <section class="view" data-view="programmering" aria-labelledby="h-programmering" hidden>
           <div class="page-head">
             <div><h1 id="h-programmering">Programmering</h1><p>Het weekschema van RTV Purmerend, zoals het op de studioschermen staat.</p></div>
@@ -1028,6 +1169,18 @@
             </form>
           </section>
 
+          <section class="card" id="ctCard">
+            <h2>Knoppen in de app</h2>
+            <form id="ctForm">
+              <div class="row">
+                <div><label for="ctWa">WhatsApp-nummer van de studio</label><input id="ctWa" type="tel" maxlength="20" placeholder="0612345678"></div>
+                <div><label for="ctMs">Link naar Uitzending gemist</label><input id="ctMs" type="url" maxlength="300" placeholder="https://"></div>
+              </div>
+              <p class="small muted" style="margin-top:6px">Laat een veld leeg om die knop te verbergen.</p>
+              <button class="btn" style="margin-top:14px">Opslaan</button> <span id="ctMsg" class="small muted" role="status" style="margin-left:10px"></span>
+            </form>
+          </section>
+
           <!-- Wachtwoord op de luisterapp -->
           <section class="card" id="slCard">
             <div class="card-head"><h2>Wachtwoord op de app</h2><span class="small muted" id="slMsg" role="status"></span></div>
@@ -1085,7 +1238,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
-const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', playlist: 'Playlist', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
+const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', playlist: 'Playlist', verslag: 'Uitzendverslag', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', themas: "Thema's", programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
 
 // ---------- Menubalk in-/uitklappen (onthouden per apparaat) ----------
@@ -1188,7 +1341,7 @@ async function load() {
   try { data = await api('/api/admin/data'); } catch { return; }
   $('#login').hidden = true; $('#app').hidden = false;
   const permKey = JSON.stringify(data.me || null);
-  if (permKey !== load.permKey) { load.permKey = permKey; applyPerms(data.me); if (data.me && data.me.admin) loadAccounts(); }
+  if (permKey !== load.permKey) { load.permKey = permKey; applyPerms(data.me); setTimeout(maybeReport, 0); if (data.me && data.me.admin) loadAccounts(); }
   render();
   if (allowed('tv')) loadNews();
 }
@@ -1351,6 +1504,188 @@ $('#shForm').addEventListener('submit', async e => {
 });
 setInterval(() => { if (data && data.settings && data.settings.shoutout && !$('#app').hidden) renderShout(); }, 1000);
 
+// ---------- Verjaardagen ----------
+const longDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const bdayText = x => (x.message ? x.message + (x.from ? ' – ' + x.from : '') : `Van harte gefeliciteerd${x.age ? ` met je ${x.age}e verjaardag` : ''}!${x.from ? ` Namens ${x.from}` : ''}`);
+function renderBirthdays() {
+  const all = data.birthdays || [], open = all.filter(b => b.status === 'nieuw');
+  $('#sBday').textContent = open.length;
+  const list = $('#showDoneBday').checked ? all : open;
+  let last = '';
+  $('#bdayList').innerHTML = list.length ? list.map(b => {
+    const head = b.show !== last ? `<p class="bday-show">Uitzending ${esc(longDate(b.show))}${b.show < data.today ? ' (geweest)' : ''}</p>` : ''; last = b.show;
+    const when = b.date === data.today ? 'vandaag' : longDate(b.date);
+    return head + `<div class="item ${b.status !== 'nieuw' ? 'done' : ''}"><div class="grow">
+      <p><strong>🎂 ${esc(b.name)}</strong>${b.age ? ` · ${b.date > data.today ? 'wordt' : 'is'} ${b.age}` : ''}</p>
+      <p class="small muted">Jarig ${esc(when)} · doorgegeven door ${esc(b.from)}</p>
+      ${b.message ? `<div class="dedication">${esc(b.message)}</div>` : ''}
+      <div class="actions">
+        ${b.status === 'nieuw' ? `<button class="btn sm" data-bday="${b.id}" data-s="afgehandeld">✓ Gefeliciteerd</button>${canShout() && b.date <= data.today ? `<button class="btn ghost sm" data-shbday="${b.id}" title="Felicitatie op TV kanaal 1">📡 Op TV</button>` : ''}`
+          : `<button class="btn ghost sm" data-bday="${b.id}" data-s="nieuw">Terugzetten</button>`}
+        <button class="btn ghost sm" data-delbday="${b.id}">Verwijderen</button>
+      </div></div></div>`;
+  }).join('') : '<p class="empty">Nog geen verjaardagen doorgegeven.</p>';
+}
+
+// ---------- In beeld-status (laatste nieuws, straks) ----------
+function onScreen(x, status, stop, what) {
+  const left = x.visible && x.until ? Math.max(0, Math.ceil((x.until - (Date.now() + clockOffset)) / 1000)) : 0;
+  const on = x.visible && (!x.until || left > 0);
+  $(status).className = 'conn ' + (on ? 'ok' : '');
+  $(status).textContent = on ? 'In beeld' + (x.until ? ` · nog ${left} s` : '') : 'Uit beeld';
+  $(stop).hidden = !on;
+}
+async function tvPost(what, body) {
+  const r = await api('/api/admin/' + what, 'POST', body);
+  if (r.error) { alert(r.error); return r; }
+  clockOffset = r.serverNow - Date.now();
+  data.settings[what] = r[what];
+  what === 'breaking' ? renderBreaking() : renderUpcoming();
+  return r;
+}
+// ---------- Laatste nieuws ----------
+function renderBreaking() {
+  const x = data.settings.breaking; if (!x) return;
+  onScreen(x, '#brStatus', '#brStop');
+  if (!$('#brCard').contains(document.activeElement)) { if (!renderBreaking.init) $('#brText').value = x.text; renderBreaking.init = true; $('#brSec').value = x.seconds; }
+}
+$('#brForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await tvPost('breaking', { show: true, text: $('#brText').value.trim(), seconds: Number($('#brSec').value) });
+  if (!r.error) { $('#brMsg').textContent = 'Staat in beeld ✓'; setTimeout(() => $('#brMsg').textContent = '', 2000); }
+});
+$('#brStop').onclick = () => tvPost('breaking', { show: false });
+
+// ---------- Straks in de uitzending ----------
+const nowHm = () => new Date(Date.now() + clockOffset).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+function upAhead() { // op de uitzenddag zelf: wat al geweest is overslaan
+  const items = data.settings.upcoming.items, live = data.lastShow === data.today;
+  return live ? items.filter(i => !i.time || i.time > nowHm()) : items;
+}
+function renderUpcoming() {
+  const x = data.settings.upcoming; if (!x) return;
+  onScreen(x, '#upStatus', '#upStop');
+  const ahead = upAhead(), html = x.items.map(i => `<li class="${ahead.includes(i) ? '' : 'past'}"><b>${esc(i.time || '–')}</b><span class="grow">${esc(i.text)}</span>
+    <button type="button" class="btn ghost sm" data-upshow="${i.id}">Tonen</button><button type="button" class="btn ghost sm" data-updel="${i.id}" aria-label="Verwijderen" title="Verwijderen">✕</button></li>`).join('');
+  if (html !== renderUpcoming.html) { renderUpcoming.html = html; $('#upList').innerHTML = html; }
+  $('#upNext').hidden = !ahead.length; $('#upAll').hidden = ahead.length < 2; $('#upClear').hidden = !x.items.length;
+  if (document.activeElement !== $('#upSec')) $('#upSec').value = x.seconds;
+}
+$('#upForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await tvPost('upcoming', { add: { time: $('#upTime').value, text: $('#upText').value.trim() } });
+  if (!r.error) { e.target.reset(); $('#upTime').focus(); }
+});
+$('#upList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.upshow) tvPost('upcoming', { show: [b.dataset.upshow] });
+  if (b.dataset.updel) tvPost('upcoming', { remove: b.dataset.updel });
+});
+$('#upNext').onclick = () => tvPost('upcoming', { show: [upAhead()[0].id] });
+$('#upAll').onclick = () => tvPost('upcoming', { show: upAhead().slice(0, 4).map(i => i.id) });
+$('#upClear').onclick = () => { if (confirm('De hele lijst leegmaken?')) tvPost('upcoming', { clear: true }); };
+$('#upStop').onclick = () => tvPost('upcoming', { show: false });
+$('#upSec').addEventListener('change', () => tvPost('upcoming', { seconds: Number($('#upSec').value) }));
+setInterval(() => { if (data?.settings?.breaking && !$('#app').hidden) { renderBreaking(); renderUpcoming(); } }, 1000);
+
+// ---------- Thema's ----------
+let lkView = null; // welk thema staat in het voorbeeld
+const lkName = id => RadioThemes.get(id).name;
+function renderLook() {
+  const l = data.settings.look; if (!l) return;
+  const active = data.look, auto = l.mode === 'auto';
+  if (!lkView) lkView = active;
+  const key = [active, auto, lkView].join();
+  if (key !== renderLook.key) {
+    renderLook.key = key;
+    $('#lkGrid').innerHTML = RadioThemes.list.map(t => {
+      const th = RadioThemes.thumb(t.id), on = t.id === active;
+      return `<article class="lk-card ${on ? 'on' : ''} ${t.id === lkView ? 'view' : ''}">
+        <button type="button" class="lk-thumb" data-lkview="${t.id}" aria-label="Voorbeeld van ${esc(t.name)}">${th.ornament}${on ? '<span class="lk-now">✓ Staat aan</span>' : ''}</button>
+        <div class="lk-body"><h2>${esc(t.name)}</h2><p class="small muted">${esc(t.desc)}</p>
+        <div class="actions">${on && !auto ? '' : `<button type="button" class="btn sm" data-lkuse="${t.id}">${on ? 'Vastzetten' : 'Zet aan'}</button>`}<button type="button" class="btn ghost sm" data-lkview="${t.id}">Voorbeeld</button></div></div></article>`;
+    }).join('');
+    document.querySelectorAll('.lk-thumb').forEach(b => b.style.background = RadioThemes.thumb(b.dataset.lkview).background);
+    $('#lkAutoText').textContent = (auto ? `Staat aan. Nu: ${lkName(active)}. ` : `Staat uit. Zou nu ${lkName(data.autoLook)} kiezen. `) +
+      'Kerst 6–26 december, oud en nieuw t/m 3 januari, Koningsdag 20–27 april, zomer 21 juni–31 augustus, herfst 22 september–30 november. Daarbuiten de standaard huisstijl.';
+    $('#lkAutoBtn').textContent = auto ? 'Automatisch uitzetten' : 'Automatisch aanzetten';
+    $('#lkAutoBtn').className = 'btn sm' + (auto ? ' ghost' : '');
+    $('#lkPrevName').textContent = lkName(lkView);
+    $('#lkPrevUse').hidden = lkView === active; $('#lkPrevUse').textContent = lkName(lkView) + ' aanzetten';
+  }
+  document.querySelectorAll('[data-lkfx]').forEach(c => c.checked = !!l[c.dataset.lkfx]);
+  lookPreview();
+}
+function lookPreview() { // voorbeelden pas laden als de pagina open is
+  const open = location.hash === '#themas' && allowed('themas'), want = open ? lkView : '';
+  if (want === lookPreview.id) return;
+  lookPreview.id = want;
+  const set = (el, url) => $(el).contentWindow.location.replace(open ? url + (url.includes('?') ? '&' : '?') + 'look=' + want : 'about:blank');
+  set('#lkApp', '/'); set('#lkTv', '/tv/overlay?preview=look'); set('#lkStudio', '/tv/studio');
+}
+window.addEventListener('hashchange', () => { if (data) lookPreview(); });
+async function lookPost(body) {
+  const r = await api('/api/admin/look', 'POST', body);
+  if (r.error) { alert(r.error); return; }
+  data.settings.look = r.settings; data.look = r.look; data.autoLook = r.autoLook;
+  if (body.mode) lkView = r.look;
+  renderLook();
+}
+$('#lkGrid').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lkuse) lookPost({ mode: b.dataset.lkuse });
+  else { lkView = b.dataset.lkview; renderLook(); $('#lkPrev').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+});
+$('#lkPrevUse').onclick = () => lookPost({ mode: lkView });
+$('#lkAutoBtn').onclick = () => lookPost({ mode: data.settings.look.mode === 'auto' ? 'standaard' : 'auto' });
+document.querySelectorAll('[data-lkfx]').forEach(c => c.onchange = () => lookPost({ [c.dataset.lkfx]: c.checked }));
+
+// ---------- Knoppen in de app ----------
+function renderContact() {
+  const c = data.settings.contact; if (!c || $('#ctCard').contains(document.activeElement)) return;
+  $('#ctWa').value = c.whatsapp; $('#ctMs').value = c.missedUrl;
+}
+$('#ctForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await api('/api/admin/settings', 'POST', { contact: { whatsapp: $('#ctWa').value.trim(), missedUrl: $('#ctMs').value.trim() } });
+  if (r.error) { alert(r.error); return; }
+  $('#ctMsg').textContent = 'Opgeslagen ✓'; setTimeout(() => $('#ctMsg').textContent = '', 2000);
+  document.activeElement.blur(); load();
+});
+
+// ---------- Uitzendverslag ----------
+let report = null;
+const hm = v => new Date(v).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+async function loadReport(q = '') {
+  let r; try { r = await api('/api/admin/report' + q); } catch { return; }
+  if (r.error) { $('#rpOut').innerHTML = `<p class="empty">${esc(r.error)}</p>`; return; }
+  report = r;
+  $('#rpDate').value = r.date; $('#rpFrom').value = r.from; $('#rpTo').value = r.to; $('#rpDate').max = data.today;
+  const table = (head, rows) => `<table class="rp-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  const day = v => new Date(v).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' });
+  const early = !r.tracks.length && (!r.logSince || r.start < r.logSince);
+  const n = (c, one, many) => `<span><b>${c}</b> ${c === 1 ? one : many}</span>`;
+  $('#rpOut').innerHTML = `<div class="rp-head"><div><h2>${esc(r.programName)}</h2><p class="muted">${esc(longDate(r.date))} ${r.date.slice(0, 4)}, ${r.from} – ${r.to}</p></div>
+      <div class="actions no-print" style="margin:0"><button class="btn sm" id="rpPrint">Printen of PDF</button><button class="btn ghost sm" id="rpCsv" ${r.tracks.length ? '' : 'disabled'}>Draailijst voor Excel</button></div></div>
+    <div class="rp-nums">${n(r.tracks.length, 'plaat', 'platen')}${n(r.requests.length, 'verzoekje', 'verzoekjes')}${n(r.requests.filter(x => x.played).length, 'verzoekje gedraaid', 'verzoekjes gedraaid')}${n(r.tips.length, 'tip', 'tips')}${n(r.birthdays.length, 'jarige', 'jarigen')}</div>
+    <h3>Gedraaide platen</h3>${r.tracks.length ? table(['Tijd', 'Titel', 'Artiest', 'Aangevraagd door'], r.tracks.map(t => `<tr><td>${hm(t.at)}</td><td>${esc(t.title)}</td><td>${esc(t.artist)}</td><td>${esc(t.requestedBy.join(', '))}</td></tr>`))
+      : `<p class="muted small">${early ? 'Van deze uitzending is geen draailijst: het bijhouden is pas daarna begonnen.' : 'Er zijn in deze tijd geen platen geregistreerd. Controleer of AerOn, je playlist of de muziekherkenning toen aan stond.'}</p>`}
+    <h3>Verzoekjes <span class="muted small">(sinds de vorige uitzending)</span></h3>${r.requests.length ? table(['Binnen', 'Plaat', 'Van', 'Opdracht', 'Gedraaid'], r.requests.map(x => `<tr><td>${day(x.createdAt)}</td><td>${esc(x.title)} – ${esc(x.artist)}</td><td>${esc(x.name)}</td><td>${esc(x.dedication)}</td><td>${x.played ? 'Ja' : ''}</td></tr>`)) : '<p class="muted small">Geen verzoekjes.</p>'}
+    <h3>Tips</h3>${r.tips.length ? table(['Binnen', 'Soort', 'Tip', 'Van'], r.tips.map(x => `<tr><td>${day(x.createdAt)}</td><td>${esc(TYPE[x.type] || x.type)}</td><td>${esc(x.message)}</td><td>${esc(x.name || 'Anoniem')}</td></tr>`)) : '<p class="muted small">Geen tips.</p>'}
+    <h3>Verjaardagen</h3>${r.birthdays.length ? table(['Datum', 'Jarige', 'Leeftijd', 'Doorgegeven door'], r.birthdays.map(x => `<tr><td>${esc(longDate(x.date))}</td><td>${esc(x.name)}</td><td>${x.age || ''}</td><td>${esc(x.from)}</td></tr>`)) : '<p class="muted small">Geen verjaardagen. Na twee weken worden ze uit het systeem verwijderd.</p>'}`;
+  $('#rpPrint').onclick = () => { document.body.classList.add('print-report'); const t = document.title; document.title = `Uitzendverslag ${r.programName} ${r.date}`; window.print(); document.title = t; document.body.classList.remove('print-report'); };
+  $('#rpCsv').onclick = () => {
+    // Beginnen met = + - @ zou Excel als formule lezen: daar een apostrof voor
+    const cell = v => '"' + String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"';
+    const csv = '\ufeff' + [['Tijd', 'Titel', 'Artiest', 'Aangevraagd door'], ...r.tracks.map(t => [hm(t.at), t.title, t.artist, t.requestedBy.join(', ')])].map(x => x.map(cell).join(';')).join('\r\n');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `draailijst-${r.date}.csv` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+$('#rpForm').addEventListener('submit', e => { e.preventDefault(); loadReport('?' + new URLSearchParams({ date: $('#rpDate').value, from: $('#rpFrom').value, to: $('#rpTo').value })); });
+const maybeReport = () => { if (location.hash === '#verslag' && data && allowed('verslag')) loadReport(report ? '?' + new URLSearchParams({ date: report.date, from: report.from, to: report.to }) : ''); };
+window.addEventListener('hashchange', maybeReport);
+
 // ---------- Spamfilter ----------
 function renderSpam() {
   const sp = data.settings.spam, st = data.spamStats; if (!sp) return;
@@ -1375,6 +1710,7 @@ function render() {
   $('#progName').textContent = settings.programName;
   const newReq = requests.filter(r => r.status === 'nieuw').length;
   const newTip = tips.filter(t => t.status === 'nieuw').length;
+  renderBirthdays();
   $('#sReq').textContent = newReq;
   $('#sTip').textContent = newTip;
   $('#navCount').hidden = !(newReq + newTip);
@@ -1452,6 +1788,10 @@ function render() {
   renderTicker(settings.ticker);
   renderShout();
   renderSpam();
+  renderBreaking();
+  renderUpcoming();
+  renderLook();
+  renderContact();
   renderNpTv();
   renderStudio();
   renderProgramming();
@@ -2319,6 +2659,12 @@ $('#npTvShow').onclick = () => saveNpTv({ showNow: true });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.shbday) {
+    const x = data.birthdays.find(x => x.id === d.shbday);
+    const res = await shoutPost({ show: true, label: x.name + (x.date === data.today ? ' is jarig!' : ' was jarig!'), name: x.name, text: bdayText(x), song: '' });
+    if (!res.error) { b.textContent = '✓ Op TV'; setTimeout(() => { b.textContent = '📡 Op TV'; }, 2500); }
+    return;
+  }
   if (d.shreq || d.shtip) {
     const r = d.shreq ? data.requests.find(x => x.id === d.shreq) : null, t = d.shtip ? data.tips.find(x => x.id === d.shtip) : null;
     const body = r ? { name: r.name, text: r.dedication, song: `${r.title} – ${r.artist}` } : { name: t.name, text: t.message, song: '' };
@@ -2339,6 +2685,8 @@ document.addEventListener('click', async e => {
     await api('/api/admin/playlist', 'POST', { action: 'add', track: { title: r.title, artist: r.artist, cover: r.cover } });
   } else if (d.req) await api('/api/admin/requests/' + d.req, 'PATCH', { status: d.s });
   else if (d.tip) await api('/api/admin/tips/' + d.tip, 'PATCH', { status: d.s });
+  else if (d.bday) await api('/api/admin/birthdays/' + d.bday, 'PATCH', { status: d.s });
+  else if (d.delbday) { if (!confirm('Deze verjaardag verwijderen?')) return; await api('/api/admin/birthdays/' + d.delbday, 'DELETE'); }
   else if (d.delreq) { if (!confirm('Deze aanvraag verwijderen?')) return; await api('/api/admin/requests/' + d.delreq, 'DELETE'); }
   else if (d.deltip) { if (!confirm('Deze tip verwijderen?')) return; await api('/api/admin/tips/' + d.deltip, 'DELETE'); }
   else return;
@@ -2354,6 +2702,7 @@ document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', (
 }));
 $('#showDoneReq').onchange = render;
 $('#showDoneTip').onchange = render;
+$('#showDoneBday').onchange = render;
 
 // Muziekherkenning
 $('#recogStart').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: Number($('#recogMinutes').value) }); load(); };

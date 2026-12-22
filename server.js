@@ -36,6 +36,7 @@ function save(name, value) {
 const db = {
   requests: load('requests', []),
   tips: load('tips', []),
+  birthdays: load('birthdays', []), // { id, createdAt, status, name, age, date, from, message }
   settings: {
     programName: 'Thomas In De Middag',
     tagline: 'Elke zaterdagmiddag van 12:00 tot 14:00',
@@ -66,8 +67,27 @@ db.settings.social = { platform: 'instagram', handle: '@rtvpurmerend', seconds: 
 const SOCIAL_PLATFORMS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'website'];
 // Groetjes van luisteraars als pop-up boven de tickertape (TV kanaal 1)
 db.settings.shoutout = { seconds: 20, visible: false, until: 0, name: '', text: '', song: '', token: 0, ...(db.settings.shoutout || {}) };
+// Laatste nieuws: rode balk die tijdelijk de tickertape vervangt
+db.settings.breaking = { text: '', seconds: 120, visible: false, until: 0, token: 0, ...(db.settings.breaking || {}) };
+// Straks in de uitzending: lijstje met onderwerpen, per stuk of samen als pop-up linksboven
+db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token: 0, shown: [], ...(db.settings.upcoming || {}) };
+// Contactknoppen in de luisterapp (leeg = knop verbergen)
+db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend.nl/radio/gemist', ...(db.settings.contact || {}) };
+// Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
+db.settings.look = { mode: 'standaard', fxApp: true, fxStudio: true, fxTv: false, ...(db.settings.look || {}) };
+const LOOKS = ['standaard', 'kerst', 'oudennieuw', 'koningsdag', 'zomer', 'herfst'];
+const LOOK_DATES = [ // [van, t/m, thema] als maand-dag
+  ['12-06', '12-26', 'kerst'], ['12-27', '12-31', 'oudennieuw'], ['01-01', '01-03', 'oudennieuw'],
+  ['04-20', '04-27', 'koningsdag'], ['06-21', '08-31', 'zomer'], ['09-22', '11-30', 'herfst'],
+];
+function currentLook(mode = db.settings.look.mode) {
+  if (mode !== 'auto') return LOOKS.includes(mode) ? mode : 'standaard';
+  const md = amsterdamDate(0).slice(5), hit = LOOK_DATES.find(([a, b]) => md >= a && md <= b);
+  return hit ? hit[2] : 'standaard';
+}
+const lookFor = where => ({ id: currentLook(), fx: !!db.settings.look[where] });
 // Spamfilter voor aanvragen en tips. 0 = geen limiet.
-db.settings.spam = { requestsPerHour: 3, tipsPerHour: 3, words: [], ...(db.settings.spam || {}) };
+db.settings.spam = { requestsPerHour: 3, tipsPerHour: 3, birthdaysPerHour: 3, words: [], ...(db.settings.spam || {}) };
 delete db.settings.ticker.autoNowPlaying; delete db.settings.ticker.autoRequestCta; delete db.settings.ticker.ctaText; // vervangen door de Now Playing-graphic
 
 // Now Playing-graphic rechtsboven (TV Vormgeving)
@@ -425,8 +445,8 @@ const sessions = {
 // ---------- Accounts en rechten ----------
 // Hoofdaccount: gebruikersnaam (instelbaar) + ADMIN_PASSWORD. Extra accounts met eigen wachtwoord en rechten per onderdeel.
 // Wachtwoorden worden alleen als scrypt-hash bewaard, in een apart bestand (niet in de instellingen).
-const SECTIONS = ['home', 'luisteraars', 'playlist', 'tv', 'studio', 'programmering', 'aeron', 'instellingen'];
-const DEFAULT_PERMS = ['home', 'luisteraars', 'playlist', 'tv', 'studio']; // zonder AerOn, Instellingen en Programmering
+const SECTIONS = ['home', 'luisteraars', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'programmering', 'aeron', 'instellingen'];
+const DEFAULT_PERMS = ['home', 'luisteraars', 'playlist', 'verslag', 'tv', 'studio', 'themas']; // zonder AerOn, Instellingen en Programmering
 const accounts = { adminName: 'admin', users: [], ...load('accounts', {}) };
 const saveAccounts = () => save('accounts', accounts);
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
@@ -450,10 +470,12 @@ function neededPerms(p) {
   if (p === '/api/admin/programming') return ['programmering'];
   if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
-  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker') return ['tv'];
+  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming') return ['tv'];
+  if (p === '/api/admin/look') return ['themas'];
+  if (p === '/api/admin/report') return ['verslag'];
   if (p === '/api/admin/shoutout') return ['tv', 'luisteraars'];
   if (p === '/api/admin/spam') return ['luisteraars'];
-  if (/^\/api\/admin\/(requests|tips)\//.test(p)) return ['luisteraars'];
+  if (/^\/api\/admin\/(requests|tips|birthdays)\//.test(p)) return ['luisteraars'];
   if (p === '/api/admin/settings') return null; // per veld gecontroleerd
   return 'admin';
 }
@@ -462,7 +484,7 @@ function neededPerms(p) {
 // Alleen een scrypt-hash wordt bewaard. Het cookie hangt af van die hash, dus een nieuw wachtwoord logt iedereen uit.
 const siteLock = { enabled: false, salt: '', hash: '', secret: '', ...load('site-lock', {}) };
 if (!siteLock.secret) { siteLock.secret = crypto.randomBytes(24).toString('hex'); save('site-lock', siteLock); }
-const SITE_LOCKED = new Set(['/', '/index.html', '/api/info', '/api/search', '/api/requests', '/api/tips']);
+const SITE_LOCKED = new Set(['/', '/index.html', '/api/info', '/api/search', '/api/requests', '/api/tips', '/api/birthdays']);
 const siteToken = () => crypto.createHmac('sha256', siteLock.secret).update('site:' + siteLock.hash).digest('hex');
 const siteLockStatus = () => ({ enabled: !!(siteLock.enabled && siteLock.hash), hasPassword: !!siteLock.hash });
 function siteUnlocked(req) {
@@ -559,6 +581,10 @@ function serveStatic(req, res, pathname) {
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, { error: 'Niet gevonden' });
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    if (pathname === '/index.html' || pathname === '/lock.html') { // thema meteen meegeven: geen flits van de gewone kleuren
+      const l = lookFor('fxApp');
+      data = data.toString('utf8').replace('data-page="app"', `data-page="app" data-look="${l.id}" data-look-fx="${l.fx ? 1 : 0}"`);
+    }
     res.end(data);
   });
 }
@@ -626,7 +652,10 @@ function tickerPayload() {
   const so = db.settings.social, sh = db.settings.shoutout;
   return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items,
     social: { visible: !!so.visible, platform: so.platform, handle: so.handle },
-    shoutout: { visible: !!sh.visible, name: sh.name, text: sh.text, song: sh.song, token: sh.token } };
+    shoutout: { visible: !!sh.visible, name: sh.name, text: sh.text, song: sh.song, token: sh.token, label: sh.label || '' },
+    breaking: { visible: !!db.settings.breaking.visible, text: db.settings.breaking.text, token: db.settings.breaking.token },
+    upcoming: { visible: !!db.settings.upcoming.visible, items: db.settings.upcoming.shown, token: db.settings.upcoming.token },
+    look: lookFor('fxTv') };
 }
 const tickerClients = new Set();
 let lastTickerJson = '';
@@ -642,6 +671,10 @@ setInterval(() => {
   const so = db.settings.social;
   if (so.visible && so.until && Date.now() >= so.until) { so.visible = false; so.until = 0; save('settings', db.settings); broadcastTicker(true); }
   const sh = db.settings.shoutout;
+  for (const k of ['breaking', 'upcoming']) {
+    const x = db.settings[k];
+    if (x.visible && x.until && Date.now() >= x.until) { x.visible = false; x.until = 0; save('settings', db.settings); broadcastTicker(true); }
+  }
   if (sh.visible && sh.until && Date.now() >= sh.until) { sh.visible = false; sh.until = 0; save('settings', db.settings); broadcastTicker(true); }
 }, 500);
 setInterval(() => { for (const res of [...tickerClients, ...npTvClients]) res.write(': ping\n\n'); }, 25000); // verbinding openhouden
@@ -653,7 +686,7 @@ function npTvPayload() {
   const track = np && np.title && np.source !== 'stream'
     ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null }
     : null;
-  return { enabled: s.enabled, showSeconds: s.showSeconds, intervalSeconds: s.intervalSeconds, showToken: s.showToken, track, news: newsPayload() };
+  return { enabled: s.enabled, showSeconds: s.showSeconds, intervalSeconds: s.intervalSeconds, showToken: s.showToken, track, news: newsPayload(), look: lookFor('fxTv') };
 }
 const npTvClients = new Set();
 let lastNpTvJson = '';
@@ -909,6 +942,77 @@ function currentProgram() {
 }
 setInterval(() => { if (guide.days[0] && guide.days[0].date !== amsterdamDate(0)) refreshGuide(); }, 10 * 60 * 1000); // nieuwe dag: meteen verversen
 
+// 06-nummer → internationaal nummer voor wa.me (alleen cijfers)
+function waNumber(v) {
+  let n = String(v || '').replace(/[^\d+]/g, '');
+  if (n.startsWith('+')) n = n.slice(1); else if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '31' + n.slice(1);
+  return /^\d{8,15}$/.test(n) ? n : '';
+}
+
+// ---------- Draailijst bijhouden + uitzendverslag ----------
+// Elk nieuw nummer wordt genoteerd. Tijdens je eigen uitzending blijft dat bewaard, de rest verdwijnt na 14 dagen.
+let playlog = load('playlog', []); // oudste eerst: { at (ms), title, artist, cover, show }
+const DAY_MS = 24 * 60 * 60 * 1000;
+let lastLogged = '';
+function logTrack() {
+  const np = nowPlaying();
+  if (!np || !np.title || np.news || np.source === 'stream') { lastLogged = ''; return; }
+  const key = normText(np.artist + '|' + np.title);
+  if (key === lastLogged) return;
+  lastLogged = key;
+  const last = playlog[playlog.length - 1], now = Date.now();
+  if (last && normText(last.artist + '|' + last.title) === key && now - last.at < 15 * 60 * 1000) return; // zelfde plaat (bijv. na een herstart)
+  const s = db.settings.schedule, t = amsterdamNow();
+  playlog.push({ at: now, title: np.title, artist: np.artist || '', cover: np.cover || '', show: t.day === s.day && t.hour >= s.start && t.hour < s.end });
+  playlog = playlog.filter(x => x.show || now - x.at < 14 * DAY_MS);
+  save('playlog', playlog);
+}
+setInterval(logTrack, 5000);
+
+// Nederlandse datum + tijd → tijdstip in ms (houdt rekening met zomertijd)
+function amsterdamMs(date, hhmm) {
+  const want = Date.parse(date + 'T' + hhmm + ':00Z');
+  const shown = ms => Date.parse(new Date(ms).toLocaleString('sv-SE', { timeZone: 'Europe/Amsterdam' }).replace(' ', 'T') + 'Z');
+  let ms = want - (shown(want) - want);
+  return ms - (shown(ms) - want);
+}
+const addDays = (date, n) => new Date(Date.parse(date + 'T12:00:00Z') + n * DAY_MS).toISOString().slice(0, 10);
+const hourText = h => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.round(h % 1 * 60)).padStart(2, '0');
+function lastShowDate() { // de uitzending die nu bezig is of het laatst is geweest
+  const s = db.settings.schedule, t = amsterdamNow();
+  let back = (t.day - s.day + 7) % 7;
+  if (back === 0 && t.hour < s.start) back = 7;
+  return amsterdamDate(-back);
+}
+function buildReport(date, from, to) {
+  const start = amsterdamMs(date, from);
+  let end = amsterdamMs(date, to);
+  if (end <= start) end += DAY_MS; // over middernacht heen
+  const prevEnd = end - 7 * DAY_MS, inWeek = x => { const t = Date.parse(x.createdAt); return t > prevEnd && t <= end; };
+  // "Radar Love (Remastered)" en "Radar Love" zijn dezelfde plaat
+  const plain = v => normText(v).replace(/\(.*?\)|\[.*?\]|\s-\s.*$/g, '').replace(/\b(feat|ft)\b.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const tracks = playlog.filter(x => x.at >= start && x.at < end).map(({ show, ...x }) => x);
+  const same = (r, t) => plain(r.title) === plain(t.title) && (plain(r.artist).includes(plain(t.artist)) || plain(t.artist).includes(plain(r.artist)));
+  const requests = db.requests.filter(inWeek).reverse().map(r => ({ title: r.title, artist: r.artist, name: r.name, dedication: r.dedication, createdAt: r.createdAt, status: r.status, played: tracks.some(t => same(r, t)) }));
+  return {
+    programName: db.settings.programName, date, from, to, start, end, tracks: tracks.map(t => ({ ...t, requestedBy: requests.filter(r => same(r, t)).map(r => r.name) })), requests,
+    tips: db.tips.filter(inWeek).reverse().map(t => ({ type: t.type, message: t.message, name: t.name, createdAt: t.createdAt, status: t.status })), // zonder contactgegevens
+    birthdays: db.birthdays.filter(b => b.date > addDays(date, -7) && b.date <= date).sort((a, b) => a.date.localeCompare(b.date)).map(b => ({ name: b.name, age: b.age, date: b.date, from: b.from, status: b.status })),
+  };
+}
+
+// ---------- Verjaardagen ----------
+// Je feliciteert nooit te vroeg: een verjaardag hoort bij de eerste uitzending op of na die dag.
+function birthdayShow(date) {
+  const day = new Date(date + 'T12:00:00Z').getUTCDay();
+  return addDays(date, (db.settings.schedule.day - day + 7) % 7);
+}
+function cleanBirthdays() { // privacy: twee weken na de verjaardag vanzelf weg
+  const min = amsterdamDate(-14), keep = db.birthdays.filter(b => b.date >= min);
+  if (keep.length !== db.birthdays.length) { db.birthdays = keep; save('birthdays', keep); }
+}
+setTimeout(cleanBirthdays, 5000); setInterval(cleanBirthdays, 60 * 60 * 1000);
+
 // ---------- Studioscherm (Channel 2): inhoud + live-updates ----------
 function isOnAir() {
   const mode = db.settings.studio.onAir;
@@ -928,7 +1032,7 @@ function studioPayload() {
   const today = amsterdamDate(0);
   return {
     programName: db.settings.programName, tagline: db.settings.tagline, schedule: db.settings.schedule,
-    onAir: isOnAir(), onAirMode: st.onAir,
+    onAir: isOnAir(), onAirMode: st.onAir, look: lookFor('fxStudio'),
     show: { clock: st.showClock },
     slideSeconds: st.slideSeconds, jumpToNowPlaying: st.jumpToNowPlaying, qrUrl: st.qrUrl.trim(),
     slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
@@ -1003,7 +1107,8 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/info' && req.method === 'GET') {
       const { programName, tagline, schedule, requestsOpen } = db.settings;
-      return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying(), program: currentProgram() });
+      return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying(), program: currentProgram(),
+        contact: { whatsapp: waNumber(db.settings.contact.whatsapp), missedUrl: db.settings.contact.missedUrl }, look: lookFor('fxApp') });
     }
 
     if (p === '/api/search' && req.method === 'GET') {
@@ -1050,6 +1155,24 @@ const server = http.createServer(async (req, res) => {
       if (overLimit('tips', req, item.name)) { spamStats.limit++; return send(res, 429, { error: `Je hebt het afgelopen uur al ${db.settings.spam.tipsPerHour === 1 ? 'een tip' : db.settings.spam.tipsPerHour + ' tips'} gestuurd. Probeer het later nog eens!` }); }
       countSent('tips', req, item.name);
       db.tips.unshift(item); save('tips', db.tips);
+      return send(res, 201, { ok: true });
+    }
+
+    if (p === '/api/birthdays' && req.method === 'POST') {
+      if (rateLimited(req)) return send(res, 429, { error: 'Even rustig aan! Probeer het over een paar minuten opnieuw.' });
+      const b = await readBody(req);
+      if (b.website) return send(res, 200, { ok: true });
+      const age = b.age === '' || b.age == null ? null : Math.round(Number(b.age));
+      const item = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'nieuw', name: clean(b.name, 60), age, date: clean(b.date, 10), from: clean(b.from, 60), message: clean(b.message, 300) };
+      if (!item.name) return send(res, 400, { error: 'Vul in wie er jarig is.' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(item.date) || isNaN(Date.parse(item.date)) || new Date(item.date).toISOString().slice(0, 10) !== item.date) return send(res, 400, { error: 'Kies de datum van de verjaardag.' });
+      if (item.date < amsterdamDate(-6) || item.date > amsterdamDate(90)) return send(res, 400, { error: 'Kies een datum tussen vorige week en drie maanden vooruit.' });
+      if (age !== null && !(age >= 1 && age <= 120)) return send(res, 400, { error: 'Vul een leeftijd tussen 1 en 120 in, of laat het leeg.' });
+      if (!item.from) return send(res, 400, { error: 'Vul je eigen naam in.' });
+      if (blockedWord(item.name, item.from, item.message)) { spamStats.words++; return send(res, 400, { error: 'Je bericht bevat woorden die we niet op de radio willen. Pas het aan en probeer het opnieuw.' }); }
+      if (overLimit('birthdays', req, item.from)) { spamStats.limit++; return send(res, 429, { error: 'Je hebt het afgelopen uur al genoeg verjaardagen doorgegeven. Probeer het later nog eens!' }); }
+      countSent('birthdays', req, item.from);
+      db.birthdays.unshift(item); save('birthdays', db.birthdays);
       return send(res, 201, { ok: true });
     }
 
@@ -1156,7 +1279,9 @@ const server = http.createServer(async (req, res) => {
         const { aeronKey, ...settings } = db.settings;
         return send(res, 200, {
           me: { username: user.username, admin: user.admin, perms: user.perms },
-          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), spamStats,
+          requests: db.requests, tips: db.tips, settings,
+          birthdays: db.birthdays.map(b => ({ ...b, show: birthdayShow(b.date) })).sort((a, b) => a.date.localeCompare(b.date)),
+          look: currentLook(), autoLook: currentLook('auto'), today: amsterdamDate(0), lastShow: lastShowDate(), nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), spamStats,
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
@@ -1191,7 +1316,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true });
       }
 
-      const m = p.match(/^\/api\/admin\/(requests|tips)\/([\w-]+)$/);
+      const m = p.match(/^\/api\/admin\/(requests|tips|birthdays)\/([\w-]+)$/);
       if (m) {
         const list = db[m[1]];
         const i = list.findIndex(x => x.id === m[2]);
@@ -1218,11 +1343,17 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/settings' && req.method === 'POST') {
         const b = await readBody(req);
         const fieldsNeed = [
-          [b.programName !== undefined || b.tagline !== undefined, ['instellingen']],
+          [b.programName !== undefined || b.tagline !== undefined || b.contact !== undefined, ['instellingen']],
           [b.requestsOpen !== undefined, ['home', 'luisteraars', 'instellingen']],
           [b.recognizeForMinutes !== undefined || b.recognizeMode !== undefined, ['aeron']],
         ];
         if (fieldsNeed.some(([used, list]) => used && !can(...list))) return send(res, 403, { error: 'Je hebt geen toegang tot deze instelling.' });
+        if (b.contact) {
+          const w = clean(b.contact.whatsapp, 20), u = clean(b.contact.missedUrl, 300);
+          if (w && !waNumber(w)) return send(res, 400, { error: 'Het WhatsApp-nummer klopt niet. Gebruik bijvoorbeeld 0612345678.' });
+          if (u && !/^https?:\/\/[^\s"'<>]+$/i.test(u)) return send(res, 400, { error: 'De link naar Uitzending gemist moet met https:// beginnen.' });
+          db.settings.contact = { whatsapp: w, missedUrl: u };
+        }
         if (b.programName !== undefined) db.settings.programName = clean(b.programName, 80) || db.settings.programName;
         if (b.tagline !== undefined) db.settings.tagline = clean(b.tagline, 140);
         if (b.requestsOpen !== undefined) db.settings.requestsOpen = !!b.requestsOpen;
@@ -1431,12 +1562,63 @@ const server = http.createServer(async (req, res) => {
         if (b.show === true) {
           const name = clean(b.name, 60), text = clean(b.text, 220), song = clean(b.song, 120);
           if (!name && !text) return send(res, 400, { error: 'Vul een naam of een groet in.' });
-          Object.assign(sh, { name, text, song, visible: true, until: sh.seconds ? Date.now() + sh.seconds * 1000 : 0, token: (sh.token || 0) + 1 });
+          Object.assign(sh, { name, text, song, label: clean(b.label, 60), visible: true, until: sh.seconds ? Date.now() + sh.seconds * 1000 : 0, token: (sh.token || 0) + 1 });
         }
         if (b.show === false) { sh.visible = false; sh.until = 0; }
         save('settings', db.settings);
         broadcastTicker(true);
         return send(res, 200, { ok: true, shoutout: sh, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/breaking' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.breaking;
+        if (b.seconds !== undefined) x.seconds = Math.max(0, Math.min(3600, Math.round(Number(b.seconds) || 0)));
+        if (b.text !== undefined) x.text = clean(b.text, 240).replace(/\s+/g, ' ');
+        if (b.show === true) {
+          if (!x.text) return send(res, 400, { error: 'Typ eerst het nieuwsbericht.' });
+          x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1;
+        }
+        if (b.show === false) { x.visible = false; x.until = 0; }
+        save('settings', db.settings); broadcastTicker(true);
+        return send(res, 200, { ok: true, breaking: x, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/upcoming' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.upcoming;
+        if (b.seconds !== undefined) x.seconds = Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0)));
+        if (b.add) {
+          const time = clean(b.add.time, 5), text = clean(b.add.text, 90);
+          if (!text) return send(res, 400, { error: 'Vul in wat er straks komt.' });
+          if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return send(res, 400, { error: 'Vul een geldige tijd in, bijvoorbeeld 13:15.' });
+          if (x.items.length >= 30) return send(res, 400, { error: 'De lijst is vol (max. 30).' });
+          x.items.push({ id: crypto.randomUUID(), time, text });
+          x.items.sort((a, c) => (a.time || '99').localeCompare(c.time || '99'));
+        }
+        if (b.remove) x.items = x.items.filter(i => i.id !== b.remove);
+        if (b.clear) x.items = [];
+        if (Array.isArray(b.show)) {
+          const shown = x.items.filter(i => b.show.includes(i.id)).slice(0, 4).map(({ time, text }) => ({ time, text }));
+          if (!shown.length) return send(res, 400, { error: 'Zet eerst iets in de lijst.' });
+          x.shown = shown; x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1;
+        }
+        if (b.show === false) { x.visible = false; x.until = 0; }
+        save('settings', db.settings); broadcastTicker(true);
+        return send(res, 200, { ok: true, upcoming: x, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/look' && req.method === 'POST') {
+        const b = await readBody(req), l = db.settings.look;
+        if (b.mode !== undefined) {
+          if (b.mode !== 'auto' && !LOOKS.includes(b.mode)) return send(res, 400, { error: 'Onbekend thema.' });
+          l.mode = b.mode;
+        }
+        for (const k of ['fxApp', 'fxStudio', 'fxTv']) if (b[k] !== undefined) l[k] = !!b[k];
+        save('settings', db.settings);
+        broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
+        return send(res, 200, { ok: true, settings: l, look: currentLook(), autoLook: currentLook('auto') });
+      }
+      if (p === '/api/admin/report' && req.method === 'GET') {
+        const s = db.settings.schedule, q = k => url.searchParams.get(k) || '';
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(q('date')) && !isNaN(Date.parse(q('date'))) ? q('date') : lastShowDate();
+        const tm = (v, d) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d;
+        return send(res, 200, { ...buildReport(date, tm(q('from'), hourText(s.start)), tm(q('to'), hourText(s.end))), logSince: playlog[0]?.at || null });
       }
       if (p === '/api/admin/spam' && req.method === 'POST') {
         const b = await readBody(req);

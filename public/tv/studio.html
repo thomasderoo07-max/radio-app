@@ -13,7 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<style>
+<script src="/themes.js"></script>
+<style data-base>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f0833; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0;
            font-family: "Montserrat", "Arial Black", Arial, sans-serif; color: #fff;
@@ -379,6 +380,7 @@
     var el = document.createElement('div');
     var base = s.type === 'schedule' || s.type === 'scheduleday' ? 'slide top' : 'slide';   // programmering bovenaan uitlijnen
     el.className = base;
+    stage.className = /^(schedule|scheduleday|upnext)$/.test(s.type) ? 'full' : ''; // volle lijst: decor van het thema zakt weg
     el.innerHTML = slideHtml(s, data);
     $('slides').appendChild(el);
     var old = curEl;
@@ -442,6 +444,7 @@
   function apply(d) {
     if (d.serverNow) offset = d.serverNow - Date.now();
     data = d; lastData = new Date().toLocaleTimeString();
+    if (window.RadioThemes) RadioThemes.use('studio', d.look);
     $('prog').textContent = d.programName;
     $('onair').className = 'onair' + (d.onAir ? ' on' : '');
     $('onairText').textContent = d.onAir ? 'ON AIR' : 'OFF AIR';
