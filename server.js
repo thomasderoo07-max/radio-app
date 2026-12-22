@@ -407,16 +407,48 @@ const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
 const pwFingerprint = sha('pw:' + ADMIN_PASSWORD);
 const storedSessions = load('sessions', { pw: '', list: {} });
-const sessionMap = new Map(storedSessions.pw === pwFingerprint ? Object.entries(storedSessions.list || {}) : []); // hash → verloopt
+// hash → { exp, uid }  (uid 'admin' = hoofdaccount; oude sessies zonder uid zijn van het hoofdaccount)
+const sessionMap = new Map((storedSessions.pw === pwFingerprint ? Object.entries(storedSessions.list || {}) : [])
+  .map(([h, v]) => [h, typeof v === 'number' ? { exp: v, uid: 'admin' } : v]));
 const saveSessions = () => save('sessions', { pw: pwFingerprint, list: Object.fromEntries(sessionMap) });
 const sessions = {
-  has(token) { const exp = sessionMap.get(sha(token)); if (!exp) return false; if (exp < Date.now()) { sessionMap.delete(sha(token)); saveSessions(); return false; } return true; },
-  add(token) { for (const [h, exp] of sessionMap) if (exp < Date.now()) sessionMap.delete(h); sessionMap.set(sha(token), Date.now() + SESSION_MS); saveSessions(); },
+  get(token) { const v = sessionMap.get(sha(token)); if (!v) return null; if (v.exp < Date.now()) { sessionMap.delete(sha(token)); saveSessions(); return null; } return v; },
+  add(token, uid) { for (const [h, v] of sessionMap) if (v.exp < Date.now()) sessionMap.delete(h); sessionMap.set(sha(token), { exp: Date.now() + SESSION_MS, uid }); saveSessions(); },
   delete(token) { sessionMap.delete(sha(token)); saveSessions(); },
+  dropUser(uid) { for (const [h, v] of sessionMap) if (v.uid === uid) sessionMap.delete(h); saveSessions(); },
 };
-function isAdmin(req) {
+
+// ---------- Accounts en rechten ----------
+// Hoofdaccount: gebruikersnaam (instelbaar) + ADMIN_PASSWORD. Extra accounts met eigen wachtwoord en rechten per onderdeel.
+// Wachtwoorden worden alleen als scrypt-hash bewaard, in een apart bestand (niet in de instellingen).
+const SECTIONS = ['home', 'luisteraars', 'playlist', 'tv', 'studio', 'programmering', 'aeron', 'instellingen'];
+const DEFAULT_PERMS = ['home', 'luisteraars', 'playlist', 'tv', 'studio']; // zonder AerOn, Instellingen en Programmering
+const accounts = { adminName: 'admin', users: [], ...load('accounts', {}) };
+const saveAccounts = () => save('accounts', accounts);
+const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
+const sameText = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+function publicUser(u) { return { id: u.id, username: u.username, perms: u.perms, createdAt: u.createdAt }; }
+function currentUser(req) {
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)admin=([a-f0-9]+)/);
-  return !!(m && sessions.has(m[1]));
+  const sess = m && sessions.get(m[1]);
+  if (!sess) return null;
+  if (sess.uid === 'admin') return { id: 'admin', username: accounts.adminName, admin: true, perms: SECTIONS.slice() };
+  const u = accounts.users.find(x => x.id === sess.uid);
+  return u ? { id: u.id, username: u.username, admin: false, perms: u.perms.filter(p => SECTIONS.includes(p)) } : null;
+}
+// Welk onderdeel is nodig voor een beheer-actie? null = iedereen die is ingelogd, 'admin' = alleen het hoofdaccount
+function neededPerms(p) {
+  if (p === '/api/admin/data' || p === '/api/admin/logout' || p === '/api/admin/me' || p === '/api/admin/password') return null;
+  if (p.startsWith('/api/admin/accounts')) return 'admin';
+  if (p === '/api/admin/aeron-files' || p === '/api/admin/aeron-key') return ['aeron'];
+  if (p === '/api/admin/now-playing') return ['home', 'luisteraars', 'playlist', 'aeron'];
+  if (p === '/api/admin/playlist') return ['playlist', 'luisteraars'];
+  if (p === '/api/admin/programming') return ['programmering'];
+  if (p === '/api/admin/studio') return ['studio'];
+  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker') return ['tv'];
+  if (/^\/api\/admin\/(requests|tips)\//.test(p)) return ['luisteraars'];
+  if (p === '/api/admin/settings') return null; // per veld gecontroleerd
+  return 'admin';
 }
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
@@ -959,23 +991,80 @@ const server = http.createServer(async (req, res) => {
     // --- Beheer ---
     if (p === '/api/admin/login' && req.method === 'POST') {
       const b = await readBody(req);
-      const a = Buffer.from(String(b.password || '')), e = Buffer.from(ADMIN_PASSWORD);
-      if (a.length !== e.length || !crypto.timingSafeEqual(a, e)) {
+      const name = String(b.username || '').trim(), pw = String(b.password || '');
+      let uid = null;
+      if (!name || sameText(name, accounts.adminName)) { // hoofdaccount (zonder naam: oud inlogscherm)
+        const a = Buffer.from(pw), e = Buffer.from(ADMIN_PASSWORD);
+        if (a.length === e.length && crypto.timingSafeEqual(a, e)) uid = 'admin';
+      } else {
+        const u = accounts.users.find(x => sameText(x.username, name));
+        if (u) { const h = Buffer.from(hashPw(pw, u.salt), 'hex'), e = Buffer.from(u.hash, 'hex'); if (h.length === e.length && crypto.timingSafeEqual(h, e)) uid = u.id; }
+      }
+      if (!uid) {
         await new Promise(r => setTimeout(r, 800));
-        return send(res, 401, { error: 'Onjuist wachtwoord.' });
+        return send(res, 401, { error: 'Onjuiste gebruikersnaam of wachtwoord.' });
       }
       const token = crypto.randomBytes(24).toString('hex');
-      sessions.add(token);
+      sessions.add(token, uid);
       const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
       return send(res, 200, { ok: true }, { 'Set-Cookie': `admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000${secure}` });
     }
 
     if (p.startsWith('/api/admin/')) {
-      if (!isAdmin(req)) return send(res, 401, { error: 'Log eerst in.' });
+      const user = currentUser(req);
+      if (!user) return send(res, 401, { error: 'Log eerst in.' });
+      const can = (...list) => user.admin || list.some(x => user.perms.includes(x));
+      const need = neededPerms(p);
+      if (need === 'admin' ? !user.admin : need && !can(...need)) return send(res, 403, { error: 'Je hebt geen toegang tot dit onderdeel.' });
+
+      if (p === '/api/admin/accounts' && req.method === 'GET') {
+        return send(res, 200, { adminName: accounts.adminName, users: accounts.users.map(publicUser), sections: SECTIONS });
+      }
+      if (p === '/api/admin/accounts' && req.method === 'POST') {
+        const b = await readBody(req);
+        const nameOk = n => /^[\w.@-]{2,30}$/.test(n);
+        const taken = (n, exceptId) => sameText(n, accounts.adminName) && exceptId !== 'admin' || accounts.users.some(x => x.id !== exceptId && sameText(x.username, n));
+        if (b.adminName !== undefined) {
+          const n = String(b.adminName).trim();
+          if (!nameOk(n)) return send(res, 400, { error: 'Gebruikersnaam: 2–30 tekens, letters, cijfers, punt, streepje of @.' });
+          if (taken(n, 'admin')) return send(res, 400, { error: 'Die gebruikersnaam bestaat al.' });
+          accounts.adminName = n;
+        }
+        if (b.add) {
+          const n = String(b.add.username || '').trim(), pw = String(b.add.password || '');
+          if (!nameOk(n)) return send(res, 400, { error: 'Gebruikersnaam: 2–30 tekens, letters, cijfers, punt, streepje of @.' });
+          if (taken(n)) return send(res, 400, { error: 'Die gebruikersnaam bestaat al.' });
+          if (pw.length < 8) return send(res, 400, { error: 'Het wachtwoord moet minimaal 8 tekens hebben.' });
+          if (accounts.users.length >= 20) return send(res, 400, { error: 'Maximaal 20 extra accounts.' });
+          const salt = crypto.randomBytes(16).toString('hex');
+          accounts.users.push({ id: 'u' + crypto.randomUUID().slice(0, 8), username: n, salt, hash: hashPw(pw, salt), perms: DEFAULT_PERMS.slice(), createdAt: new Date().toISOString() });
+        }
+        if (b.update) {
+          const u = accounts.users.find(x => x.id === b.update.id);
+          if (!u) return send(res, 404, { error: 'Account niet gevonden.' });
+          if (b.update.username !== undefined) {
+            const n = String(b.update.username).trim();
+            if (!nameOk(n)) return send(res, 400, { error: 'Gebruikersnaam: 2–30 tekens, letters, cijfers, punt, streepje of @.' });
+            if (taken(n, u.id)) return send(res, 400, { error: 'Die gebruikersnaam bestaat al.' });
+            u.username = n;
+          }
+          if (Array.isArray(b.update.perms)) u.perms = SECTIONS.filter(x => b.update.perms.includes(x));
+          if (b.update.password !== undefined) {
+            const pw = String(b.update.password);
+            if (pw.length < 8) return send(res, 400, { error: 'Het wachtwoord moet minimaal 8 tekens hebben.' });
+            u.salt = crypto.randomBytes(16).toString('hex'); u.hash = hashPw(pw, u.salt);
+            sessions.dropUser(u.id); // overal opnieuw inloggen met het nieuwe wachtwoord
+          }
+        }
+        if (b.remove) { accounts.users = accounts.users.filter(x => x.id !== b.remove); sessions.dropUser(b.remove); }
+        saveAccounts();
+        return send(res, 200, { ok: true, adminName: accounts.adminName, users: accounts.users.map(publicUser), sections: SECTIONS });
+      }
 
       if (p === '/api/admin/data' && req.method === 'GET') {
         const { aeronKey, ...settings } = db.settings;
         return send(res, 200, {
+          me: { username: user.username, admin: user.admin, perms: user.perms },
           requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(),
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
@@ -1037,6 +1126,12 @@ const server = http.createServer(async (req, res) => {
 
       if (p === '/api/admin/settings' && req.method === 'POST') {
         const b = await readBody(req);
+        const fieldsNeed = [
+          [b.programName !== undefined || b.tagline !== undefined, ['instellingen']],
+          [b.requestsOpen !== undefined, ['home', 'luisteraars', 'instellingen']],
+          [b.recognizeForMinutes !== undefined || b.recognizeMode !== undefined, ['aeron']],
+        ];
+        if (fieldsNeed.some(([used, list]) => used && !can(...list))) return send(res, 403, { error: 'Je hebt geen toegang tot deze instelling.' });
         if (b.programName !== undefined) db.settings.programName = clean(b.programName, 80) || db.settings.programName;
         if (b.tagline !== undefined) db.settings.tagline = clean(b.tagline, 140);
         if (b.requestsOpen !== undefined) db.settings.requestsOpen = !!b.requestsOpen;

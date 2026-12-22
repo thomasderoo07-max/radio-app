@@ -38,6 +38,28 @@
     }
     .nav a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
     .nav svg { flex: none; opacity: .9; }
+    /* Onderdelen zonder toegang: donker balkje met slotje */
+    .nav a.locked { background: rgba(8, 4, 30, .55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), inset 0 2px 8px rgba(0,0,0,.45); color: rgba(255,255,255,.45); }
+    .nav a.locked:hover { background: rgba(8, 4, 30, .65); color: rgba(255,255,255,.55); }
+    .nav a.locked .lock { margin-left: auto; flex: none; opacity: .85; }
+    .nav a.locked .dot, .nav a.locked .count { display: none !important; }
+    body.side-collapsed .nav a.locked .lock { position: absolute; right: 4px; bottom: 4px; width: 12px; height: 12px; margin: 0; }
+    .side-user { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); color: rgba(255,255,255,.75); font-size: .8rem; }
+    .side-user b { color: #fff; }
+    body.side-collapsed .side-user { display: none; }
+    .locked-view { text-align: center; padding: 60px 20px; }
+    .locked-view .big-lock { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
+    body.no-tv #homeNews, body.no-tv #homeNewsStop, body.no-tv #homeSocial { display: none !important; }
+    .acc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .acc-list > li { padding: 14px; border-radius: 14px; background: var(--surface-2); }
+    .acc-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .acc-head input { flex: 1; min-width: 160px; font-weight: 700; }
+    .acc-perms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .acc-perms label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 10px; border-radius: 999px; background: var(--surface); font-size: .85rem; font-weight: 600; cursor: pointer; }
+    .acc-perms input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .acc-perms label.off { opacity: .6; }
+    .acc-pw { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .acc-pw input { flex: 1; min-width: 180px; }
     .nav .count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--live); color: #fff; font-size: .75rem; text-align: center; }
     .nav .dot { margin-left: auto; width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.35); }
     .nav .dot.ok { background: var(--teal); } .nav .dot.warn { background: #f0a020; }
@@ -315,6 +337,8 @@
   <section class="card" style="max-width:380px;margin:12vh auto">
     <h2>Studio – Beheer</h2>
     <form id="loginForm">
+      <label for="un">Gebruikersnaam</label>
+      <input id="un" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <label for="pw">Wachtwoord</label>
       <input id="pw" type="password" autocomplete="current-password" required>
       <button class="btn block">Inloggen</button>
@@ -370,6 +394,7 @@
           <span class="label">Instellingen Website</span></a></li>
       </ul>
 
+      <div class="side-user" id="sideUser" hidden></div>
       <div class="side-foot">
         <div data-theme-menu></div>
         <a class="btn ghost sm icon-btn" href="/" target="_blank" rel="noopener" title="Bekijk app">
@@ -921,6 +946,38 @@
               <span id="setMsg" class="small muted" role="status" style="margin-left:10px"></span>
             </form>
           </section>
+
+          <!-- Accounts (alleen het hoofdaccount) -->
+          <section class="card" id="accCard" hidden>
+            <div class="card-head"><h2>Accounts</h2><span class="small muted" id="accMsg" role="status"></span></div>
+            <p class="small muted" style="margin:0 0 14px">Extra inlogs voor de beheerpagina. Per account kies je welke onderdelen het mag gebruiken. Onderdelen zonder toegang blijven in het menu staan, maar donker met een slotje.</p>
+            <h3 class="tk-sub" style="margin:0 0 8px">Hoofdaccount (jij)</h3>
+            <div class="acc-head" style="margin-bottom:6px">
+              <label for="accAdminName" style="margin:0">Gebruikersnaam</label>
+              <input id="accAdminName" maxlength="30" style="max-width:260px">
+              <button class="btn ghost sm" id="accAdminSave" type="button">Opslaan</button>
+            </div>
+            <p class="small muted" style="margin:0 0 18px">Het wachtwoord van het hoofdaccount is <code>ADMIN_PASSWORD</code> in Railway (Variables). Het hoofdaccount heeft altijd overal toegang.</p>
+            <h3 class="tk-sub" style="margin:0 0 8px">Extra accounts</h3>
+            <ul class="acc-list" id="accList"></ul>
+            <h3 class="tk-sub" style="margin:18px 0 8px">Account toevoegen</h3>
+            <form id="accAddForm">
+              <div class="row">
+                <div><label for="accNewName">Gebruikersnaam</label><input id="accNewName" maxlength="30" autocomplete="off" placeholder="bijv. studio"></div>
+                <div><label for="accNewPw">Wachtwoord (min. 8 tekens)</label><input id="accNewPw" type="password" autocomplete="new-password" minlength="8"></div>
+              </div>
+              <button class="btn sm" style="margin-top:12px">+ Account toevoegen</button>
+              <p class="small muted" style="margin-top:6px">Een nieuw account krijgt toegang tot alles behalve AerOn Connectie, Instellingen Website en Programmering. Dat pas je daarna aan.</p>
+            </form>
+          </section>
+        </section>
+
+        <section class="view" data-view="locked" hidden>
+          <div class="locked-view card">
+            <div class="big-lock"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+            <h2 id="lockedTitle">Geen toegang</h2>
+            <p class="muted" style="margin-top:6px">Je account heeft geen toegang tot dit onderdeel. Vraag de beheerder om toegang.</p>
+          </div>
         </section>
 
       </div>
@@ -958,12 +1015,35 @@ document.addEventListener('click', e => {
 });
 
 // ---------- Navigatie (menubalk links) ----------
+const LOCK_SVG = '<svg class="lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+let myPerms = null; // null = nog niet bekend (alles tonen)
+const allowed = v => !myPerms || myPerms.includes(v);
+function applyPerms(me) {
+  myPerms = me ? me.perms : null;
+  document.querySelectorAll('.nav a[data-view]').forEach(a => {
+    const lock = !allowed(a.dataset.view);
+    a.classList.toggle('locked', lock);
+    let icon = a.querySelector('.lock');
+    if (lock && !icon) a.insertAdjacentHTML('beforeend', LOCK_SVG);
+    if (!lock && icon) icon.remove();
+    a.title = VIEWS[a.dataset.view] + (lock ? ' (geen toegang)' : '');
+  });
+  $('#sideUser').hidden = !me;
+  if (me) $('#sideUser').innerHTML = `Ingelogd als <b>${esc(me.username)}</b>${me.admin ? ' · beheerder' : ''}`;
+  $('#accCard').hidden = !(me && me.admin);
+  // Snelknoppen op Home die bij andere onderdelen horen
+  document.body.classList.toggle('no-tv', !allowed('tv'));
+  showView();
+}
 function showView() {
-  const view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+  let want = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+  if (!location.hash && !allowed(want) && myPerms && myPerms.length) want = myPerms[0]; // geen Home-toegang: eerste onderdeel dat wel mag
+  const view = allowed(want) ? want : 'locked';
+  if (view === 'locked') $('#lockedTitle').textContent = 'Geen toegang tot ' + VIEWS[want];
   document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== view);
-  document.querySelectorAll('.nav a').forEach(a => a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('#mTitle').textContent = VIEWS[view];
-  document.title = VIEWS[view] + ' – Studio';
+  document.querySelectorAll('.nav a').forEach(a => a.dataset.view === want ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('#mTitle').textContent = VIEWS[want];
+  document.title = VIEWS[want] + ' – Studio';
   closeNav();
 }
 function openNav() { document.body.classList.add('nav-open'); $('#menuBtn').setAttribute('aria-expanded', 'true'); $('.nav a[aria-current]')?.focus(); }
@@ -982,14 +1062,75 @@ async function api(url, method = 'GET', body) {
   if (r.status === 401) { showLogin(); throw new Error('login'); }
   return r.json();
 }
-function showLogin() { $('#login').hidden = false; $('#app').hidden = true; }
+function showLogin() {
+  $('#login').hidden = false; $('#app').hidden = true;
+  try { if (!$('#un').value) $('#un').value = localStorage.getItem('lastUser') || ''; } catch {}
+}
 
 async function load() {
   try { data = await api('/api/admin/data'); } catch { return; }
   $('#login').hidden = true; $('#app').hidden = false;
+  const permKey = JSON.stringify(data.me || null);
+  if (permKey !== load.permKey) { load.permKey = permKey; applyPerms(data.me); if (data.me && data.me.admin) loadAccounts(); }
   render();
-  loadNews();
+  if (allowed('tv')) loadNews();
 }
+
+// ---------- Accounts (alleen hoofdaccount) ----------
+const SECTION_NAMES = VIEWS;
+let acc = null;
+async function loadAccounts() {
+  const r = await api('/api/admin/accounts'); if (r.error) return;
+  acc = r; renderAccounts();
+}
+function accFlash(t) { $('#accMsg').textContent = t; clearTimeout(accFlash.t); accFlash.t = setTimeout(() => $('#accMsg').textContent = '', 2200); }
+async function accPost(body, msg) {
+  const r = await api('/api/admin/accounts', 'POST', body);
+  if (r.error) { alert(r.error); return r; }
+  acc = r; renderAccounts(); if (msg) accFlash(msg);
+  return r;
+}
+function renderAccounts() {
+  if (!acc) return;
+  if (document.activeElement !== $('#accAdminName')) $('#accAdminName').value = acc.adminName;
+  if ($('#accList').contains(document.activeElement) && document.activeElement.matches('input[type=text], input[type=password]')) return;
+  $('#accList').innerHTML = acc.users.length ? acc.users.map(u => `<li data-acc="${esc(u.id)}">
+      <div class="acc-head">
+        <input type="text" data-acc-name value="${esc(u.username)}" maxlength="30" aria-label="Gebruikersnaam">
+        <button class="btn ghost sm" type="button" data-acc-savename>Naam opslaan</button>
+        <button class="icon-sm" type="button" data-acc-del title="Account verwijderen" aria-label="Account verwijderen">✕</button>
+      </div>
+      <div class="acc-perms">${acc.sections.map(sec => `<label class="${u.perms.includes(sec) ? '' : 'off'}"><input type="checkbox" data-acc-perm="${sec}" ${u.perms.includes(sec) ? 'checked' : ''}> ${u.perms.includes(sec) ? '' : '🔒 '}${esc(SECTION_NAMES[sec] || sec)}</label>`).join('')}</div>
+      <div class="acc-pw">
+        <input type="password" data-acc-pw placeholder="Nieuw wachtwoord (min. 8 tekens)" autocomplete="new-password" aria-label="Nieuw wachtwoord">
+        <button class="btn ghost sm" type="button" data-acc-savepw>Wachtwoord wijzigen</button>
+      </div>
+    </li>`).join('') : '<li class="muted small" style="background:none;padding:0">Nog geen extra accounts.</li>';
+}
+$('#accAdminSave').onclick = () => accPost({ adminName: $('#accAdminName').value.trim() }, 'Gebruikersnaam opgeslagen ✓').then(r => { if (!r.error) { try { localStorage.setItem('lastUser', r.adminName); } catch {} load.permKey = null; load(); } });
+$('#accAddForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await accPost({ add: { username: $('#accNewName').value.trim(), password: $('#accNewPw').value } }, 'Account toegevoegd ✓');
+  if (!r.error) { $('#accNewName').value = ''; $('#accNewPw').value = ''; }
+});
+$('#accList').addEventListener('change', e => {
+  if (e.target.dataset.accPerm === undefined) return;
+  const li = e.target.closest('li[data-acc]');
+  const perms = [...li.querySelectorAll('[data-acc-perm]')].filter(x => x.checked).map(x => x.dataset.accPerm);
+  accPost({ update: { id: li.dataset.acc, perms } }, 'Toegang aangepast ✓');
+});
+$('#accList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const li = b.closest('li[data-acc]'), id = li.dataset.acc, u = acc.users.find(x => x.id === id);
+  if (b.dataset.accDel !== undefined) { if (confirm(`Account "${u.username}" verwijderen? Wie daarmee is ingelogd, wordt uitgelogd.`)) accPost({ remove: id }, 'Account verwijderd'); return; }
+  if (b.dataset.accSavename !== undefined) { const n = li.querySelector('[data-acc-name]').value.trim(); b.blur(); document.activeElement.blur(); accPost({ update: { id, username: n } }, 'Naam opgeslagen ✓'); return; }
+  if (b.dataset.accSavepw !== undefined) {
+    const pw = li.querySelector('[data-acc-pw]').value;
+    if (pw.length < 8) { alert('Het wachtwoord moet minimaal 8 tekens hebben.'); return; }
+    document.activeElement.blur();
+    accPost({ update: { id, password: pw } }, 'Wachtwoord gewijzigd ✓ (opnieuw inloggen nodig)');
+  }
+});
 
 // ---------- Social pop-up ----------
 let soTimer = null, soUntilLocal = 0;
@@ -2090,11 +2231,11 @@ $('#settingsForm').addEventListener('submit', async e => {
 // Inloggen / uitloggen
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
-  if (r.ok) { $('#pw').value = ''; load(); }
-  else $('#loginMsg').innerHTML = '<div class="notice err">Onjuist wachtwoord.</div>';
+  const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('#un').value.trim(), password: $('#pw').value }) });
+  if (r.ok) { $('#pw').value = ''; $('#loginMsg').innerHTML = ''; try { localStorage.setItem('lastUser', $('#un').value.trim()); } catch {} load(); }
+  else $('#loginMsg').innerHTML = '<div class="notice err">Onjuiste gebruikersnaam of wachtwoord.</div>';
 });
-$('#logout').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST' }); showLogin(); };
+$('#logout').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST' }); load.permKey = null; applyPerms(null); showLogin(); };
 
 load();
 setInterval(() => { if (!$('#app').hidden) load(); }, 10000); // ververs elke 10 sec tijdens de uitzending

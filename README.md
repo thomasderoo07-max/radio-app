@@ -117,6 +117,12 @@ Bovenaan staat een vaste kop met RTV Purmerend, de programmanaam, de **ON AIR**-
 
 Een dia zonder inhoud (bijvoorbeeld geen nummer bekend) wordt vanzelf overgeslagen. **Groeten** (📺 Op scherm) verschijnen over de diashow heen en verdwijnen na het ingestelde aantal seconden. Met `?slide=<id>` toon je één dia vast (dat doet het 👁-voorbeeld), en met `?debug=1` krijg je een diagnose in beeld. CasparCG `next()` gaat naar de volgende dia.
 
+## Accounts en toegang
+
+Je logt in met een **gebruikersnaam** en wachtwoord. Het hoofdaccount heet standaard `admin` (aan te passen onder **Instellingen Website → Accounts**) en gebruikt `ADMIN_PASSWORD` uit Railway; het heeft altijd overal toegang en is het enige account dat accounts mag beheren.
+
+Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van minimaal 8 tekens). Per account vink je aan welke onderdelen het mag gebruiken. Een nieuw account mag standaard alles behalve **AerOn Connectie**, **Instellingen Website** en **Programmering**. Onderdelen zonder toegang blijven in het menu staan, maar donker met een slotje; openen geeft een "Geen toegang"-scherm, en de server weigert de bijbehorende acties ook. Wachtwoorden worden alleen versleuteld (scrypt-hash) bewaard in `accounts.json` op het volume. Een nieuw wachtwoord of het verwijderen van een account logt die gebruiker overal uit.
+
 ## Programmering (eigen weekschema)
 
 Onder **Beheer → Programmering** beheer je zelf het vaste weekschema (ma t/m zo): begintijd, eindtijd (optioneel), naam en een korte omschrijving per programma. Zonder eindtijd loopt een programma tot het volgende begint (uiterlijk middernacht). Wat er nu op RTV Purmerend is, staat groot bovenaan de luisteraarspagina, met wat er straks komt; zonder programma staat er "Non-stop muziek". Bij de eerste start wordt het schema eenmalig gevuld met wat er op rtvpurmerend.nl staat; daarna pas je het zelf aan. Je kunt ook:
