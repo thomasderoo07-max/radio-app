@@ -444,12 +444,37 @@ function neededPerms(p) {
   if (p === '/api/admin/now-playing') return ['home', 'luisteraars', 'playlist', 'aeron'];
   if (p === '/api/admin/playlist') return ['playlist', 'luisteraars'];
   if (p === '/api/admin/programming') return ['programmering'];
+  if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
   if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker') return ['tv'];
   if (/^\/api\/admin\/(requests|tips)\//.test(p)) return ['luisteraars'];
   if (p === '/api/admin/settings') return null; // per veld gecontroleerd
   return 'admin';
 }
+// ---------- Wachtwoord op de luisterapp ----------
+// Optioneel: luisteraars moeten eerst een (gedeeld) wachtwoord invullen. TV-graphics, AerOn en het beheer blijven gewoon werken.
+// Alleen een scrypt-hash wordt bewaard. Het cookie hangt af van die hash, dus een nieuw wachtwoord logt iedereen uit.
+const siteLock = { enabled: false, salt: '', hash: '', secret: '', ...load('site-lock', {}) };
+if (!siteLock.secret) { siteLock.secret = crypto.randomBytes(24).toString('hex'); save('site-lock', siteLock); }
+const SITE_LOCKED = new Set(['/', '/index.html', '/api/info', '/api/search', '/api/requests', '/api/tips']);
+const siteToken = () => crypto.createHmac('sha256', siteLock.secret).update('site:' + siteLock.hash).digest('hex');
+const siteLockStatus = () => ({ enabled: !!(siteLock.enabled && siteLock.hash), hasPassword: !!siteLock.hash });
+function siteUnlocked(req) {
+  if (!siteLock.enabled || !siteLock.hash) return true;
+  if (currentUser(req)) return true; // wie in het beheer is ingelogd, kan er altijd in
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)site=([a-f0-9]+)/);
+  if (!m) return false;
+  const a = Buffer.from(m[1]), e = Buffer.from(siteToken());
+  return a.length === e.length && crypto.timingSafeEqual(a, e);
+}
+const siteTries = new Map();
+function siteTooMany(req) {
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now(), list = (siteTries.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  list.push(now); siteTries.set(ip, list);
+  return list.length > 10;
+}
+
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
@@ -886,6 +911,21 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
+    // --- Wachtwoord op de luisterapp ---
+    if (SITE_LOCKED.has(p) && !siteUnlocked(req)) {
+      if (p.startsWith('/api/')) return send(res, 401, { error: 'Deze app is beveiligd met een wachtwoord.', locked: true });
+      return serveStatic(req, res, '/lock.html');
+    }
+    if (p === '/api/site-login' && req.method === 'POST') {
+      if (siteTooMany(req)) return send(res, 429, { error: 'Te veel pogingen. Probeer het over een paar minuten opnieuw.' });
+      const b = await readBody(req);
+      let ok = !siteLock.enabled || !siteLock.hash;
+      if (!ok) { const h = Buffer.from(hashPw(String(b.password || ''), siteLock.salt), 'hex'), e = Buffer.from(siteLock.hash, 'hex'); ok = h.length === e.length && crypto.timingSafeEqual(h, e); }
+      if (!ok) { await new Promise(r => setTimeout(r, 800)); return send(res, 401, { error: 'Onjuist wachtwoord.' }); }
+      const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+      return send(res, 200, { ok: true }, { 'Set-Cookie': `site=${siteToken()}; HttpOnly; SameSite=Lax; Path=/; Max-Age=7776000${secure}` });
+    }
+
     // --- Openbaar ---
     if (p.startsWith('/api/ticker') || p.startsWith('/tv/')) {
       const host = req.headers['x-forwarded-host'] || req.headers.host || '';
@@ -1065,7 +1105,7 @@ const server = http.createServer(async (req, res) => {
         const { aeronKey, ...settings } = db.settings;
         return send(res, 200, {
           me: { username: user.username, admin: user.admin, perms: user.perms },
-          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(),
+          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(),
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
@@ -1387,6 +1427,22 @@ const server = http.createServer(async (req, res) => {
         save('settings', db.settings);
         broadcastTicker(true);
         return send(res, 200, { ok: true, ticker: t, preview: tickerPayload(), feedStatus: feedStatus() });
+      }
+
+      if (p === '/api/admin/site-lock' && req.method === 'POST') {
+        const b = await readBody(req);
+        if (b.password !== undefined && b.password !== '') {
+          const pw = String(b.password);
+          if (pw.length < 4) return send(res, 400, { error: 'Kies een wachtwoord van minimaal 4 tekens.' });
+          siteLock.salt = crypto.randomBytes(16).toString('hex');
+          siteLock.hash = hashPw(pw, siteLock.salt);
+        }
+        if (b.enabled !== undefined) {
+          if (b.enabled && !siteLock.hash) return send(res, 400, { error: 'Stel eerst een wachtwoord in.' });
+          siteLock.enabled = !!b.enabled;
+        }
+        save('site-lock', siteLock);
+        return send(res, 200, { ok: true, siteLock: siteLockStatus() });
       }
 
       if (p === '/api/admin/logout' && req.method === 'POST') {

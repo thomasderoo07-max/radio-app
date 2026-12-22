@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RTV Purmerend</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#22155f">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js"></script>
+  <style>
+    body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+    .lock-hero { background: var(--hero); color: #fff; padding: 56px 20px 96px; text-align: center; }
+    .lock-hero .station { justify-content: center; display: inline-flex; }
+    .lock-hero h1 { margin: 18px 0 6px; font-family: Montserrat, Inter, sans-serif; font-size: clamp(1.6rem, 6vw, 2.2rem); }
+    .lock-hero p { margin: 0; opacity: .85; }
+    .lock-wrap { width: 100%; max-width: 420px; margin: -64px auto 40px; padding: 0 16px; }
+    .lock-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--brand-light); color: var(--accent); display: grid; place-items: center; margin-bottom: 6px; }
+    .lock-msg { color: var(--err); font-weight: 600; margin: 12px 0 0; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <header class="lock-hero">
+    <div class="station">
+      <span class="station-dot" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>
+      </span>
+      RTV Purmerend
+    </div>
+    <h1>Binnenkort live</h1>
+    <p>Deze app is nog even afgeschermd.</p>
+  </header>
+
+  <main class="lock-wrap">
+    <form class="card" id="lockForm">
+      <div class="lock-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </div>
+      <label for="pw">Wachtwoord</label>
+      <input id="pw" type="password" autocomplete="current-password" required autofocus>
+      <button class="btn block" id="go">Doorgaan</button>
+      <p class="lock-msg" id="msg" role="alert"></p>
+    </form>
+  </main>
+
+<script>
+document.getElementById('lockForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var btn = document.getElementById('go'), msg = document.getElementById('msg');
+  btn.disabled = true; msg.textContent = '';
+  try {
+    var r = await fetch('/api/site-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('pw').value }) });
+    var d = await r.json();
+    if (r.ok) { location.replace('/'); return; }
+    msg.textContent = d.error || 'Dat lukte niet.';
+  } catch (err) { msg.textContent = 'Geen verbinding. Probeer het opnieuw.'; }
+  btn.disabled = false;
+  document.getElementById('pw').select();
+});
+</script>
+</body>
+</html>

@@ -938,6 +938,20 @@
             </form>
           </section>
 
+          <!-- Wachtwoord op de luisterapp -->
+          <section class="card" id="slCard">
+            <div class="card-head"><h2>Wachtwoord op de app</h2><span class="small muted" id="slMsg" role="status"></span></div>
+            <p class="small muted" style="margin:0 0 6px">Scherm de luisterapp af met één gedeeld wachtwoord, bijvoorbeeld zolang hij nog niet officieel live is. De TV-graphics, AerOn en deze beheerpagina blijven gewoon werken. Wie hier is ingelogd, komt er altijd in.</p>
+            <p class="small" id="slState" style="margin:0 0 4px"></p>
+            <label class="switch"><input type="checkbox" id="slOn"> App afschermen met een wachtwoord</label>
+            <label for="slPw">Nieuw wachtwoord (min. 4 tekens)</label>
+            <div class="acc-head">
+              <input id="slPw" type="password" autocomplete="new-password" minlength="4" style="max-width:260px" placeholder="Laat leeg om het te houden">
+              <button class="btn ghost sm" type="button" id="slSave">Wachtwoord opslaan</button>
+            </div>
+            <p class="small muted" style="margin-top:6px">Een nieuw wachtwoord vraagt iedereen opnieuw in te loggen. Het wachtwoord wordt veilig versleuteld opgeslagen en is daarna niet meer terug te lezen.</p>
+          </section>
+
           <!-- Accounts (alleen het hoofdaccount) -->
           <section class="card" id="accCard" hidden>
             <div class="card-head"><h2>Accounts</h2><span class="small muted" id="accMsg" role="status"></span></div>
@@ -1066,6 +1080,32 @@ async function load() {
   render();
   if (allowed('tv')) loadNews();
 }
+
+// ---------- Wachtwoord op de luisterapp ----------
+function renderSiteLock() {
+  const sl = data.siteLock || { enabled: false, hasPassword: false };
+  $('#slOn').checked = sl.enabled;
+  $('#slState').innerHTML = sl.enabled ? '<span class="badge new">🔒 Afgeschermd</span> Luisteraars moeten eerst het wachtwoord invullen.'
+    : sl.hasPassword ? '<span class="badge">Open</span> Iedereen kan de app gebruiken. Er staat een wachtwoord klaar.'
+    : '<span class="badge">Open</span> Iedereen kan de app gebruiken. Stel eerst een wachtwoord in om af te schermen.';
+}
+async function siteLockPost(body, msg) {
+  const r = await api('/api/admin/site-lock', 'POST', body);
+  if (r.error) { alert(r.error); renderSiteLock(); return r; }
+  data.siteLock = r.siteLock; renderSiteLock();
+  $('#slMsg').textContent = msg; clearTimeout(siteLockPost.t); siteLockPost.t = setTimeout(() => $('#slMsg').textContent = '', 2200);
+  return r;
+}
+$('#slOn').onchange = () => {
+  const pw = $('#slPw').value;
+  if ($('#slOn').checked && !data.siteLock?.hasPassword && !pw) { $('#slOn').checked = false; alert('Vul eerst een wachtwoord in.'); $('#slPw').focus(); return; }
+  siteLockPost(pw ? { password: pw, enabled: $('#slOn').checked } : { enabled: $('#slOn').checked }, $('#slOn').checked ? 'App afgeschermd ✓' : 'App weer open ✓').then(r => { if (!r.error) $('#slPw').value = ''; });
+};
+$('#slSave').onclick = () => {
+  const pw = $('#slPw').value;
+  if (pw.length < 4) { alert('Kies een wachtwoord van minimaal 4 tekens.'); return; }
+  siteLockPost({ password: pw }, 'Wachtwoord opgeslagen ✓').then(r => { if (!r.error) $('#slPw').value = ''; });
+};
 
 // ---------- Accounts (alleen hoofdaccount) ----------
 const SECTION_NAMES = VIEWS;
@@ -1252,6 +1292,8 @@ function render() {
   renderStudio();
   renderProgramming();
   renderPlaylist();
+
+  renderSiteLock();
 
   // Instellingen (alleen invullen als je er niet in aan het typen bent)
   if (!$('#settingsForm').contains(document.activeElement)) {

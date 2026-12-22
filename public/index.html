@@ -203,7 +203,9 @@ function updateStatus() {
 // ---------- Info + nu op de radio ----------
 async function refresh() {
   try {
-    const info = await (await fetch('/api/info')).json();
+    const infoRes = await fetch('/api/info');
+    if (infoRes.status === 401) { location.reload(); return; } // app is (opnieuw) afgeschermd met een wachtwoord
+    const info = await infoRes.json();
     $('#programName').textContent = info.programName;
     $('#tagline').textContent = info.tagline;
     streamUrl = info.streamUrl;

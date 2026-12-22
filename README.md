@@ -123,6 +123,10 @@ Je logt in met een **gebruikersnaam** en wachtwoord. Het hoofdaccount heet stand
 
 Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van minimaal 8 tekens). Per account vink je aan welke onderdelen het mag gebruiken. Een nieuw account mag standaard alles behalve **AerOn Connectie**, **Instellingen Website** en **Programmering**. Onderdelen zonder toegang blijven in het menu staan, maar donker met een slotje; openen geeft een "Geen toegang"-scherm, en de server weigert de bijbehorende acties ook. Wachtwoorden worden alleen versleuteld (scrypt-hash) bewaard in `accounts.json` op het volume. Een nieuw wachtwoord of het verwijderen van een account logt die gebruiker overal uit.
 
+## Wachtwoord op de luisterapp
+
+Onder **Instellingen Website → Wachtwoord op de app** kun je de luisterapp afschermen met één gedeeld wachtwoord (minimaal 4 tekens). Luisteraars zien dan eerst een inlogscherm (`lock.html`) en blijven daarna 90 dagen ingelogd op dat apparaat. Alleen de app zelf (`/`) en de bijbehorende API's (`/api/info`, `/api/search`, `/api/requests`, `/api/tips`) zitten achter het slot; de TV-graphics, AerOn en het beheer werken gewoon. Wie in het beheer is ingelogd, komt er altijd in. Het wachtwoord wordt als scrypt-hash bewaard in `site-lock.json` op het volume; een nieuw wachtwoord logt alle luisteraars uit.
+
 ## Programmering (eigen weekschema)
 
 Onder **Beheer → Programmering** beheer je zelf het vaste weekschema (ma t/m zo): begintijd, eindtijd (optioneel), naam en een korte omschrijving per programma. Zonder eindtijd loopt een programma tot het volgende begint (uiterlijk middernacht). Wat er nu op RTV Purmerend is, staat groot bovenaan de luisteraarspagina, met wat er straks komt; zonder programma staat er "Non-stop muziek". Bij de eerste start wordt het schema eenmalig gevuld met wat er op rtvpurmerend.nl staat; daarna pas je het zelf aan. Je kunt ook:
