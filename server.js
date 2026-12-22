@@ -1347,7 +1347,10 @@ const server = http.createServer(async (req, res) => {
         const list = db[m[1]];
         const i = list.findIndex(x => x.id === m[2]);
         if (i < 0) return send(res, 404, { error: 'Niet gevonden' });
-        if (req.method === 'DELETE') list.splice(i, 1);
+        if (req.method === 'DELETE') {
+          if (!user.admin) return send(res, 403, { error: 'Alleen de beheerder kan iets verwijderen. Kies Afronden of Overslaan.' });
+          list.splice(i, 1);
+        }
         else if (req.method === 'PATCH') {
           const b = await readBody(req);
           if (['nieuw', 'gedraaid', 'afgehandeld', 'overgeslagen'].includes(b.status) && b.status !== list[i].status) {

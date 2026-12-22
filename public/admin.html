@@ -1330,6 +1330,7 @@ function setGroup(g, open, remember = true) {
 // ---------- Navigatie (menubalk links) ----------
 const LOCK_SVG = '<svg class="lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 let myPerms = null; // null = nog niet bekend (alles tonen)
+const isAdmin = () => !!(data && data.me && data.me.admin); // alleen de beheerder kan inzendingen verwijderen
 const allowed = v => !myPerms || myPerms.includes(v);
 function applyPerms(me) {
   myPerms = me ? me.perms : null;
@@ -1571,7 +1572,7 @@ function renderBirthdays() {
       ${b.message ? `<div class="dedication">${esc(b.message)}</div>` : ''}
       <div class="actions">
         <button class="btn sm" data-bday="${b.id}" data-s="afgehandeld">✓ Gefeliciteerd</button>${canShout() && b.date <= data.today ? `<button class="btn ghost sm" data-shbday="${b.id}" title="Felicitatie op TV kanaal 1">📡 Op TV</button>` : ''}
-        <button class="btn ghost sm" data-delbday="${b.id}">Verwijderen</button>
+        ${isAdmin() ? `<button class="btn ghost sm" data-delbday="${b.id}">Verwijderen</button>` : ''}
       </div></div></div>`;
   }).join('') : `<p class="empty">${all.length ? 'Iedereen is gefeliciteerd.' : 'Nog geen verjaardagen doorgegeven.'}</p>`;
 }
@@ -1649,7 +1650,7 @@ function renderDone() {
   const html = [...days].map(([d, items], n) => `<details class="dn-day" data-day="${d}" ${(q || (dnToggled[d] ?? n < 2)) ? 'open' : ''}><summary>${esc(name(d))}<span>${items.length} ${items.length === 1 ? 'item' : 'items'}</span></summary>${items.map(i => `
     <div class="dn-row"><span class="dn-ico" aria-hidden="true">${i.ico}</span><div class="grow"><p><strong>${esc(i.title)}</strong></p><p class="small muted">${esc(i.sub)}</p>
       <p class="small muted">✓ ${esc(i.state)}${i.x.doneAt ? ' om ' + hm(i.x.doneAt) : ''}${i.x.doneName ? ` door <b>${esc(i.x.doneName)}</b> (${esc(i.x.doneProgram)})` : i.x.doneBy ? ' door ' + esc(i.x.doneBy) : ''}${i.x.doneName ? ' · account ' + esc(i.x.doneBy) : ''} · binnengekomen ${esc(time(i.x.createdAt))}</p></div>
-      <div class="actions"><button class="btn ghost sm" data-${i.attr}="${i.x.id}" data-s="nieuw">Terugzetten</button><button class="btn ghost sm" data-del${i.attr}="${i.x.id}">Verwijderen</button></div></div>`).join('')}</details>`).join('')
+      <div class="actions"><button class="btn ghost sm" data-${i.attr}="${i.x.id}" data-s="nieuw">Terugzetten</button>${isAdmin() ? `<button class="btn ghost sm" data-del${i.attr}="${i.x.id}">Verwijderen</button>` : ''}</div></div>`).join('')}</details>`).join('')
     || `<p class="empty">${all.length ? 'Niets gevonden.' : 'Nog niets afgehandeld.'}</p>`;
   if (html !== renderDone.html) $('#doneList').innerHTML = renderDone.html = html;
 }
@@ -1901,7 +1902,7 @@ function render() {
           ${r.dedication ? `<button class="btn ghost sm" data-stgreet="${r.id}" title="Opdracht op de studioschermen zetten">📺 Op scherm</button>` : ''}
           ${canShout() ? `<button class="btn ghost sm" data-shreq="${r.id}" title="Groet als pop-up op TV kanaal 1">📡 Op TV</button>` : ''}
           <button class="btn ghost sm" data-req="${r.id}" data-s="overgeslagen">Overslaan</button>
-          <button class="btn ghost sm" data-delreq="${r.id}">Verwijderen</button>
+          ${isAdmin() ? `<button class="btn ghost sm" data-delreq="${r.id}">Verwijderen</button>` : ''}
         </div>
       </div>
     </div>`).join('') : '<p class="empty">Geen nieuwe aanvragen.</p>';
@@ -1917,7 +1918,7 @@ function render() {
         <div class="actions">
           <button class="btn sm" data-tip="${t.id}" data-s="afgehandeld">✓ Afronden</button>
                ${canShout() ? `<button class="btn ghost sm" data-shtip="${t.id}" title="Als groet op TV kanaal 1">📡 Op TV</button>` : ''}
-          <button class="btn ghost sm" data-deltip="${t.id}">Verwijderen</button>
+          ${isAdmin() ? `<button class="btn ghost sm" data-deltip="${t.id}">Verwijderen</button>` : ''}
         </div>
       </div>
     </div>`).join('') : '<p class="empty">Geen nieuwe tips.</p>';
