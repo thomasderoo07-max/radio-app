@@ -495,11 +495,19 @@ function feedStatus() {
 let tickerHost = '';
 function tickerPayload() {
   const t = db.settings.ticker;
-  const items = [];
-  for (const it of t.items) if (it.on && it.text.trim()) items.push({ kind: 'msg', text: it.text.trim() });
-  if (t.newsOn) for (const f of t.feeds) {
-    if (!f.on) continue;
-    for (const n of ((feedCache[f.id] || {}).items || []).slice(0, t.newsPerFeed)) items.push({ kind: 'news', src: f.name, text: n.title });
+  const msgs = t.items.filter(it => it.on && it.text.trim()).map(it => ({ kind: 'msg', text: it.text.trim() }));
+  // Nieuws: de feeds om en om (NOS, Sport, NOS, Sport …)
+  const perFeed = !t.newsOn ? [] : t.feeds.filter(f => f.on)
+    .map(f => ((feedCache[f.id] || {}).items || []).slice(0, t.newsPerFeed).map(n => ({ kind: 'news', src: f.name, text: n.title })));
+  const news = [];
+  for (let i = 0; perFeed.some(l => i < l.length); i++) for (const l of perFeed) if (l[i]) news.push(l[i]);
+  // Afwisselen: bericht, nieuws, bericht, nieuws … Zijn er minder berichten dan koppen, dan komen de berichten opnieuw.
+  let items;
+  if (!msgs.length || !news.length) items = [...msgs, ...news];
+  else {
+    items = [];
+    const n = Math.max(msgs.length, news.length);
+    for (let i = 0; i < n; i++) { items.push(msgs[i % msgs.length]); if (news[i]) items.push(news[i]); }
   }
   return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items };
 }
