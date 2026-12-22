@@ -227,6 +227,8 @@
     .tv-preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; color-scheme: light; }
     .tv-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; align-items: start; }
     .tv-grid > .card { margin-bottom: 16px; }
+    .spam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+    #spamCard textarea, #shCard textarea { width: 100%; resize: vertical; font: inherit; }
     @media (max-width: 1200px) { .tv-grid { grid-template-columns: 1fr; } }
     .tk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .tk-list li { display: flex; align-items: center; gap: 6px; }
@@ -533,6 +535,30 @@
             </div>
             <div id="tipList"></div>
           </section>
+
+          <section class="card" id="spamCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Spamfilter</h2>
+              <span class="small muted" id="spamStats"></span>
+            </div>
+            <form id="spamForm">
+              <div class="spam-grid">
+                <div>
+                  <label for="spReq">Max. verzoekjes per persoon per uur</label>
+                  <input id="spReq" type="number" min="0" max="50" style="max-width:140px">
+                </div>
+                <div>
+                  <label for="spTip">Max. tips per persoon per uur</label>
+                  <input id="spTip" type="number" min="0" max="50" style="max-width:140px">
+                </div>
+              </div>
+              <p class="small muted" style="margin-top:4px">0 = geen limiet. Geteld per apparaat (IP-adres) én per naam.</p>
+              <label for="spWords">Geblokkeerde woorden</label>
+              <textarea id="spWords" rows="4" placeholder="Eén woord of zin per regel"></textarea>
+              <p class="small muted" style="margin-top:4px">Berichten met deze woorden (in naam, opdracht of tip) worden geweigerd; de luisteraar krijgt de vraag het aan te passen. Hoofdletters en accenten maken niet uit. Zet een <b>*</b> achter een woord om ook langere woorden te blokkeren die ermee beginnen (bijv. <b>kut*</b>).</p>
+              <div class="actions" style="margin-top:10px"><button class="btn sm" type="submit">Opslaan</button> <span class="small muted" id="spamMsg" role="status"></span></div>
+            </form>
+          </section>
         </section>
 
         <!-- ===== Playlist ===== -->
@@ -676,6 +702,35 @@
               </div>
               <div>
                 <div class="tv-preview" aria-label="Voorbeeld social pop-up"><iframe id="soPreview" src="/tv/ticker?preview=social" title="Voorbeeld social pop-up" tabindex="-1"></iframe></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Groetjes van luisteraars -->
+          <section class="card" id="shCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Groetjes op TV</h2>
+              <div class="recog-row">
+                <span class="conn" id="shStatus"></span>
+                <button class="btn ghost sm" id="shStop" hidden>Weghalen</button>
+              </div>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">Een groet van een luisteraar schuift uit de tickertape omhoog. Bij een verzoekje of tip in Input Luisteraars zet je hem met één klik op <b>📡 Op TV</b> in beeld, of typ hier zelf een groet.</p>
+            <div class="tv-grid" style="margin:0">
+              <form id="shForm">
+                <label for="shName">Van</label>
+                <input id="shName" maxlength="60" placeholder="Naam van de luisteraar">
+                <label for="shText">Groet</label>
+                <textarea id="shText" maxlength="220" rows="3" placeholder="Bijv. Groetjes aan iedereen in de Wheermolen!"></textarea>
+                <label for="shSong">Nummer (optioneel)</label>
+                <input id="shSong" maxlength="120" placeholder="Titel – artiest">
+                <label for="shSec">Hoe lang in beeld (seconden)</label>
+                <input id="shSec" type="number" min="0" max="600" style="max-width:140px">
+                <p class="small muted" style="margin-top:4px">0 = blijft staan tot je hem zelf weghaalt. Lange groeten worden na twee regels afgekapt.</p>
+                <div class="actions" style="margin-top:10px"><button class="btn sm" type="submit">📡 In beeld zetten</button> <span class="small muted" id="shMsg" role="status"></span></div>
+              </form>
+              <div>
+                <div class="tv-preview" aria-label="Voorbeeld groet"><iframe src="/tv/ticker?preview=shoutout" title="Voorbeeld groet" tabindex="-1"></iframe></div>
               </div>
             </div>
           </section>
@@ -1266,6 +1321,54 @@ $('#soToggle').onclick = socialToggle;
 $('#homeSocial').onclick = socialToggle;
 setInterval(() => { if (data && data.settings && data.settings.social && !$('#app').hidden) renderSocial(); }, 1000);
 
+// ---------- Groetjes op TV ----------
+const canShout = () => allowed('tv') || allowed('luisteraars');
+function renderShout() {
+  const sh = data.settings.shoutout; if (!sh) return;
+  const left = sh.visible && sh.until ? Math.max(0, Math.ceil((sh.until - (Date.now() + clockOffset)) / 1000)) : 0;
+  const on = sh.visible && (!sh.until || left > 0);
+  $('#shStatus').className = 'conn ' + (on ? 'ok' : '');
+  $('#shStatus').textContent = on ? `In beeld${sh.name ? ': ' + sh.name : ''}${sh.until ? ` · nog ${left} s` : ''}` : 'Uit beeld';
+  $('#shStop').hidden = !on;
+  if (!$('#shCard').contains(document.activeElement)) $('#shSec').value = sh.seconds;
+}
+async function shoutPost(body) {
+  const r = await api('/api/admin/shoutout', 'POST', body);
+  if (r.error) { alert(r.error); return r; }
+  if (r.serverNow) clockOffset = r.serverNow - Date.now();
+  data.settings.shoutout = r.shoutout;
+  renderShout();
+  return r;
+}
+$('#shSec').addEventListener('change', () => shoutPost({ seconds: Number($('#shSec').value) }));
+$('#shStop').onclick = () => shoutPost({ show: false });
+$('#shForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = { show: true, seconds: Number($('#shSec').value), name: $('#shName').value.trim(), text: $('#shText').value.trim(), song: $('#shSong').value.trim() };
+  if (!body.name && !body.text) { $('#shText').focus(); return; }
+  const r = await shoutPost(body);
+  if (!r.error) { e.target.reset(); document.activeElement.blur(); renderShout(); $('#shMsg').textContent = 'Staat in beeld ✓'; setTimeout(() => $('#shMsg').textContent = '', 2000); }
+});
+setInterval(() => { if (data && data.settings && data.settings.shoutout && !$('#app').hidden) renderShout(); }, 1000);
+
+// ---------- Spamfilter ----------
+function renderSpam() {
+  const sp = data.settings.spam, st = data.spamStats; if (!sp) return;
+  if (st) $('#spamStats').textContent = (st.limit || st.words) ? `Geweigerd sinds ${time(st.since)}: ${st.limit} te vaak · ${st.words} door woorden` : '';
+  if ($('#spamCard').contains(document.activeElement)) return;
+  $('#spReq').value = sp.requestsPerHour;
+  $('#spTip').value = sp.tipsPerHour;
+  $('#spWords').value = sp.words.join('\n');
+}
+$('#spamForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await api('/api/admin/spam', 'POST', { requestsPerHour: Number($('#spReq').value), tipsPerHour: Number($('#spTip').value), words: $('#spWords').value.split(/\n|,/) });
+  if (r.error) { alert(r.error); return; }
+  data.settings.spam = r.spam; data.spamStats = r.spamStats;
+  document.activeElement.blur(); renderSpam();
+  $('#spamMsg').textContent = 'Opgeslagen ✓'; setTimeout(() => $('#spamMsg').textContent = '', 2000);
+});
+
 function render() {
   const { requests, tips, settings, nowPlaying } = data;
   renderSocial();
@@ -1318,6 +1421,7 @@ function render() {
           ${r.status === 'nieuw' ? `<button class="btn sm" data-req="${r.id}" data-s="afgehandeld">✓ Afronden</button>
           ${inPlaylist(r) ? '<span class="badge">In playlist</span>' : `<button class="btn ghost sm" data-addpl="${r.id}">+ Playlist</button>`}
           ${r.dedication ? `<button class="btn ghost sm" data-stgreet="${r.id}" title="Opdracht op de studioschermen zetten">📺 Op scherm</button>` : ''}
+          ${canShout() ? `<button class="btn ghost sm" data-shreq="${r.id}" title="Groet als pop-up op TV kanaal 1">📡 Op TV</button>` : ''}
           <button class="btn ghost sm" data-req="${r.id}" data-s="overgeslagen">Overslaan</button>`
           : `<button class="btn ghost sm" data-req="${r.id}" data-s="nieuw">Terugzetten</button>`}
           <button class="btn ghost sm" data-delreq="${r.id}">Verwijderen</button>
@@ -1336,7 +1440,8 @@ function render() {
         <p class="small muted" style="margin-top:6px">${t.name ? esc(t.name) : 'Anoniem'}${t.contact ? ' · ' + esc(t.contact) : ''} · ${time(t.createdAt)}</p>
         <div class="actions">
           ${t.status === 'nieuw'
-            ? `<button class="btn sm" data-tip="${t.id}" data-s="afgehandeld">Afgehandeld</button>`
+            ? `<button class="btn sm" data-tip="${t.id}" data-s="afgehandeld">Afgehandeld</button>
+               ${canShout() ? `<button class="btn ghost sm" data-shtip="${t.id}" title="Als groet op TV kanaal 1">📡 Op TV</button>` : ''}`
             : `<button class="btn ghost sm" data-tip="${t.id}" data-s="nieuw">Terugzetten</button>`}
           <button class="btn ghost sm" data-deltip="${t.id}">Verwijderen</button>
         </div>
@@ -1345,6 +1450,8 @@ function render() {
 
   renderHome(newReq, newTip, cls, rc);
   renderTicker(settings.ticker);
+  renderShout();
+  renderSpam();
   renderNpTv();
   renderStudio();
   renderProgramming();
@@ -2212,6 +2319,15 @@ $('#npTvShow').onclick = () => saveNpTv({ showNow: true });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.shreq || d.shtip) {
+    const r = d.shreq ? data.requests.find(x => x.id === d.shreq) : null, t = d.shtip ? data.tips.find(x => x.id === d.shtip) : null;
+    const body = r ? { name: r.name, text: r.dedication, song: `${r.title} – ${r.artist}` } : { name: t.name, text: t.message, song: '' };
+    b.disabled = true;
+    const res = await shoutPost({ show: true, ...body });
+    b.disabled = false;
+    if (!res.error) { b.textContent = '✓ Op TV'; setTimeout(() => { b.textContent = '📡 Op TV'; }, 2500); }
+    return;
+  }
   if (d.stgreet) {
     b.disabled = true;
     await greetFromRequest(d.stgreet);

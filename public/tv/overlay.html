@@ -98,6 +98,25 @@
   .social-icon.x { background: #000; }
   .social-icon.website { background: #06a099; }
   .social-handle { color: #fff; font-size: 44px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+
+  /* ===== Groetjes van luisteraars: schuift uit de tickertape omhoog (boven de social pop-up als die er ook staat) ===== */
+  .shout-wrap { position: absolute; left: 120px; bottom: 140px; height: 300px; width: 1400px; overflow: hidden; pointer-events: none;
+                -webkit-transition: bottom .6s cubic-bezier(.2,.8,.2,1); transition: bottom .6s cubic-bezier(.2,.8,.2,1); }
+  .shout-wrap.nobar { bottom: 64px; }
+  .shout-wrap.up { bottom: 244px; }
+  .shout-wrap.nobar.up { bottom: 168px; }
+  .shout { position: absolute; left: 0; bottom: 0; max-width: 1300px; padding: 20px 40px 22px 30px; border-radius: 16px 16px 0 0;
+           background: linear-gradient(90deg, #22155f 0%, #3f327e 100%); box-shadow: 0 -8px 30px rgba(10, 6, 40, .35); border-top: 4px solid #06a099;
+           -webkit-box-sizing: border-box; box-sizing: border-box;
+           -webkit-transform: translateY(110%); transform: translateY(110%);
+           -webkit-transition: -webkit-transform .7s cubic-bezier(.2,.8,.2,1); transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+  .shout-wrap.nobar .shout, .shout-wrap.up .shout { border-radius: 16px; }
+  .shout.on { -webkit-transform: translateY(0); transform: translateY(0); }
+  .shout-label { display: inline-block; padding: 5px 12px 4px; border-radius: 6px; background: #06a099; color: #fff; font-size: 22px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.1; }
+  .shout-text { color: #fff; font-size: 38px; font-weight: 700; line-height: 1.25; margin-top: 12px;
+                display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .shout-song { color: #b9b2e6; font-size: 26px; font-weight: 600; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shout-text:empty, .shout-song:empty { display: none; }
   .label {
     flex: none; display: flex; align-items: center; padding: 0 16px;
     background: #06a099; color: #fff; font-weight: 800; font-size: 21px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
@@ -167,6 +186,7 @@
   </div>
 
   <!-- Tickertape onderin -->
+  <div class="shout-wrap" id="shoutWrap"><div class="shout" id="shout"><div class="shout-label" id="shoutLabel"></div><div class="shout-text" id="shoutText"></div><div class="shout-song" id="shoutSong"></div></div></div>
   <div class="social-wrap" id="socialWrap"><div class="social" id="social"><div class="social-icon" id="socialIcon"></div><div class="social-handle" id="socialHandle"></div></div></div>
   <div class="bar" id="bar">
     <div class="label"><span id="label">RTV PURMEREND</span></div>
@@ -191,9 +211,10 @@
   var PREVIEW_NEWS = previewParam === 'news';
   if (PREVIEW_NEWS) { SHOW_TICKER = false; SHOW_NP = false; SHOW_NEWS = true; }
   var PREVIEW_SOCIAL = previewParam === 'social';
-  var PREVIEW_TICKER = previewParam === '1' || previewParam === 'ticker' || previewParam === 'all' || PREVIEW_SOCIAL;
+  var PREVIEW_SHOUT = previewParam === 'shoutout';
+  var PREVIEW_TICKER = previewParam === '1' || previewParam === 'ticker' || previewParam === 'all' || PREVIEW_SOCIAL || PREVIEW_SHOUT;
   var PREVIEW_NP = previewParam === '1' || previewParam === 'nowplaying' || previewParam === 'all';
-  if (previewParam === 'ticker' || previewParam === 'social') SHOW_NP = false;
+  if (previewParam === 'ticker' || previewParam === 'social' || PREVIEW_SHOUT) SHOW_NP = false;
   if (previewParam === 'nowplaying') SHOW_TICKER = false;
   var ALWAYS = params.get('always') === '1';
   var DEBUG = params.get('debug') === '1';
@@ -229,7 +250,15 @@
     xhr.onload = function () { try { cb(JSON.parse(xhr.responseText)); } catch (e) {} };
     xhr.send();
   }
+  // Voorbeelden in de beheerpagina (iframe) halen elke 2 s op in plaats van een live-verbinding open te houden:
+  // een browser staat maar 6 open verbindingen per site toe, daarna blijft de beheerpagina hangen.
+  var EMBEDDED = window.parent !== window;
   function live(url, cb) {
+    if (EMBEDDED) {
+      getJSON(url, cb);
+      setInterval(function () { if (window.innerWidth) getJSON(url, cb); }, 2000); // breedte 0 = voorbeeld niet zichtbaar
+      return;
+    }
     if (window.EventSource) {
       var es = new EventSource(url + '/events');
       es.onmessage = function (e) { try { cb(JSON.parse(e.data)); } catch (err) {} };
@@ -292,6 +321,31 @@
     var barOn = T.bar.className.indexOf(' on') > -1;
     S.wrap.className = 'social-wrap' + (barOn ? '' : ' nobar');
     if (show !== S.on) { S.on = show; S.el.className = 'social' + (show ? ' on' : ''); }
+    shoutApply(SH.data);
+  }
+
+  /* ================= Groetjes van luisteraars ================= */
+  var SH = { wrap: document.getElementById('shoutWrap'), el: document.getElementById('shout'), label: document.getElementById('shoutLabel'),
+             text: document.getElementById('shoutText'), song: document.getElementById('shoutSong'), on: false, token: -1, data: null, timer: null };
+  function shoutFill(d) {
+    SH.label.textContent = d.name ? 'Groetjes van ' + d.name : 'Groetjes';
+    SH.text.textContent = d.text || '';
+    SH.song.textContent = d.song ? '\u266B ' + d.song : '';
+  }
+  function shoutApply(d) {
+    SH.data = d || null;
+    if (PREVIEW_SHOUT && d && !d.name && !d.text) d = { visible: true, name: 'Marja', text: 'Groetjes aan iedereen in de Wheermolen!', song: '', token: 0 };
+    var show = !!(d && (d.visible || PREVIEW_SHOUT) && (d.name || d.text)) && !S.suppressed && SHOW_TICKER;
+    var barOn = T.bar.className.indexOf(' on') > -1;
+    SH.wrap.className = 'shout-wrap' + (barOn ? '' : ' nobar') + (S.on ? ' up' : '');
+    if (show && SH.on && d.token !== SH.token) {
+      // Nieuwe groet terwijl er al een staat: eerst wegschuiven, dan de nieuwe tonen
+      SH.on = false; SH.el.className = 'shout'; clearTimeout(SH.timer);
+      SH.timer = setTimeout(function () { shoutApply(SH.data); }, 750);
+      return;
+    }
+    if (show && !SH.on) { clearTimeout(SH.timer); shoutFill(d); SH.token = d.token; }
+    if (show !== SH.on) { SH.on = show; SH.el.className = 'shout' + (show ? ' on' : ''); }
   }
   function tickerApply(d) {
     T.label.textContent = d.label || '';
@@ -304,6 +358,7 @@
     var key = JSON.stringify(d.items || []);
     if (key !== T.key) { T.key = key; if (!T.loopWidth) { tickerBuild(d.items || []); T.x = 0; } else T.pending = d.items || []; }
     tickerApplyVisible();
+    SH.data = d.shoutout || null;
     socialApply(d.social);
   }
   if (SHOW_TICKER) {

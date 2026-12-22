@@ -123,6 +123,11 @@ Je logt in met een **gebruikersnaam** en wachtwoord. Het hoofdaccount heet stand
 
 Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van minimaal 8 tekens). Per account vink je aan welke onderdelen het mag gebruiken. Een nieuw account mag standaard alles behalve **AerOn Connectie**, **Instellingen Website** en **Programmering**. Onderdelen zonder toegang blijven in het menu staan, maar donker met een slotje; openen geeft een "Geen toegang"-scherm, en de server weigert de bijbehorende acties ook. Wachtwoorden worden alleen versleuteld (scrypt-hash) bewaard in `accounts.json` op het volume. Een nieuw wachtwoord of het verwijderen van een account logt die gebruiker overal uit.
 
+## Groetjes op TV en spamfilter
+
+- **Groetjes op TV:** klik in Input Luisteraars bij een verzoekje of tip op "📡 Op TV", of typ zelf een groet in TV Vormgeving. De groet verschijnt in `/tv/overlay` en `/tv/ticker`.
+- **Spamfilter** (Input Luisteraars): maximum aantal verzoekjes en tips per persoon per uur, en geblokkeerde woorden. `woord*` blokkeert ook langere woorden die ermee beginnen.
+
 ## Wachtwoord op de luisterapp
 
 Onder **Instellingen Website → Wachtwoord op de app** kun je de luisterapp afschermen met één gedeeld wachtwoord (minimaal 4 tekens). Luisteraars zien dan eerst een inlogscherm (`lock.html`) en blijven daarna 90 dagen ingelogd op dat apparaat. Alleen de app zelf (`/`) en de bijbehorende API's (`/api/info`, `/api/search`, `/api/requests`, `/api/tips`) zitten achter het slot; de TV-graphics, AerOn en het beheer werken gewoon. Wie in het beheer is ingelogd, komt er altijd in. Het wachtwoord wordt als scrypt-hash bewaard in `site-lock.json` op het volume; een nieuw wachtwoord logt alle luisteraars uit.

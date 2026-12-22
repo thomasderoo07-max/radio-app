@@ -481,12 +481,14 @@
     xhr.onload = function () { try { apply(JSON.parse(xhr.responseText)); } catch (e) {} };
     xhr.send();
   }
-  if (window.EventSource) {
+  // Voorbeeld in de beheerpagina (iframe): kort ophalen, geen live-verbinding openhouden (max. 6 per browser)
+  var EMBEDDED = window.parent !== window;
+  if (window.EventSource && !EMBEDDED) {
     var es = new EventSource('/api/tv/studio/events');
     es.onmessage = function (e) { try { apply(JSON.parse(e.data)); } catch (err) {} };
   }
   poll();
-  setInterval(poll, 30000); // vangnet
+  setInterval(function () { if (!EMBEDDED || window.innerWidth) poll(); }, EMBEDDED ? 2000 : 30000); // vangnet
 
   window.play = window.update = function () {};
   window.next = function () { nextSlide(); };              // CasparCG "next" = volgende dia

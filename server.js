@@ -64,6 +64,10 @@ if (!db.settings.ticker.newsPerFeed) db.settings.ticker.newsPerFeed = 5;
 // Social pop-up boven de tickertape (bijv. tijdens de eindtune)
 db.settings.social = { platform: 'instagram', handle: '@rtvpurmerend', seconds: 30, visible: false, until: 0, ...(db.settings.social || {}) };
 const SOCIAL_PLATFORMS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'website'];
+// Groetjes van luisteraars als pop-up boven de tickertape (TV kanaal 1)
+db.settings.shoutout = { seconds: 20, visible: false, until: 0, name: '', text: '', song: '', token: 0, ...(db.settings.shoutout || {}) };
+// Spamfilter voor aanvragen en tips. 0 = geen limiet.
+db.settings.spam = { requestsPerHour: 3, tipsPerHour: 3, words: [], ...(db.settings.spam || {}) };
 delete db.settings.ticker.autoNowPlaying; delete db.settings.ticker.autoRequestCta; delete db.settings.ticker.ctaText; // vervangen door de Now Playing-graphic
 
 // Now Playing-graphic rechtsboven (TV Vormgeving)
@@ -447,6 +451,8 @@ function neededPerms(p) {
   if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
   if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker') return ['tv'];
+  if (p === '/api/admin/shoutout') return ['tv', 'luisteraars'];
+  if (p === '/api/admin/spam') return ['luisteraars'];
   if (/^\/api\/admin\/(requests|tips)\//.test(p)) return ['luisteraars'];
   if (p === '/api/admin/settings') return null; // per veld gecontroleerd
   return 'admin';
@@ -495,14 +501,50 @@ function readRaw(req, limit = 20000) {
 }
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
 
-// Eenvoudige bescherming tegen spam: max. 5 inzendingen per 10 minuten per IP.
+// Bescherming tegen bots die heel snel achter elkaar posten: max. 15 pogingen per 10 minuten per IP.
+const clientIp = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const hits = new Map();
 function rateLimited(req) {
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const ip = clientIp(req);
   const now = Date.now();
   const list = (hits.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
   list.push(now); hits.set(ip, list);
-  return list.length > 5;
+  return list.length > 15;
+}
+
+// ---------- Spamfilter (instelbaar in Input Luisteraars) ----------
+// Limiet per persoon per uur: geteld per IP-adres én per naam, alleen voor inzendingen die zijn doorgekomen.
+const sent = new Map(); // 'requests|ip:…' of 'tips|naam:…' → tijdstippen
+const spamStats = { limit: 0, words: 0, since: new Date().toISOString() };
+const HOUR = 60 * 60 * 1000;
+function personKeys(kind, req, name) {
+  const keys = [kind + '|ip:' + clientIp(req)];
+  const n = normText(name).replace(/\s+/g, ' ').trim();
+  if (n) keys.push(kind + '|naam:' + n);
+  return keys;
+}
+function overLimit(kind, req, name) {
+  const max = db.settings.spam[kind + 'PerHour'];
+  if (!max) return false;
+  const now = Date.now();
+  return personKeys(kind, req, name).some(k => (sent.get(k) || []).filter(t => now - t < HOUR).length >= max);
+}
+function countSent(kind, req, name) {
+  const now = Date.now();
+  for (const k of personKeys(kind, req, name)) sent.set(k, [...(sent.get(k) || []).filter(t => now - t < HOUR), now]);
+}
+setInterval(() => { const now = Date.now(); for (const [k, l] of sent) if (!l.some(t => now - t < HOUR)) sent.delete(k); }, 10 * 60 * 1000);
+// Hoofdletters en accenten maken niet uit: "Kút" telt als "kut".
+function normText(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Een woord telt alleen als heel woord ("kut" blokkeert niet "kuttel"); met een * erachter ook als begin van een woord ("kut*").
+function blockedWord(...texts) {
+  const t = normText(texts.join(' \n '));
+  return db.settings.spam.words.some(w => {
+    const prefix = w.endsWith('*'), base = normText(w.replace(/\*+$/, '')).trim();
+    if (!base) return false;
+    return new RegExp(`(^|[^\\p{L}\\p{N}])${escRe(base).replace(/\s+/g, '\\s+')}${prefix ? '' : '(?![\\p{L}\\p{N}])'}`, 'u').test(t);
+  });
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
@@ -581,9 +623,10 @@ function tickerPayload() {
     const n = Math.max(msgs.length, news.length);
     for (let i = 0; i < n; i++) { items.push(msgs[i % msgs.length]); if (news[i]) items.push(news[i]); }
   }
-  const so = db.settings.social;
+  const so = db.settings.social, sh = db.settings.shoutout;
   return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items,
-    social: { visible: !!so.visible, platform: so.platform, handle: so.handle } };
+    social: { visible: !!so.visible, platform: so.platform, handle: so.handle },
+    shoutout: { visible: !!sh.visible, name: sh.name, text: sh.text, song: sh.song, token: sh.token } };
 }
 const tickerClients = new Set();
 let lastTickerJson = '';
@@ -598,6 +641,8 @@ setInterval(() => broadcastTicker(false), 5000);
 setInterval(() => {
   const so = db.settings.social;
   if (so.visible && so.until && Date.now() >= so.until) { so.visible = false; so.until = 0; save('settings', db.settings); broadcastTicker(true); }
+  const sh = db.settings.shoutout;
+  if (sh.visible && sh.until && Date.now() >= sh.until) { sh.visible = false; sh.until = 0; save('settings', db.settings); broadcastTicker(true); }
 }, 500);
 setInterval(() => { for (const res of [...tickerClients, ...npTvClients]) res.write(': ping\n\n'); }, 25000); // verbinding openhouden
 
@@ -984,6 +1029,9 @@ const server = http.createServer(async (req, res) => {
       };
       if (!item.title || !item.artist) return send(res, 400, { error: 'Kies eerst een plaat.' });
       if (!item.name) return send(res, 400, { error: 'Vul je naam in.' });
+      if (blockedWord(item.name, item.dedication)) { spamStats.words++; return send(res, 400, { error: 'Je bericht bevat woorden die we niet op de radio willen. Pas het aan en probeer het opnieuw.' }); }
+      if (overLimit('requests', req, item.name)) { spamStats.limit++; return send(res, 429, { error: `Je hebt het afgelopen uur al ${db.settings.spam.requestsPerHour === 1 ? 'een verzoekje' : db.settings.spam.requestsPerHour + ' verzoekjes'} gestuurd. Probeer het later nog eens!` }); }
+      countSent('requests', req, item.name);
       db.requests.unshift(item); save('requests', db.requests);
       return send(res, 201, { ok: true });
     }
@@ -998,6 +1046,9 @@ const server = http.createServer(async (req, res) => {
         message: clean(b.message, 2000), name: clean(b.name, 80), contact: clean(b.contact, 120),
       };
       if (item.message.length < 10) return send(res, 400, { error: 'Vertel iets meer over je tip (minimaal 10 tekens).' });
+      if (blockedWord(item.name, item.message, item.contact)) { spamStats.words++; return send(res, 400, { error: 'Je bericht bevat woorden die we niet op de radio willen. Pas het aan en probeer het opnieuw.' }); }
+      if (overLimit('tips', req, item.name)) { spamStats.limit++; return send(res, 429, { error: `Je hebt het afgelopen uur al ${db.settings.spam.tipsPerHour === 1 ? 'een tip' : db.settings.spam.tipsPerHour + ' tips'} gestuurd. Probeer het later nog eens!` }); }
+      countSent('tips', req, item.name);
       db.tips.unshift(item); save('tips', db.tips);
       return send(res, 201, { ok: true });
     }
@@ -1105,7 +1156,7 @@ const server = http.createServer(async (req, res) => {
         const { aeronKey, ...settings } = db.settings;
         return send(res, 200, {
           me: { username: user.username, admin: user.admin, perms: user.perms },
-          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(),
+          requests: db.requests, tips: db.tips, settings, nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), spamStats,
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
@@ -1373,6 +1424,30 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true, tvNowPlaying: s });
       }
 
+      if (p === '/api/admin/shoutout' && req.method === 'POST') {
+        const b = await readBody(req);
+        const sh = db.settings.shoutout;
+        if (b.seconds !== undefined) sh.seconds = Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0)));
+        if (b.show === true) {
+          const name = clean(b.name, 60), text = clean(b.text, 220), song = clean(b.song, 120);
+          if (!name && !text) return send(res, 400, { error: 'Vul een naam of een groet in.' });
+          Object.assign(sh, { name, text, song, visible: true, until: sh.seconds ? Date.now() + sh.seconds * 1000 : 0, token: (sh.token || 0) + 1 });
+        }
+        if (b.show === false) { sh.visible = false; sh.until = 0; }
+        save('settings', db.settings);
+        broadcastTicker(true);
+        return send(res, 200, { ok: true, shoutout: sh, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/spam' && req.method === 'POST') {
+        const b = await readBody(req);
+        const sp = db.settings.spam;
+        const num = v => Math.max(0, Math.min(50, Math.round(Number(v) || 0)));
+        if (b.requestsPerHour !== undefined) sp.requestsPerHour = num(b.requestsPerHour);
+        if (b.tipsPerHour !== undefined) sp.tipsPerHour = num(b.tipsPerHour);
+        if (Array.isArray(b.words)) sp.words = [...new Set(b.words.map(w => clean(w, 60).toLowerCase()).filter(Boolean))].slice(0, 500);
+        save('settings', db.settings);
+        return send(res, 200, { ok: true, spam: sp, spamStats });
+      }
       if (p === '/api/admin/social' && req.method === 'POST') {
         const b = await readBody(req);
         const so = db.settings.social;
