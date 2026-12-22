@@ -194,17 +194,23 @@
     .icon-sm:hover { color: var(--text); }
     .icon-sm:disabled { opacity: .3; cursor: default; }
     .tk-sub { font-size: .95rem; margin: 20px 0 0; }
-    .fd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
-    .fd-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); min-width: 0; }
-    .fd-list li.off { opacity: .55; }
-    .muted-card .fd-list, .muted-card .fd-add { opacity: .5; }
-    .fd-list input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
-    .fd-list .fd-name { width: 110px; flex: none; padding: 6px 10px; font-weight: 700; text-transform: uppercase; background: var(--surface); }
-    .fd-list .grow { flex: 1; min-width: 0; }
-    .fd-list .grow p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fd-list .err { color: var(--live); }
-    .fd-add { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; margin-top: 10px; }
-    @media (max-width: 600px) { .fd-add { grid-template-columns: 1fr; } }
+    .fd-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .fd-cols { grid-template-columns: minmax(0, 1fr); } }
+    .fd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+    .fd-list li { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); min-width: 0; border-left: 4px solid var(--teal); }
+    .fd-list li.off { opacity: .6; border-left-color: transparent; }
+    .fd-list li.bad { border-left-color: var(--live); }
+    .fd-top { display: flex; align-items: center; gap: 10px; }
+    .fd-top input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+    .fd-top .fd-name { width: 150px; max-width: 45%; padding: 6px 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: var(--surface); }
+    .fd-top .fd-btns { margin-left: auto; display: flex; gap: 4px; flex: none; }
+    .fd-link { margin: 8px 0 0 30px; font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fd-status { margin: 4px 0 0 30px; font-size: .85rem; }
+    .fd-status .ok { color: var(--teal-ink, var(--teal)); font-weight: 700; }
+    .fd-status .err { color: var(--live); font-weight: 700; }
+    .fd-status .last { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .fd-add input { width: 100%; }
+    .fd-add label { margin-top: 8px; }
     input[type=range] { padding: 0; background: transparent; accent-color: var(--accent); }
     .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .copy-row code { flex: 1; min-width: 0; padding: 9px 12px; font-size: .85rem; }
@@ -609,21 +615,6 @@
               <ul class="tk-list" id="tkList"></ul>
               <button class="btn ghost sm" id="tkAdd" style="margin-top:10px">+ Bericht toevoegen</button>            </section>
 
-            <section class="card" id="fdCard">
-              <div class="card-head"><h2>Nieuwsfeeds</h2><label class="switch" style="margin:0"><input type="checkbox" id="tkNewsOn"> Nieuws in de tickertape</label></div>
-              <p class="small muted" style="margin:0 0 10px">De koppen van deze RSS-feeds lopen na je eigen berichten door de tickertape, met de naam van de bron ervoor. Elke 5 minuten ververst.</p>
-              <ul class="fd-list" id="fdList"></ul>
-              <form class="fd-add" id="fdAddForm">
-                <input id="fdUrl" placeholder="Link naar een RSS-feed, bijv. feeds.nos.nl/nossportalgemeen" aria-label="Link naar RSS-feed">
-                <input id="fdName" maxlength="30" placeholder="Naam (optioneel)" aria-label="Naam van de bron">
-                <button class="btn ghost sm" type="submit">+ Feed toevoegen</button>
-              </form>
-              <div class="row" style="margin-top:12px; align-items:end">
-                <div><label for="tkNewsPer">Koppen per feed</label><input id="tkNewsPer" type="number" min="1" max="20"></div>
-                <div><button class="btn ghost sm" id="fdRefresh" type="button">Nu verversen</button></div>
-              </div>
-            </section>
-
             <section class="card">
               <div class="card-head"><h2>Weergave</h2></div>
               <label for="tkLabel">Tekst in het vlak links</label>
@@ -633,6 +624,37 @@
               <label class="switch"><input type="checkbox" id="tkClock"> Klok tonen</label>
             </section>
           </div>
+
+          <!-- Nieuwsfeeds in de tickertape -->
+          <section class="card" id="fdCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Nieuwsfeeds</h2>
+              <label class="switch" style="margin:0"><input type="checkbox" id="tkNewsOn"> Nieuws in de tickertape</label>
+            </div>
+            <p class="small muted" style="margin:0 0 14px">De koppen van deze RSS-feeds lopen na je eigen berichten door de tickertape. De naam staat als label voor elke kop, bijvoorbeeld <b>NOS</b>. Elke 5 minuten ververst.</p>
+            <div class="fd-cols">
+              <div>
+                <h3 class="tk-sub" style="margin:0 0 8px">Jouw feeds</h3>
+                <ul class="fd-list" id="fdList"></ul>
+              </div>
+              <div>
+                <h3 class="tk-sub" style="margin:0 0 8px">Feed toevoegen</h3>
+                <form class="fd-add" id="fdAddForm">
+                  <label for="fdUrl">Link naar de RSS-feed</label>
+                  <input id="fdUrl" placeholder="bijv. feeds.nos.nl/nossportalgemeen">
+                  <label for="fdName">Label in de tickertape <span class="muted">(optioneel)</span></label>
+                  <input id="fdName" maxlength="30" placeholder="bijv. SPORT">
+                  <button class="btn sm" type="submit" style="margin-top:10px">+ Feed toevoegen</button>
+                </form>
+                <h3 class="tk-sub" style="margin:22px 0 8px">Instellingen</h3>
+                <label for="tkNewsPer">Koppen per feed</label>
+                <div style="display:flex; gap:8px; align-items:center">
+                  <input id="tkNewsPer" type="number" min="1" max="20" style="max-width:110px">
+                  <button class="btn ghost sm" id="fdRefresh" type="button">↻ Nu verversen</button>
+                </div>
+              </div>
+            </div>
+          </section>
 
           <!-- CasparCG -->
           <section class="card">
@@ -1308,16 +1330,23 @@ function drawFeeds() {
   $('#fdCard').classList.toggle('muted-card', !t.newsOn);
   $('#fdList').innerHTML = (t.feeds || []).length ? t.feeds.map((f, i) => {
     const x = st[f.id] || {};
-    const info = x.error ? `<span class="err">⚠ ${esc(x.error)}</span>`
-      : x.count ? `${x.count} koppen · opgehaald ${new Date(x.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} · “${esc(x.first)}”`
-      : f.on ? 'Nog niet opgehaald…' : 'Uit';
-    return `<li class="${f.on ? '' : 'off'}">
-      <input type="checkbox" data-fd-on="${i}" ${f.on ? 'checked' : ''} aria-label="Feed ${esc(f.name)} gebruiken">
-      <input type="text" class="fd-name" data-fd-name="${i}" value="${esc(f.name)}" maxlength="30" aria-label="Naam in de tickertape" title="Naam die voor de koppen in de tickertape staat">
-      <div class="grow"><p class="small">${esc(f.url)}</p><p class="small muted">${info}</p></div>
-      <button class="icon-sm" type="button" data-fd-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Omhoog" title="Omhoog">▲</button>
-      <button class="icon-sm" type="button" data-fd-down="${i}" ${i === t.feeds.length - 1 ? 'disabled' : ''} aria-label="Omlaag" title="Omlaag">▼</button>
-      <button class="icon-sm" type="button" data-fd-del="${f.id}" aria-label="Verwijderen" title="Verwijderen">✕</button>
+    const time = x.fetchedAt ? new Date(x.fetchedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
+    const status = !f.on ? '<span class="muted">Uitgezet: deze koppen komen niet in de tickertape.</span>'
+      : x.error ? `<span class="err">⚠ ${esc(x.error)}</span>`
+      : x.count ? `<span class="ok">✓ Werkt</span> · ${x.count} koppen opgehaald om ${time} · ${Math.min(x.count, t.newsPerFeed || 5)} in de tickertape<span class="last">Nieuwste: ${esc(x.first)}</span>`
+      : '<span class="muted">Wordt opgehaald…</span>';
+    return `<li class="${f.on ? '' : 'off'}${f.on && x.error ? ' bad' : ''}">
+      <div class="fd-top">
+        <input type="checkbox" data-fd-on="${i}" ${f.on ? 'checked' : ''} aria-label="Feed ${esc(f.name)} gebruiken" title="Aan/uit">
+        <input type="text" class="fd-name" data-fd-name="${i}" value="${esc(f.name)}" maxlength="30" aria-label="Label in de tickertape" title="Label dat voor de koppen in de tickertape staat">
+        <div class="fd-btns">
+          <button class="icon-sm" type="button" data-fd-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Omhoog" title="Eerder in de tickertape">▲</button>
+          <button class="icon-sm" type="button" data-fd-down="${i}" ${i === t.feeds.length - 1 ? 'disabled' : ''} aria-label="Omlaag" title="Later in de tickertape">▼</button>
+          <button class="icon-sm" type="button" data-fd-del="${f.id}" aria-label="Verwijderen" title="Verwijderen">✕</button>
+        </div>
+      </div>
+      <p class="fd-link" title="${esc(f.url)}">${esc(f.url.replace(/^https?:\/\//, ''))}</p>
+      <p class="fd-status">${status}</p>
     </li>`;
   }).join('') : '<li class="muted small">Nog geen feeds.</li>';
 }
@@ -1331,7 +1360,7 @@ async function saveFeeds(patch) {
 const feedsPatch = () => ({ feeds: data.settings.ticker.feeds.map(f => ({ id: f.id, name: f.name, on: f.on })) });
 $('#tkNewsOn').onchange = () => saveFeeds({ newsOn: $('#tkNewsOn').checked });
 $('#tkNewsPer').onchange = () => saveFeeds({ newsPerFeed: Number($('#tkNewsPer').value) });
-$('#fdRefresh').onclick = async () => { const b = $('#fdRefresh'); b.disabled = true; b.textContent = 'Bezig…'; try { await saveFeeds({ refreshFeeds: true }); } finally { b.disabled = false; b.textContent = 'Nu verversen'; } };
+$('#fdRefresh').onclick = async () => { const b = $('#fdRefresh'); b.disabled = true; b.textContent = 'Bezig…'; try { await saveFeeds({ refreshFeeds: true }); } finally { b.disabled = false; b.textContent = '↻ Nu verversen'; } };
 $('#fdAddForm').addEventListener('submit', async e => {
   e.preventDefault();
   const url = $('#fdUrl').value.trim(); if (!url) return;
