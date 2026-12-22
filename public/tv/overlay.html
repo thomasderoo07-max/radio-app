@@ -257,7 +257,9 @@
       return '<span class="item' + (it.kind === 'news' ? ' newsitem' : '') + '">' + src + esc(it.text) + '</span><span class="sep"></span>';
     }).join('');
     T.track.innerHTML = one;
-    var w = T.track.scrollWidth || 1, reps = Math.max(1, Math.ceil(1800 / w)), seq = '';
+    var w = T.track.scrollWidth;
+    if (!w) { T.loopWidth = 0; return; } // nog niet zichtbaar (bijv. verborgen voorbeeld): opbouwen zodra hij breedte heeft
+    var reps = Math.min(12, Math.max(1, Math.ceil(1800 / w))), seq = '';
     for (var i = 0; i < reps; i++) seq += one;
     T.track.innerHTML = seq + seq;
     T.loopWidth = T.track.scrollWidth / 2;
