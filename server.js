@@ -160,7 +160,7 @@ function parseAeron(text) {
   return out;
 }
 // Nieuwsuitzendingen herkennen (bijv. AerOn: titel "----- Nieuws ----- -- %d", artiest "NOS")
-const NEWS_COVER = '/img/nos-nieuws.svg';
+const NEWS_COVER = '/img/nos-nieuws.jpg';
 function tidyTitle(t) { // niet-ingevulde AerOn-plaatshouders (%d, %t …) en sierstreepjes weghalen
   return String(t || '').replace(/%[a-z]\b/gi, ' ').replace(/^[\s\-–—_=*|]+|[\s\-–—_=*|]+$/g, '').replace(/\s*[-–—_=*]{2,}\s*/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -429,7 +429,7 @@ function rateLimited(req) {
   return list.length > 5;
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/beheer') pathname = '/admin.html';
