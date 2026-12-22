@@ -1748,7 +1748,7 @@ function renderLook() {
     }).join('');
     document.querySelectorAll('.lk-thumb').forEach(b => b.style.background = RadioThemes.thumb(b.dataset.lkview).background);
     $('#lkAutoText').textContent = (auto ? `Staat aan. Nu: ${lkName(base)}. ` : `Staat uit. Zou nu ${lkName(data.autoLook)} kiezen. `) +
-      'Kerst 6–26 december, oud en nieuw t/m 3 januari, winter t/m eind februari (en 1–5 december), lente 1 maart–20 juni met Koningsdag van 20 t/m 27 april, zomer 21 juni–31 augustus, herfst 22 september–30 november. Daarbuiten de standaard huisstijl.';
+      'Sinterklaas vanaf de intocht t/m 5 december, kerst 6–26 december, oud en nieuw t/m 3 januari, winter t/m eind februari, lente 1 maart–20 juni met Pasen en Koningsdag ertussen, zomer 21 juni–31 augustus, herfst vanaf 22 september. Voetbal tijdens het EK 2028 en WK 2030. Daarbuiten de standaard huisstijl.';
     $('#lkAutoBtn').textContent = auto ? 'Automatisch uitzetten' : 'Automatisch aanzetten';
     $('#lkAutoBtn').className = 'btn sm' + (auto ? ' ghost' : '');
     $('#lkPrevName').textContent = lkName(lkView);

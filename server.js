@@ -76,16 +76,33 @@ db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend
 // Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
 db.settings.look = { mode: 'standaard', fxApp: true, fxStudio: true, fxTv: false, ...(db.settings.look || {}) };
 db.settings.look.programs = { purmission: false, ...(db.settings.look.programs || {}) };
-const LOOKS = ['standaard', 'kerst', 'oudennieuw', 'winter', 'lente', 'koningsdag', 'zomer', 'herfst', 'purmission'];
+const LOOKS = ['standaard', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission'];
 // Programma's met een eigen look (zie themes.js): gaat vanzelf aan zolang het programma volgens de programmering bezig is.
 const PROGRAM_LOOKS = { purmission: { name: 'Purmission', match: /purmission/i } };
 const LOOK_DATES = [ // [van, t/m, thema] als maand-dag
   ['12-06', '12-26', 'kerst'], ['12-27', '12-31', 'oudennieuw'], ['01-01', '01-03', 'oudennieuw'],
-  ['12-01', '12-05', 'winter'], ['01-04', '02-29', 'winter'], ['03-01', '04-19', 'lente'], ['04-28', '06-20', 'lente'],
+  ['01-04', '02-29', 'winter'], ['03-01', '04-19', 'lente'], ['04-28', '06-20', 'lente'],
   ['04-20', '04-27', 'koningsdag'], ['06-21', '08-31', 'zomer'], ['09-22', '11-30', 'herfst'],
 ];
+// Feestdagen die elk jaar verschuiven; die gaan voor op LOOK_DATES
+const VOETBAL_DATES = [['2028-06-09', '2028-07-09'], ['2030-06-08', '2030-07-21']]; // EK 2028 en WK 2030 (mannen)
+const isoPlus = (d, n) => new Date(d.getTime() + n * 864e5).toISOString().slice(0, 10);
+function easter(y) { // eerste paasdag
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  return new Date(Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1));
+}
+function movingLook(date) {
+  const y = +date.slice(0, 4), e = easter(y), nov = new Date(Date.UTC(y, 10, 12));
+  const intocht = isoPlus(nov, (6 - nov.getUTCDay() + 7) % 7); // landelijke intocht: eerste zaterdag na 11 november
+  if (date >= isoPlus(e, -9) && date <= isoPlus(e, 1)) return 'pasen'; // vrijdag voor Palmpasen t/m tweede paasdag
+  if (date >= intocht && date <= y + '-12-05') return 'sinterklaas';
+  if (VOETBAL_DATES.some(([a, b]) => date >= a && date <= b)) return 'voetbal';
+  return null;
+}
 function currentLook(mode = db.settings.look.mode) {
   if (mode !== 'auto') return LOOKS.includes(mode) ? mode : 'standaard';
+  const moving = movingLook(amsterdamDate(0)); if (moving) return moving;
   const md = amsterdamDate(0).slice(5), hit = LOOK_DATES.find(([a, b]) => md >= a && md <= b);
   return hit ? hit[2] : 'standaard';
 }
