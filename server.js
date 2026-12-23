@@ -75,10 +75,10 @@ db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token
 db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend.nl/radio/gemist', ...(db.settings.contact || {}) };
 // Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
 db.settings.look = { mode: 'standaard', fxApp: true, fxStudio: true, fxTv: false, ...(db.settings.look || {}) };
-db.settings.look.programs = { purmission: false, ...(db.settings.look.programs || {}) };
-const LOOKS = ['standaard', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission'];
+db.settings.look.programs = { purmission: false, purmerendsport: false, ...(db.settings.look.programs || {}) };
+const LOOKS = ['standaard', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission', 'purmerendsport'];
 // Programma's met een eigen look (zie themes.js): gaat vanzelf aan zolang het programma volgens de programmering bezig is.
-const PROGRAM_LOOKS = { purmission: { name: 'Purmission', match: /purmission/i } };
+const PROGRAM_LOOKS = { purmission: { name: 'Purmission', match: /purmission/i }, purmerendsport: { name: 'Purmerend Sport', match: /purmerend\s*sport/i } };
 const LOOK_DATES = [ // [van, t/m, thema] als maand-dag
   ['12-06', '12-26', 'kerst'], ['12-27', '12-31', 'oudennieuw'], ['01-01', '01-03', 'oudennieuw'],
   ['01-04', '02-29', 'winter'], ['03-01', '04-19', 'lente'], ['04-28', '06-20', 'lente'],

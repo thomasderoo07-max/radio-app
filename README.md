@@ -133,7 +133,7 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 
 - **Beheer → Vormgeving → Thema's:** standaard, Sinterklaas, kerst, oud en nieuw, winter, lente, Pasen, Koningsdag, EK/WK voetbal, zomer en herfst. In elk decor staan de Melkwegbrug, het koeienbeeld op de Koemarkt en het oude stadhuis (`city()` in `themes.js`). "Zet aan" verandert de luisterapp, de TV-overlay en de studioschermen tegelijk.
 - **Automatisch wisselen** kiest het thema op datum (zie `LOOK_DATES`, `movingLook()` en `VOETBAL_DATES` in `server.js`).
-- **Programma's met een eigen look** (nu: Purmission): gaat vanzelf aan zolang het programma volgens de programmering bezig is, als dat bij Thema's is aangezet. Toevoegen doe je in `PROGRAM_LOOKS` (`server.js`) en `THEMES` (`themes.js`, met `show`).
+- **Programma's met een eigen look** (nu: Purmission en Purmerend Sport): gaat vanzelf aan zolang het programma volgens de programmering bezig is, als dat bij Thema's is aangezet. Toevoegen doe je in `PROGRAM_LOOKS` (`server.js`) en `THEMES` (`themes.js`, met `show`).
 - **Voorbeeld via de link:** `?look=kerst` achter `/`, `/tv/overlay?preview=look&look=kerst` of `/tv/studio`.
 - Kleuren en decor staan in `public/themes.js`. Het schermvullende nieuws en "Laatste nieuws" houden hun eigen kleuren.
 

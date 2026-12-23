@@ -50,7 +50,12 @@
       show: { name: 'Purmission', tagline: 'Hét jongerenprogramma van Purmerend' },
       tv: { deep: '#14061f', a: '#220c35', b: '#2f1149', c: '#431a66', soft: '#e3cdf3', accent: '#ff4fb0', ink: '#22031a', glow: '#ff9ad3' },
       light: { accent: '#bf1578', brandLight: '#fde7f3', bg: '#faf6fc', surface2: '#f4ecf8', line: '#eadff0', teal: '#a3146a' },
-      dark: { accent: '#d12a8b', brandLight: '#4a1238', bg: '#0f0518', surface: '#1f0c30', surface2: '#2c1442', line: '#46245f', muted: '#bfa8cf', teal: '#ff9ad3' } }
+      dark: { accent: '#d12a8b', brandLight: '#4a1238', bg: '#0f0518', surface: '#1f0c30', surface2: '#2c1442', line: '#46245f', muted: '#bfa8cf', teal: '#ff9ad3' } },
+    { id: 'purmerendsport', name: 'Purmerend Sport', desc: 'Retro sport uit de jaren 70: petrol met oranje strepen, een leren bal en ronde letters', fx: 'sun', fxColors: ['#f2b134', '#e8702a', '#f7e6c4'], retro: true,
+      show: { name: 'Purmerend Sport', tagline: 'Het sportnieuws uit Purmerend en de regio' },
+      tv: { deep: '#0a2a2e', a: '#103c42', b: '#164d54', c: '#1e626a', soft: '#f0e2c4', accent: '#f2b134', ink: '#2b1503', glow: '#ffd98a' },
+      light: { accent: '#b23f1a', brandLight: '#fbe9dc', bg: '#fbf6ea', surface2: '#f5ecd9', line: '#e9dcc2', teal: '#96470c' },
+      dark: { accent: '#c04a20', brandLight: '#3a1a0e', bg: '#061b1e', surface: '#0d2d31', surface2: '#153c41', line: '#245359', muted: '#a9c2bf', teal: '#ffd98a' } }
   ];
   function get(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return THEMES[0]; }
 
@@ -67,6 +72,30 @@
   }
   function bricks() { // bakstenen muur, 120 × 60
     return uri(svg(120, 60, '<path d="M0 .5H120M0 30.5H120M30 0V30M90 0V30M0 30V60M60 30V60" stroke="#09020f" stroke-width="2" opacity=".5"/><path d="M0 2.5H120M0 32.5H120" stroke="#c58af0" stroke-width="1" opacity=".07"/>'));
+  }
+
+  /* ================= Retro (Purmerend Sport) ================= */
+  var RETRO = ['#c2411f', '#e8702a', '#f2b134', '#f7e6c4']; // roest, oranje, mosterd, crème
+  function rays(w, h) { // zonnestralen vanaf onderaan het midden
+    var p = '', R = w + h, i, a;
+    for (i = 0; i < 24; i += 2) { a = Math.PI * i / 24; p += 'M' + w / 2 + ' ' + h + 'L' + n1(w / 2 - Math.cos(a) * R) + ' ' + n1(h - Math.sin(a) * R) + 'L' + n1(w / 2 - Math.cos(a + Math.PI / 24) * R) + ' ' + n1(h - Math.sin(a + Math.PI / 24) * R) + 'Z'; }
+    return uri(svg(w, h, '<path d="' + p + '" fill="#f7e6c4" opacity=".055"/>', ' preserveAspectRatio="xMidYMax slice"'));
+  }
+  function leather(r) { // ouderwetse leren bal met veter, midden op (0,0)
+    var k = r / 40;
+    return '<g transform="scale(' + k + ')"><circle r="40" fill="#b8662c"/><path d="M28 -28A40 40 0 0 1 -22 33A46 46 0 0 0 28 -28Z" fill="#8f4a1c"/><path d="M-39 -8Q0 -20 39 -8M-39 9Q0 -3 39 9M-15 -37Q-20 -26 -18 -15M15 -37Q20 -26 18 -15M-20 39Q-14 20 -17 0M17 36Q18 18 17 0" fill="none" stroke="#5e2d0e" stroke-width="2.6"/><path d="M-11 -8.5H11" stroke="#5e2d0e" stroke-width="3"/><path d="M-8 -13V-4M-2.7 -13V-4M2.7 -13V-4M8 -13V-4" stroke="#f7e6c4" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="-17" cy="-26" rx="9" ry="4.5" transform="rotate(-32 -17 -26)" fill="#fff" opacity=".28"/><circle r="40" fill="none" stroke="#5e2d0e" stroke-width="2.4"/></g>';
+  }
+  // Sporters: voeten op (0,0), ongeveer 52 hoog, kijken naar rechts
+  var SKIN = ['#f3c9a5', '#c98f62', '#8a5a3a'];
+  function athlete(kind, x, y, s, dir, shirt, skin) {
+    var L = 'fill="none" stroke-linecap="round" stroke-linejoin="round" ', o, C = '#f7e6c4', D = '#0a2a2e';
+    function line(d, c, w) { return '<path d="' + d + '" ' + L + 'stroke="' + c + '" stroke-width="' + w + '"/>'; }
+    function head(hx, hy) { return '<circle cx="' + hx + '" cy="' + hy + '" r="5.8" fill="' + skin + '"/><path d="M' + (hx - 6.5) + ' ' + (hy + 2) + 'Q' + (hx - 8) + ' ' + (hy - 8) + ' ' + hx + ' ' + (hy - 7.5) + 'Q' + (hx + 6) + ' ' + (hy - 7) + ' ' + (hx + 5) + ' ' + (hy - 2.5) + 'H' + (hx - 2) + 'V' + (hy + 3) + 'Z" fill="#3a1e10"/><path d="M' + (hx - 6.6) + ' ' + (hy - 3) + 'H' + (hx + 5.6) + '" stroke="' + C + '" stroke-width="2.2"/>'; }
+    if (kind === 'loper') o = line('M-1 -22L-9 -12L-19 -14M1 -22L11 -17L9 -4', skin, 4.4) + line('M-15 -13L-20 -14.500M10 -11L9 -3', C, 4.4) + line('M-20 -15L-21 -11M8 -1.500H14', D, 3.4) + line('M-1 -23L-5 -17M1 -23L7 -19', C, 6.5) + line('M0 -24L4 -36', shirt, 9) + line('M3 -35L-6 -30L-10 -36M5 -35L11 -28L17 -32', skin, 3.6) + head(7, -45);
+    else if (kind === 'voetballer') o = line('M-2 -22L-5 -11L-7 -1M1 -22L11 -16L20 -9', skin, 4.4) + line('M-5.5 -9L-7 -2M14 -14L19 -10', C, 4.6) + line('M-8 -1H-2M20 -9L24 -12', D, 3.6) + line('M-2 -23L-3 -17M1 -23L7 -19', C, 6.8) + line('M-1 -24L-3 -36', shirt, 9.5) + line('M-4 -35L-14 -29M-2 -35L8 -31L13 -36', shirt, 3.8) + head(-2, -46) + '<g transform="translate(34 -13)">' + leather(6.5) + '</g>';
+    else if (kind === 'keeper') o = line('M-4 -20L-12 -11L-13 -1M4 -20L12 -11L13 -1', skin, 4.4) + line('M-12.5 -9L-13 -2M12.5 -9L13 -2', C, 4.6) + line('M-14 0H-9M14 0H9', D, 3.4) + line('M-4 -21L-7 -16M4 -21L7 -16', D, 6.8) + line('M0 -23V-35', shirt, 10) + line('M-3 -34L-15 -40M3 -34L15 -40', shirt, 3.8) + '<circle cx="-17" cy="-42" r="3.4" fill="' + C + '"/><circle cx="17" cy="-42" r="3.4" fill="' + C + '"/>' + head(0, -45);
+    else o = '<g fill="none" stroke="#2b1503" stroke-width="2"><circle cx="-16" cy="-10" r="10"/><circle cx="17" cy="-10" r="10"/></g>' + line('M-16 -10L-7 -24H11L0 -10ZM-7 -24L0 -10M11 -26L17 -10M9 -27H15Q18 -24 14 -22M-10 -26H-4', '#c2411f', 2.2) + line('M-6 -28L4 -20L1 -8', skin, 4.2) + line('M-6 -28L1 -23', D, 6) + line('M-5 -30L7 -39', shirt, 8.5) + line('M7 -38L9 -30L14 -27', skin, 3.4) + '<circle cx="13" cy="-44" r="5.4" fill="' + skin + '"/><path d="M6.5 -45Q8 -52 14 -51Q19 -50 19 -46L22 -45L18.5 -44Z" fill="' + C + '"/>';
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s * dir + ' ' + s + ')">' + o + '</g>';
   }
 
   /* ================= Slingers ================= */
@@ -160,6 +189,11 @@
       var L = o.tile || o.w * 4, ny = n1(o.h * .3), nw = n1(4.5 * o.scale);
       return uri(svg(L, o.h, neon('M' + n1(L * .02) + ' ' + ny + 'H' + n1(L * .8), NEON, nw) + neon('M' + n1(L * .86) + ' ' + ny + 'H' + n1(L * .94), '#b56bff', nw)));
     }
+    if (id === 'purmerendsport') { // drie doorlopende strepen, zoals op een oud trainingsjack
+      var sh = n1(o.h * .085), sw = o.tile || 60, rs = '';
+      for (var q = 0; q < 3; q++) rs += '<rect y="' + n1(q * sh) + '" width="' + sw + '" height="' + (sh + .3) + '" fill="' + RETRO[q + 1] + '"/>';
+      return uri(svg(sw, o.h, rs));
+    }
     var body = '', w = o.w, n = o.n, top = o.top || 0;
     if (o.phase !== 1) body += '<path d="M0 ' + top + 'Q' + (w / 2) + ' ' + (top + o.sag * 2) + ' ' + w + ' ' + top + '" fill="none" stroke="' + WIRE[id] + '" stroke-width="' + n1(2 * o.scale) + '"/>';
     for (var i = 0; i < n; i++) {
@@ -194,6 +228,7 @@
   ORN.purmission = '<g transform="rotate(-17 50 50)"><rect x="29" y="6" width="42" height="64" rx="18" fill="#260d3b" opacity=".92"/><path d="M42 70H58V80H42Z" fill="#260d3b" opacity=".92"/>' +
     neon('M47 6H53Q71 6 71 24V52Q71 70 53 70H47Q29 70 29 52V24Q29 6 47 6Z', NEON, 3.4) + neon('M42 12V17M50 11V17M58 12V17M36 24H64M36 31H64M36 38H64M36 45H64M36 52H64M42 59V64M50 59V65M58 59V64', NEON, 2.6) +
     neon('M39 71V75Q39 82 46 82H54Q61 82 61 75V71M45 83V93H55V83', NEON, 3) + '</g>';
+  ORN.purmerendsport = '<g fill="none" stroke-width="7.4"><path d="M7 62A43 43 0 0 1 93 62" stroke="' + RETRO[1] + '"/><path d="M14.4 62A35.6 35.6 0 0 1 85.6 62" stroke="' + RETRO[2] + '"/><path d="M21.8 62A28.2 28.2 0 0 1 78.2 62" stroke="' + RETRO[3] + '"/></g><g transform="translate(50 63) rotate(-14)">' + leather(33) + '</g>';
   function ornament(id) { return ORN[id] ? svg(100, 100, ORN[id], ' style="overflow:visible"') : ''; }
 
   /* ================= Decor onderaan (1920 × 220) ================= */
@@ -407,6 +442,21 @@
       at(960, 192, 1.02, 1.02, neon(ARCH, V, 4) + neon(BELL, NEON, 5) + neon(DECK, V, 3.6) + lamps) + neon('M0 191H700M1220 191H1920', V, 2.6) +
       '<path d="M90 203H240M330 210H420M700 202H860M930 210H1130M1190 203H1260M1420 209H1560M1660 203H1790" stroke="#ff4fb0" stroke-width="3" opacity=".45" stroke-linecap="round"/><path d="M760 212H820M1010 202H1080M1500 201H1540M250 213H300" stroke="#ffb44d" stroke-width="3" opacity=".5" stroke-linecap="round"/>';
   };
+  SCENE.purmerendsport = function () {
+    var i, k, sun = '', g = '', bunt = '', B = RETRO, win = { fill: ['#0c343a', '#114349', '#7a3218', '#0f3a40'], win: '#ffd98a', dim: '#2c6b70', lit: .65 };
+    for (i = 0; i < 4; i++) sun += '<circle cx="960" cy="182" r="' + (178 - i * 30) + '" fill="' + B[i] + '"/>';
+    for (i = -7; i <= 7; i++) bunt += '<path d="M' + (i * 28 - 8) + ' ' + n1(-30 + i * i * .14) + 'h16l-8 15z" fill="' + B[(i + 8) % 3 + 1] + '"/>';
+    function lamp(x) { var o = '<path d="M' + x + ' 182V72" stroke="#0a2a2e" stroke-width="6"/><circle cx="' + x + '" cy="60" r="50" fill="#ffe9b0" opacity=".12"/><rect x="' + (x - 30) + '" y="44" width="60" height="32" rx="5" fill="#0a2a2e"/>'; for (k = 0; k < 8; k++) o += '<circle cx="' + (x - 21 + (k % 4) * 14) + '" cy="' + (53 + (k > 3 ? 14 : 0)) + '" r="4.6" fill="#ffefc2"/>'; return o; }
+    // Oud scorebord met klapcijfers
+    function txt(x, y, s, t, c) { return '<text x="' + x + '" y="' + y + '" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="' + s + '" text-anchor="middle" fill="' + c + '">' + t + '</text>'; }
+    var board = '<path d="M1622 184V150M1778 184V150" stroke="#5e2d0e" stroke-width="8"/><rect x="1592" y="66" width="216" height="94" rx="9" fill="#7a3218"/><rect x="1598" y="72" width="204" height="82" rx="5" fill="#0a2a2e"/><path d="M1592 58H1808" stroke="' + B[1] + '" stroke-width="5"/><path d="M1592 63H1808" stroke="' + B[2] + '" stroke-width="5"/>' +
+      txt(1648, 90, 14, 'THUIS', B[2]) + txt(1752, 90, 14, 'UIT', B[2]) + '<rect x="1628" y="96" width="40" height="50" rx="4" fill="#f7e6c4"/><rect x="1732" y="96" width="40" height="50" rx="4" fill="#f7e6c4"/>' + txt(1648, 136, 40, '3', '#0a2a2e') + txt(1752, 136, 40, '1', '#0a2a2e') + '<path d="M1628 121H1668M1732 121H1772" stroke="#0a2a2e" stroke-width="1.6" opacity=".55"/><circle cx="1700" cy="112" r="4" fill="' + B[1] + '"/><circle cx="1700" cy="130" r="4" fill="' + B[1] + '"/>';
+    for (i = 0; i < 2; i++) g += '<path d="M0 ' + (210.5 + i * 5) + 'H1920" stroke="#f7e6c4" stroke-width="1.8" opacity=".75"/>';
+    return city({ seed: 61, h: win, back: sun + '<path d="M0 152Q420 120 800 156M1120 156" fill="none"/><path d="M0 150Q400 122 790 182H0ZM1130 182Q1500 118 1920 142V182Z" fill="#1e626a" opacity=".75"/>' + lamp(705) + lamp(1452), ground: '#2f6b4a', water: '#2b8a93', ripple: '#f7e6c4', front: '#b8451f', mid: '',
+      right: houses({ seed: 77, from: 1480, to: 1530, base: 182, k: .78, fill: win.fill, win: win.win, dim: win.dim, lit: .65 }) + board + houses({ seed: 83, from: 1830, to: 1900, base: 182, k: .78, fill: win.fill, win: win.win, dim: win.dim, lit: .65 }),
+      statue: { stone: '#b79c72', stone2: '#e0c99c', bronze: '#3b2416', bronze2: '#4a2f1d', hat: '<path d="M20 -56L33 -62L34.5 -58.500L21.5 -52.500Z" fill="#e8702a"/>' }, hall: { shut: '#1e7a6c' }, bridge: { steel: '#103c42', dark: '#0a2a2e', rail: '#f7e6c4', extra: bunt + athlete('fiets', -48, -27, .8, 1, '#1e7a80', SKIN[0]) + athlete('fiets', 8, -28, .8, 1, B[0], SKIN[1]) },
+      onFront: g + athlete('loper', 90, 211, 1.150, 1, B[1], SKIN[0]) + athlete('loper', 160, 214, 1.150, 1, B[2], SKIN[2]) + athlete('loper', 238, 211, 1.150, 1, '#f7e6c4', SKIN[1]) + athlete('voetballer', 612, 211, 1.150, 1, B[1], SKIN[1]) + athlete('keeper', 1536, 211, 1.150, -1, B[2], SKIN[0]) });
+  };
   function scene(id) { return SCENE[id] ? uri(svg(1920, 220, SCENE[id](), ' preserveAspectRatio="xMidYMax slice"')) : 'none'; }
 
   /* ================= Bewegende effecten (canvas) ================= */
@@ -509,6 +559,13 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Anton&display=swap'; document.head.appendChild(l); keep(l);
     return sel + '{font-family:Anton,Impact,"Arial Black",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.015em;text-shadow:0 0 .12em rgba(255,255,255,.75),0 0 .45em rgba(255,79,176,.75)}';
   }
+  // Ronde jaren 70-letters met een verspringende schaduw. Shrikhand is een vrij lettertype.
+  function retroType(sel) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Shrikhand&display=swap'; document.head.appendChild(l); keep(l);
+    return sel + '{font-family:Shrikhand,"Cooper Black",Georgia,serif;font-weight:400;font-style:normal;letter-spacing:.01em}';
+  }
+  function retroShadow(s) { return 'text-shadow:' + n1(s) + 'px ' + n1(s) + 'px 0 ' + RETRO[1] + ',' + n1(s * 2) + 'px ' + n1(s * 2) + 'px 0 ' + RETRO[0]; }
+  function retroBox(w) { return '0 0 0 ' + w + 'px ' + RETRO[3] + ',0 0 0 ' + w * 2 + 'px ' + RETRO[2] + ',0 0 0 ' + w * 3 + 'px ' + RETRO[1]; } // ringen in drie kleuren
   function neonBox(w, blur) { return '0 0 0 ' + w + 'px ' + NEON + ',0 0 ' + blur + 'px ' + rgba(NEON, .75) + ',inset 0 0 ' + blur + 'px ' + rgba(NEON, .28); }
 
   /* ----- TV-overlay (CasparCG kanaal 1). Het schermvullende nieuws blijft bewust in de vaste huisstijl. ----- */
@@ -529,7 +586,9 @@
       '.look-orn{position:absolute;left:-34px;top:-40px;width:92px;height:92px;z-index:3}.look-orn svg{width:100%;height:100%;display:block}' +
       '.social-wrap,.shout-wrap{z-index:2}.look-fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}' +
       (t.neon ? neonType('.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.np-title,.shout-text,.soon-text,.soon-time,.social-handle{text-shadow:0 0 14px rgba(255,79,176,.6);letter-spacing:.03em}.label{font-size:29px;text-shadow:none;letter-spacing:.04em;padding-left:26px;padding-right:26px}.np-title{line-height:1.3;margin-top:2px;padding:0 6px;margin-left:-6px}.shout-text{line-height:1.4}' +
-        '.bar,.card,.soon{box-shadow:' + neonBox(3, 26) + ',0 14px 44px rgba(10,2,18,.5)}.shout,.social{border:3px solid ' + NEON + ';border-bottom:0}.card:before,.soon:before{display:none}.clock{border-right-color:' + NEON + '}' : ''));
+        '.bar,.card,.soon{box-shadow:' + neonBox(3, 26) + ',0 14px 44px rgba(10,2,18,.5)}.shout,.social{border:3px solid ' + NEON + ';border-bottom:0}.card:before,.soon:before{display:none}.clock{border-right-color:' + NEON + '}' : '') +
+      (t.retro ? retroType('.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.label{font-size:27px;text-transform:none;letter-spacing:.02em}.np-title{line-height:1.3;margin-top:2px}.shout-text{line-height:1.4}' +
+        '.bar,.card,.soon{box-shadow:' + retroBox(4) + ',0 18px 40px rgba(4,18,20,.45)}.shout,.social{border:4px solid ' + RETRO[2] + ';border-bottom:0}.card:before,.soon:before{display:none}.clock{border-right-color:' + RETRO[2] + '}.look-orn{left:-48px;top:-50px;width:104px;height:104px}' : ''));
     var edge = keep(el('look-edge', bar));
     edge.innerHTML = '<i class="cap"></i><i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
     keep(el('look-orn', card)).innerHTML = ornament(id);
@@ -558,8 +617,13 @@
         '.s-program .big{display:inline-block;position:relative;font-size:190px;line-height:1.24;padding:4px 70px 8px 130px;margin-left:90px;border-radius:34px;box-shadow:' + neonBox(7, 46) + '}' +
         '.s-program .big:before{content:"";position:absolute;left:-150px;top:-60px;width:330px;height:370px;background:' + uri(ornament(id)) + ' center / contain no-repeat}.s-program .when{margin-top:64px}' +
         '.np-title{line-height:1.3;max-height:232px;padding:0 10px;margin-left:-10px}.req-text .big{line-height:1.2}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700;text-shadow:none}.prog{letter-spacing:.03em}' +
-        '.cover,.prow.own{box-shadow:' + neonBox(4, 30) + '}.look-top i{background-position:0 0}' : ''));
-    keep(el('look-scene', stage, true)); if (t.neon) keep(el('look-wall', stage, true));
+        '.cover,.prow.own{box-shadow:' + neonBox(4, 30) + '}.look-top i{background-position:0 0}' : '') +
+      (t.retro ? retroType('.s-program .big,.np-title,.req-text .big,.sched h2,.dayview h2,.up h2,.custom .big,.greet .g-name,.prog') + '.look-wall{position:absolute;left:0;top:0;width:1920px;height:1080px;background:' + rays(1920, 1080) + '}' +
+        '.s-program .big{display:inline-block;position:relative;font-size:126px;line-height:1.25;white-space:nowrap;padding:14px 84px 22px 200px;margin-left:110px;border-radius:120px;background:' + c.a + ';color:' + RETRO[3] + ';box-shadow:' + retroBox(12) + ';' + retroShadow(5) + '}' +
+        '.s-program .big:before{content:"";position:absolute;left:-150px;top:50%;width:330px;height:330px;margin-top:-184px;background:' + uri(ornament(id)) + ' center / contain no-repeat}.s-program .when{margin-top:78px}' +
+        '.np-title{line-height:1.25;max-height:232px}.req-text .big{line-height:1.2}.np-title,.req-text .big,.sched h2,.up h2,.custom .big,.greet .g-name{' + retroShadow(2.5) + '}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700}' +
+        '.cover{box-shadow:' + retroBox(7) + '}.prow.own{box-shadow:' + retroBox(3) + '}' : ''));
+    keep(el('look-scene', stage, true)); if (t.neon || t.retro) keep(el('look-wall', stage, true));
     if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 60 : t.fx === 'sun' ? 34 : 80, 'look-fx', t.fxColors);
     // volgorde: achtergrondvlekken, decor, effect, inhoud
     var blobs = stage.querySelectorAll('.blob'); for (var i = blobs.length - 1; i >= 0; i--) stage.insertBefore(blobs[i], stage.firstChild);
@@ -588,15 +652,18 @@
       '.hero,.lock-hero{position:relative;overflow:hidden;padding-top:46px}.hero{padding-bottom:118px}.lock-hero{padding-bottom:128px;padding-top:70px}.lock-hero>*{position:relative;z-index:1}' +
       '.look-top{position:absolute!important;left:0;right:0;top:0;height:52px;z-index:0!important;pointer-events:none}.look-top i{position:absolute;left:0;right:0;top:0;height:52px;background-repeat:repeat-x;background-position:top center}' +
       '.look-top .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-top .g1{background-image:' + g(1) + '}' + twinkle('lookTw') + '@media (prefers-reduced-motion:no-preference){.look-top .g0{animation:lookTw 3s ease-in-out infinite}.look-top .g1{animation:lookTw 3s ease-in-out -1.5s infinite}}' : '') +
-      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', pasen: '#4f9a3c', sinterklaas: '#2b060d', voetbal: '#17813a', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a', purmission: '#12051c' })[id] + '}' +
+      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', pasen: '#4f9a3c', sinterklaas: '#2b060d', voetbal: '#17813a', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a', purmission: '#12051c', purmerendsport: '#b8451f' })[id] + '}' +
       '.look-fx{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none}' +
       '.now-card{position:relative}.look-orn{position:absolute;left:-9px;top:-17px;width:38px;height:38px;pointer-events:none;-webkit-filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.look-orn svg{width:100%;height:100%;display:block}' +
       (t.neon ? neonType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + bricks() + ' 0 0 / 84px 42px;pointer-events:none}' +
         '.hero h1{display:inline-block;position:relative;font-size:clamp(1.7rem,8.4vw,2.5rem);line-height:1.3;margin:20px 0 12px 32px;padding:3px 18px 4px 46px;border-radius:13px;box-shadow:' + neonBox(3, 18) + '}' +
-        '.hero h1:before{content:"";position:absolute;left:-40px;top:50%;width:92px;height:102px;margin-top:-53px;background:' + uri(ornament(id)) + ' center / contain no-repeat}' : ''));
+        '.hero h1:before{content:"";position:absolute;left:-40px;top:50%;width:92px;height:102px;margin-top:-53px;background:' + uri(ornament(id)) + ' center / contain no-repeat}' : '') +
+      (t.retro ? retroType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + rays(900, 420) + ' center bottom / cover no-repeat;pointer-events:none}' +
+        '.hero h1{display:inline-block;position:relative;font-size:clamp(1.55rem,7.4vw,2.3rem);line-height:1.12;max-width:calc(100% - 54px);margin:24px 0 20px 40px;padding:10px 26px 13px 62px;border-radius:40px;background:' + c.a + ';color:' + RETRO[3] + ';box-shadow:' + retroBox(4) + ';' + retroShadow(1.2) + '}' +
+        '.hero h1:before{content:"";position:absolute;left:-46px;top:50%;width:100px;height:100px;margin-top:-56px;background:' + uri(ornament(id)) + ' center / contain no-repeat}' : ''));
     function mount() {
       var hero = document.querySelector('.hero, .lock-hero'); if (!hero || root.getAttribute('data-look') !== id) return;
-      keep(el('look-scene', hero, true)); if (t.neon) keep(el('look-wall', hero, true));
+      keep(el('look-scene', hero, true)); if (t.neon || t.retro) keep(el('look-wall', hero, true));
       if (fx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         var w = Math.max(320, hero.offsetWidth || 390), h = hero.offsetHeight || 260;
         canvasIn(hero, w, h, t.fx, Math.round(Math.min(70, w / (t.fx === 'sun' ? 22 : 11))), 'look-fx', t.fxColors);
