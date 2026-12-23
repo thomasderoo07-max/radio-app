@@ -195,7 +195,8 @@ let program = null; // { current, next } uit de programmering
 function renderProgram() {
   const cur = program && program.current, nxt = program && program.next;
   $('#progEyebrow').textContent = cur ? 'Nu op RTV Purmerend' : 'RTV Purmerend';
-  $('#progTitle').textContent = cur ? cur.title : 'Non-stop muziek';
+  const own = RadioThemes.show(); // programma met een eigen look: de naam zoals in hun logo, zonder toevoegingen
+  $('#progTitle').textContent = !cur ? 'Non-stop muziek' : own && cur.title.toLowerCase().includes(own.name.toLowerCase()) ? own.name : cur.title;
   $('#progWhenRow').hidden = !cur;
   if (cur) $('#progWhen').textContent = `${cur.time} – ${cur.end}`;
   $('#progDesc').hidden = !(cur && cur.desc);

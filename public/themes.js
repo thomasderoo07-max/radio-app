@@ -55,7 +55,13 @@
       show: { name: 'Purmerend Sport', tagline: 'Het sportnieuws uit Purmerend en de regio' },
       tv: { deep: '#05191f', a: '#08262e', b: '#0c3641', c: '#124b58', soft: '#cfe4e6', accent: '#ff7a1f', ink: '#1f0d00', glow: '#ffc04d' },
       light: { accent: '#b5430b', brandLight: '#fdebdf', bg: '#f4f8f9', surface2: '#e9f1f2', line: '#d8e5e7', teal: '#a83f0b' },
-      dark: { accent: '#c24d10', brandLight: '#3a1c0c', bg: '#041318', surface: '#0a262d', surface2: '#10343d', line: '#1d4a55', muted: '#a3bfc4', teal: '#ffc04d' } }
+      dark: { accent: '#c24d10', brandLight: '#3a1c0c', bg: '#041318', surface: '#0a262d', surface2: '#10343d', line: '#1d4a55', muted: '#a3bfc4', teal: '#ffc04d' } },
+    // Licht thema (`lite`): witte tekst op de TV-pagina's wordt vanzelf de kleur `text`
+    { id: 'koffielokaal', name: 'Koffie Lokaal', desc: 'Licht en modern: crème met espresso, caramel en een vleugje roze, met de kop koffie en geluidsgolven', fx: 'sun', fxColors: ['#eba3ae', '#d9a55c', '#ffffff'], lite: true, cafe: true,
+      show: { name: 'Koffie Lokaal', tagline: 'De halverwege de week ochtendshow' },
+      tv: { deep: '#fef8ef', a: '#fdf1e2', b: '#fae8d5', c: '#f7e2d0', soft: '#6b4a33', accent: '#c08a3e', ink: '#23150c', glow: '#87500f', text: '#23150c' },
+      light: { accent: '#8a4b16', brandLight: '#fbe6e3', bg: '#fdf8f1', surface2: '#f8efe3', line: '#eedfcd', teal: '#87500f' },
+      dark: { accent: '#a55d20', brandLight: '#4a2a26', bg: '#140c07', surface: '#24170e', surface2: '#322115', line: '#4a3422', muted: '#c9b29c', teal: '#e8b46a' } }
   ];
   function get(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return THEMES[0]; }
 
@@ -81,6 +87,22 @@
     for (var i = 0; i < q.length; i++) p += 'M' + q[i][0] + ' 1080L' + (q[i][0] + 390) + ' 0H' + (q[i][0] + 390 + q[i][1]) + 'L' + (q[i][0] + q[i][1]) + ' 1080Z';
     return uri(svg(1920, 1080, '<path d="' + p + '" fill="#fff" opacity=".045"/><path d="M640 1080L1030 0H1036L646 1080ZM1130 1080L1520 0H1526L1136 1080Z" fill="' + SPORT[0] + '" opacity=".4"/>', ' preserveAspectRatio="xMidYMid slice"'));
   }
+  /* ================= Koffie Lokaal ================= */
+  var CAFE = { esp: '#23150c', gold: '#b07a2c', rose: '#eba3ae', cream: '#fdf1e2' };
+  var BARS = [[540, 307, 308], [565, 304, 311], [589, 291, 325], [614, 271, 341], [639, 248, 362], [665, 270, 341], [690, 280, 314], [773, 303, 323], [798, 271, 341], [825, 248, 362], [851, 271, 341], [876, 291, 325], [901, 304, 311], [925, 307, 308]];
+  // Het beeldmerk uit hun logo, nagetekend: kop koffie, damp en geluidsgolven (395 × 307)
+  function cup(ink, gold) {
+    var p = '', i;
+    for (i = 0; i < BARS.length; i++) p += 'M' + BARS[i][0] + ' ' + BARS[i][1] + 'V' + BARS[i][2];
+    return '<g transform="translate(-535 -180)"><path d="' + p + '" fill="none" stroke="' + gold + '" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M727 182C700 182 692 195 693 210C695 228 712 235 730 243C748 251 757 258 756 270C755 283 735 292 720 300C706 308 702 318 705 328C709 342 735 347 741 358C744 365 741 372 738 377C755 377 763 366 761 355C758 341 735 333 727 324C722 317 727 310 742 302C760 293 777 283 777 264C776 243 755 235 735 226C715 217 706 213 707 205C708 195 715 186 727 182Z" fill="' + gold + '"/>' +
+      '<path d="M645 383C660 394 700 399 733 399S806 394 821 383C821 447 782 486 733 486S645 447 645 383Z" fill="' + ink + '"/><path d="M817 394C835 384 851 394 851 412C851 431 833 443 811 440" fill="none" stroke="' + ink + '" stroke-width="11"/><path d="M737 369C700 369 662 371 660 378Q661 381 668 383M768 370C790 371 806 374 807 378Q806 381 799 383" fill="none" stroke="' + ink + '" stroke-width="8" stroke-linecap="round"/></g>';
+  }
+  function emblem(ink, gold) { return uri(svg(395, 307, cup(ink, gold))); }
+  function cafeWall(dark) { // grote zachte vormen en een lijn damp
+    return uri(svg(1920, 1080, '<circle cx="1660" cy="210" r="430" fill="#f3bcc2" opacity="' + (dark ? .04 : .17) + '"/><circle cx="170" cy="900" r="480" fill="#fff" opacity="' + (dark ? .03 : .55) + '"/><path d="M1180 -40C1010 120 1330 260 1190 430S1010 640 1160 780S1240 990 1130 1120" fill="none" stroke="#c08a3e" stroke-width="3" opacity=".28"/><path d="M1240 -40C1070 120 1390 260 1250 430S1070 640 1220 780S1300 990 1190 1120" fill="none" stroke="#eba3ae" stroke-width="3" opacity=".55"/>', ' preserveAspectRatio="xMidYMid slice"'));
+  }
+
   // Sporters: voeten op (0,0), ongeveer 52 hoog, kijken naar rechts
   var SKIN = ['#f3c9a5', '#c98f62', '#8a5a3a'];
   function athlete(kind, x, y, s, dir, shirt, skin) {
@@ -185,6 +207,11 @@
       var L = o.tile || o.w * 4, ny = n1(o.h * .3), nw = n1(4.5 * o.scale);
       return uri(svg(L, o.h, neon('M' + n1(L * .02) + ' ' + ny + 'H' + n1(L * .8), NEON, nw) + neon('M' + n1(L * .86) + ' ' + ny + 'H' + n1(L * .94), '#b56bff', nw)));
     }
+    if (id === 'koffielokaal') { // geluidsgolf die vanaf de bovenrand hangt
+      var bw = o.tile || o.w, nb = Math.round(bw / (o.h * .3)), gp = bw / nb, pg = '', pr = '';
+      for (var z = 0; z < nb; z++) { var bh = n1(o.h * (.05 + .3 * Math.pow(Math.sin(Math.PI * (z + .5) / nb), 2) * (z % 2 ? .62 : 1))), bp = 'M' + n1(gp * (z + .5)) + ' 0V' + bh; if (z % 4 === 2) pr += bp; else pg += bp; }
+      return uri(svg(bw, o.h, '<g fill="none" stroke-width="' + n1(gp * .3) + '" stroke-linecap="round"><path d="' + pg + '" stroke="' + CAFE.gold + '"/><path d="' + pr + '" stroke="' + CAFE.rose + '"/></g>'));
+    }
     if (id === 'purmerendsport') { // strakke lijn met schuine onderbrekingen
       var sh = n1(o.h * .1), sw = o.tile || o.w, a = n1(sw * .7), k = sh * .5;
       return uri(svg(sw, o.h, '<path d="M0 0H' + n1(a + k) + 'L' + a + ' ' + sh + 'H0Z" fill="' + SPORT[0] + '"/><path d="M' + n1(a + k * 2.4) + ' 0h' + n1(sw * .1) + 'l-' + n1(k) + ' ' + sh + 'h-' + n1(sw * .1) + 'z" fill="' + SPORT[1] + '"/><path d="M' + n1(a + sw * .1 + k * 3.8) + ' 0h' + n1(sw * .04) + 'l-' + n1(k) + ' ' + sh + 'h-' + n1(sw * .04) + 'z" fill="' + SPORT[2] + '"/><path d="M' + n1(a + sw * .14 + k * 5.2) + ' 0H' + sw + 'V' + sh + 'H' + n1(a + sw * .14 + k * 4.2) + 'Z" fill="' + SPORT[0] + '"/>'));
@@ -224,6 +251,7 @@
     neon('M47 6H53Q71 6 71 24V52Q71 70 53 70H47Q29 70 29 52V24Q29 6 47 6Z', NEON, 3.4) + neon('M42 12V17M50 11V17M58 12V17M36 24H64M36 31H64M36 38H64M36 45H64M36 52H64M42 59V64M50 59V65M58 59V64', NEON, 2.6) +
     neon('M39 71V75Q39 82 46 82H54Q61 82 61 75V71M45 83V93H55V83', NEON, 3) + '</g>';
   ORN.purmerendsport = '<path d="M14 26H60L56 36H10ZM2 45H50L46 55H-2ZM8 64H56L52 74H4Z" fill="' + SPORT[0] + '"/><path d="M-2 26H9L5 36H-6ZM-18 45H-3L-7 55H-22ZM-6 64H3L-1 74H-10Z" fill="' + SPORT[1] + '"/><g transform="translate(62 50) rotate(14)">' + ball(35) + '</g>';
+  ORN.koffielokaal = '<circle cx="50" cy="50" r="48" fill="#fdf1e2"/><circle cx="50" cy="50" r="48" fill="none" stroke="#eba3ae" stroke-width="4"/><g transform="translate(13 20) scale(.187)">' + cup(CAFE.esp, CAFE.gold) + '</g>';
   function ornament(id) { return ORN[id] ? svg(100, 100, ORN[id], ' style="overflow:visible"') : ''; }
 
   /* ================= Decor onderaan (1920 × 220) ================= */
@@ -456,6 +484,22 @@
       hall: { brick: '#7c4238', brick2: '#8c4c40', roof: '#5f7780', trim: '#e6eef0', shut: '#1a7f86' }, bridge: { steel: '#dfeaec', dark: '#5f8089', rail: '#ffffff', lamp: SPORT[1], extra: athlete('fiets', -48, -27, .8, 1, SPORT[0], SKIN[0]) + athlete('fiets', 8, -28, .8, 1, SPORT[1], SKIN[1]) },
       onFront: g + athlete('loper', 90, 211, 1.150, 1, SPORT[0], SKIN[0]) + athlete('loper', 160, 214, 1.150, 1, '#17a2b0', SKIN[2]) + athlete('loper', 238, 211, 1.150, 1, SPORT[1], SKIN[1]) + athlete('voetballer', 612, 211, 1.150, 1, SPORT[0], SKIN[1]) + athlete('keeper', 1536, 211, 1.150, -1, SPORT[1], SKIN[0]) });
   };
+  SCENE.koffielokaal = function () {
+    var i, x, wave = '', win = { fill: ['#e3bd95', '#efc9b4', '#d7a97c', '#ecb9ba', '#f0d3b2'], win: '#fff8ee', dim: '#b98556', lit: .7 }, R = CAFE.rose, E = '#4a2e1b', G = CAFE.gold;
+    function row(seed, from, to) { return houses(mix({ base: 182, k: .78 }, mix(win, { seed: seed, from: from, to: to }))); }
+    // Geluidsgolf als skyline achter de stad
+    for (i = 0; i < 64; i++) { x = 15 + i * 30; var h = 22 + Math.abs(Math.sin(i * .52) * Math.cos(i * .19)) * 118; wave += 'M' + x + ' ' + n1(176 - h) + 'V186'; }
+    function parasol(x, c) { return '<path d="M' + x + ' 186V136" stroke="' + E + '" stroke-width="3"/><path d="M' + (x - 34) + ' 146Q' + x + ' 112 ' + (x + 34) + ' 146Z" fill="' + c + '"/><path d="M' + (x - 11) + ' 146Q' + (x - 9) + ' 128 ' + x + ' 129Q' + (x + 9) + ' 128 ' + (x + 11) + ' 146Z" fill="#fff8ee"/>'; }
+    function table(x) { return '<path d="M' + (x - 13) + ' 168H' + (x + 13) + 'M' + x + ' 168V186M' + (x - 8) + ' 186H' + (x + 8) + 'M' + (x - 30) + ' 156V186M' + (x - 30) + ' 173H' + (x - 19) + 'V186M' + (x + 30) + ' 156V186M' + (x + 30) + ' 173H' + (x + 19) + 'V186" fill="none" stroke="' + E + '" stroke-width="3" stroke-linecap="round"/><path d="M' + (x - 6) + ' 160H' + (x + 4) + 'Q' + (x + 4) + ' 167 ' + (x - 1) + ' 167Q' + (x - 6) + ' 167 ' + (x - 6) + ' 160Z" fill="#fff8ee"/>'; }
+    // Koffiezaakje met luifel en uithangbord
+    var aw = '';
+    for (i = 0; i < 8; i++) aw += '<path d="M' + (1494 + i * 22) + ' 112h22v18q-11 11 -22 0z" fill="' + (i % 2 ? '#fff8ee' : R) + '"/>';
+    var shop = '<path d="M1500 184V66H1664V184Z" fill="#f6e2cb"/><path d="M1492 58H1672V68H1492Z" fill="' + E + '"/><g transform="translate(1551 71) scale(.155)">' + cup(CAFE.esp, G) + '</g><path d="M1512 184V136H1580V184ZM1626 184V136H1654V184Z" fill="' + E + '"/><path d="M1516 140H1576V170H1516ZM1630 140H1650V166H1630Z" fill="#ffe3b0"/>' + aw;
+    return city({ seed: 91, h: win, back: '<path d="' + wave + '" stroke="' + G + '" stroke-width="10" stroke-linecap="round" opacity=".2"/>', ground: '#c9966a', water: '#9cc3c4', ripple: '#fff8ee', front: E, mid: row(97, 590, 690),
+      left: row(91, -20, 300), right: shop + parasol(1712, R) + table(1712) + parasol(1800, G) + table(1800) + row(101, 1850, 1900),
+      statue: { stone: '#b59878', stone2: '#dcc4a4', bronze: '#6e472c', bronze2: '#7d5436', hat: '<path d="M14 -72H31Q31 -60 22.5 -60Q14 -60 14 -72Z" fill="' + R + '"/><path d="M31 -70Q37 -69 30 -63" fill="none" stroke="' + R + '" stroke-width="2"/><path d="M20 -76q-3 -4 0 -7t0 -7M26 -76q-3 -4 0 -7t0 -7" fill="none" stroke="' + G + '" stroke-width="1.8" stroke-linecap="round"/>' }, hall: { brick: '#a5604a', brick2: '#b56d55', roof: '#8f8078', shut: '#6f8f7c', red: '#d98591', trim: '#fff1dd' },
+      bridge: { steel: '#7a5136', dark: '#4a2e1b', rail: '#fff1dd', lamp: '#ffd9a0' }, onFront: '<path d="M0 206Q320 197 720 208T1420 205T1920 206V210Q1600 210 1420 209T720 212T0 210Z" fill="#d9a55c"/>' });
+  };
   function scene(id) { return SCENE[id] ? uri(svg(1920, 220, SCENE[id](), ' preserveAspectRatio="xMidYMax slice"')) : 'none'; }
 
   /* ================= Bewegende effecten (canvas) ================= */
@@ -548,8 +592,13 @@
     return baseCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{([^{}]*)\}/g, function (all, sel, body) {
       if (skip && skip.test(sel)) return sel.indexOf('@') > -1 ? all : '';
       var alpha = /blob\.b/.test(sel) ? .4 : 1;
-      return sel + '{' + body.replace(/#[0-9a-f]{6}/gi, function (h) { return hex[h.toLowerCase()] || h; })
-        .replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g, function (a, r, g, b, o) { var h = tri[r + ',' + g + ',' + b]; return h ? rgba(h, o * alpha) : a; }) + '}';
+      var out = body.replace(/#[0-9a-f]{6}/gi, function (h) { return hex[h.toLowerCase()] || h; })
+        .replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g, function (a, r, g, b, o) { var h = tri[r + ',' + g + ',' + b]; return h ? rgba(h, o * alpha) : a; });
+      if (t.lite) { // licht thema: wit wordt donker, schaduwen zachter; rode en witte vlakken blijven zoals ze zijn
+        if (!/onair\.on|chip\.live|qr-card|brk|social-icon|#debug/.test(sel)) out = out.replace(/#fff(?![0-9a-f])/gi, c.text).replace(/rgba\(255,\s*255,\s*255,\s*([\d.]+)\)/g, function (a, o) { return rgba(c.text, o < .3 ? o * .8 : Math.min(1, +o + .12)); });
+        out = out.replace(/rgba\((?:5,\s*2,\s*25|10,\s*6,\s*40|0,\s*0,\s*0),\s*([\d.]+)\)/g, function (a, o) { return 'rgba(74,46,27,' + n1(o * 5) / 10 + ')'; });
+      }
+      return sel + '{' + out + '}';
     });
   }
 
@@ -566,6 +615,11 @@
   // Schuin vlak achter de programmanaam, met een oranje rand links en een lijn eronder
   function plate(sel, c, w) {
     return sel + '{position:relative;z-index:0}' + sel + ':after{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;background:' + c.deep + ';border-left:' + w * 2 + 'px solid ' + SPORT[0] + ';border-bottom:' + w + 'px solid ' + SPORT[0] + ';box-shadow:' + w + 'px 0 0 ' + SPORT[1] + ',' + w * 1.5 + 'px 0 0 #fff;-webkit-transform:skewX(-14deg);transform:skewX(-14deg)}';
+  }
+  // Ronde letters, zoals in het logo van Koffie Lokaal. Nunito is een vrij lettertype.
+  function cafeType(sel) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=swap'; document.head.appendChild(l); keep(l);
+    return sel + '{font-family:Nunito,"Arial Rounded MT Bold",Montserrat,Arial,sans-serif;font-weight:900;letter-spacing:0}';
   }
   function neonBox(w, blur) { return '0 0 0 ' + w + 'px ' + NEON + ',0 0 ' + blur + 'px ' + rgba(NEON, .75) + ',inset 0 0 ' + blur + 'px ' + rgba(NEON, .28); }
 
@@ -589,7 +643,9 @@
       (t.neon ? neonType('.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.np-title,.shout-text,.soon-text,.soon-time,.social-handle{text-shadow:0 0 14px rgba(255,79,176,.6);letter-spacing:.03em}.label{font-size:29px;text-shadow:none;letter-spacing:.04em;padding-left:26px;padding-right:26px}.np-title{line-height:1.3;margin-top:2px;padding:0 6px;margin-left:-6px}.shout-text{line-height:1.4}' +
         '.bar,.card,.soon{box-shadow:' + neonBox(3, 26) + ',0 14px 44px rgba(10,2,18,.5)}.shout,.social{border:3px solid ' + NEON + ';border-bottom:0}.card:before,.soon:before{display:none}.clock{border-right-color:' + NEON + '}' : '') +
       (t.sport ? sportType('.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.label{font-size:36px;letter-spacing:.02em}.np-title{line-height:1.2;font-size:44px}.shout-text{line-height:1.35}' +
-        '.bar,.card,.soon{border-radius:4px;box-shadow:inset 0 -5px 0 ' + SPORT[0] + ',0 14px 38px rgba(2,12,16,.5)}.bar .label{border-radius:4px 0 0 4px}.bar .scroller{border-radius:0 4px 4px 0;box-shadow:inset 0 -5px 0 ' + SPORT[0] + '}.shout,.social{border-top:5px solid ' + SPORT[0] + '}.card:before{top:0;bottom:0;border-radius:4px 0 0 4px}.clock{border-right-color:' + SPORT[0] + '}.look-orn{left:-46px;top:-40px;width:88px;height:88px}' : ''));
+        '.bar,.card,.soon{border-radius:4px;box-shadow:inset 0 -5px 0 ' + SPORT[0] + ',0 14px 38px rgba(2,12,16,.5)}.bar .label{border-radius:4px 0 0 4px}.bar .scroller{border-radius:0 4px 4px 0;box-shadow:inset 0 -5px 0 ' + SPORT[0] + '}.shout,.social{border-top:5px solid ' + SPORT[0] + '}.card:before{top:0;bottom:0;border-radius:4px 0 0 4px}.clock{border-right-color:' + SPORT[0] + '}.look-orn{left:-46px;top:-40px;width:88px;height:88px}' : '') +
+      (t.cafe ? cafeType('.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0;background:' + CAFE.rose + '}.label,.shout-label{background:' + CAFE.esp + ';color:' + CAFE.cream + '}.label{font-size:25px;letter-spacing:.06em;padding:0 24px}.item{font-weight:700}' +
+        '.bar,.card,.soon{border-radius:24px;box-shadow:0 0 0 4px #fff8ee,0 14px 36px rgba(74,46,27,.4)}.bar .label{border-radius:24px 0 0 24px}.bar .scroller{border-radius:0 24px 24px 0}.shout,.social{border-top-color:' + CAFE.rose + '}.card:before,.soon:before{background:' + CAFE.rose + '}.clock{border-right-color:' + CAFE.rose + '}.np-title{font-size:38px}.look-orn{left:-46px;top:-44px;width:100px;height:100px}' : ''));
     var edge = keep(el('look-edge', bar));
     edge.innerHTML = '<i class="cap"></i><i class="g0"></i>' + (t.blink ? '<i class="g1"></i>' : '');
     keep(el('look-orn', card)).innerHTML = ornament(id);
@@ -623,8 +679,12 @@
         '.s-program .big{display:inline-block;font-size:190px;line-height:1.05;white-space:nowrap;letter-spacing:0;padding:22px 80px 34px 250px;margin-left:70px;color:#fff}' +
         '.s-program .big:before{content:"";position:absolute;left:42px;top:50%;width:186px;height:186px;margin-top:-99px;background:' + uri(svg(100, 100, '<g transform="translate(50 50) rotate(14)">' + ball(46) + '</g>')) + ' center / contain no-repeat}.s-program .when{margin-top:66px}' +
         '.np-title{line-height:1.12;max-height:232px}.req-text .big{line-height:1.08}.prog{font-size:46px}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700;font-style:normal;text-transform:none}' +
-        '.cover{border-radius:6px;box-shadow:-14px 0 0 ' + SPORT[0] + ',0 24px 60px rgba(2,12,16,.5)}' : ''));
-    keep(el('look-scene', stage, true)); if (t.neon || t.sport) keep(el('look-wall', stage, true));
+        '.cover{border-radius:6px;box-shadow:-14px 0 0 ' + SPORT[0] + ',0 24px 60px rgba(2,12,16,.5)}' : '') +
+      (t.cafe ? cafeType('.np-title,.req-text .big,.sched h2,.dayview h2,.up h2,.custom .big,.greet .g-name,.prog,.s-program .big') + '.look-wall{position:absolute;left:0;top:0;width:1920px;height:1080px;background:' + cafeWall() + '}.blob.b{background:radial-gradient(circle,rgba(235,163,174,.28) 0%,rgba(235,163,174,0) 65%)}.blob.a{opacity:.3}' +
+        '.s-program{margin-top:-30px}.s-program .big{position:relative;width:860px;margin:0 auto;padding-top:216px;font-size:92px;line-height:1.12;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:' + CAFE.gold + ';background:linear-gradient(' + CAFE.gold + ',' + CAFE.gold + ') 40px 435px / 100px 5px no-repeat,linear-gradient(' + CAFE.gold + ',' + CAFE.gold + ') 720px 435px / 100px 5px no-repeat}.s-program .big::first-line{font-size:148px;letter-spacing:.14em;color:' + CAFE.esp + '}' +
+        '.s-program .big:before{content:"";position:absolute;left:50%;top:0;width:270px;height:210px;margin-left:-135px;background:' + emblem(CAFE.esp, CAFE.gold) + ' center / contain no-repeat}.s-program .when{margin-top:14px;font-size:40px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93300f}.s-program .where{font-size:34px;margin-top:8px}.chip{margin-top:20px;font-size:30px;padding:12px 34px}.chip.live,.pbadge{color:#fff}' +
+        '.np-title{line-height:1.15;max-height:212px}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700}.qr-hint,.qr-fallback{color:' + CAFE.esp + '}.cover{border-radius:40px;box-shadow:0 0 0 12px #fff8ee,0 26px 60px rgba(74,46,27,.35)}.eq i:nth-child(2),.dots i.on{background:' + CAFE.rose + '}.greet:before{background:' + CAFE.rose + '}.greet-wrap{background:rgba(35,21,12,.66)}.dots i{background:' + rgba(CAFE.esp, .32) + ';box-shadow:0 0 0 2px rgba(255,248,238,.6)}.dots i.on{background:' + CAFE.rose + '}' : ''));
+    keep(el('look-scene', stage, true)); if (t.neon || t.sport || t.cafe) keep(el('look-wall', stage, true));
     if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 60 : t.fx === 'sun' ? 34 : 80, 'look-fx', t.fxColors);
     // volgorde: achtergrondvlekken, decor, effect, inhoud
     var blobs = stage.querySelectorAll('.blob'); for (var i = blobs.length - 1; i >= 0; i--) stage.insertBefore(blobs[i], stage.firstChild);
@@ -638,7 +698,10 @@
     var c = t.tv, v = t[m], dark = m === 'dark';
     return '--brand:' + c.c + ';--brand-dark:' + c.a + ';--brand-light:' + v.brandLight + ';--teal:' + c.accent + ';--teal-ink:' + v.teal + ';--bg:' + v.bg + ';--surface-2:' + v.surface2 + ';--line:' + v.line + ';--accent:' + v.accent + ';' +
       (dark ? '--surface:' + v.surface + ';--muted:' + v.muted + ';' : '') +
-      '--hero:linear-gradient(135deg,' + (dark ? c.deep : c.a) + ' 0%,' + c.b + ' 55%,' + (dark ? c.b : c.c) + ' 100%);';
+      '--hero:linear-gradient(135deg,' + (dark ? c.deep : c.a) + ' 0%,' + c.b + ' 55%,' + (dark ? c.b : c.c) + ' 100%);' +
+      // licht thema: overdag een crème kop met donkere letters, in de donkere weergave andersom
+      (t.lite ? '--brand:#3a2417;--brand-dark:' + (dark ? '#322115' : c.text) + ';--ht:' + (dark ? '#fdf1e2' : c.text) + ';--hg:' + (dark ? '#e8b46a' : c.glow) + ';--hb:' + (dark ? 'rgba(253,241,226,.14)' : rgba(c.text, .08)) + ';' + (dark ? '--hero:linear-gradient(135deg,#1c110a 0%,#2e1c11 55%,#40271c 100%);' : '') : '') +
+      (t.cafe ? '--emb:' + emblem(dark ? '#fdf1e2' : CAFE.esp, dark ? '#e0a656' : CAFE.gold) + ';--wall:' + cafeWall(dark) + ';--lok:' + (dark ? '#e0a656' : '#a06a1e') + ';' : '');
   }
   function app(id, fx) {
     clear(); var t = get(id), root = document.documentElement;
@@ -653,7 +716,7 @@
       '.hero,.lock-hero{position:relative;overflow:hidden;padding-top:46px}.hero{padding-bottom:118px}.lock-hero{padding-bottom:128px;padding-top:70px}.lock-hero>*{position:relative;z-index:1}' +
       '.look-top{position:absolute!important;left:0;right:0;top:0;height:52px;z-index:0!important;pointer-events:none}.look-top i{position:absolute;left:0;right:0;top:0;height:52px;background-repeat:repeat-x;background-position:top center}' +
       '.look-top .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-top .g1{background-image:' + g(1) + '}' + twinkle('lookTw') + '@media (prefers-reduced-motion:no-preference){.look-top .g0{animation:lookTw 3s ease-in-out infinite}.look-top .g1{animation:lookTw 3s ease-in-out -1.5s infinite}}' : '') +
-      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', pasen: '#4f9a3c', sinterklaas: '#2b060d', voetbal: '#17813a', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a', purmission: '#12051c', purmerendsport: '#c9500f' })[id] + '}' +
+      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', pasen: '#4f9a3c', sinterklaas: '#2b060d', voetbal: '#17813a', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a', purmission: '#12051c', purmerendsport: '#c9500f', koffielokaal: '#4a2e1b' })[id] + '}' +
       '.look-fx{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none}' +
       '.now-card{position:relative}.look-orn{position:absolute;left:-9px;top:-17px;width:38px;height:38px;pointer-events:none;-webkit-filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.look-orn svg{width:100%;height:100%;display:block}' +
       (t.neon ? neonType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + bricks() + ' 0 0 / 84px 42px;pointer-events:none}' +
@@ -661,10 +724,14 @@
         '.hero h1:before{content:"";position:absolute;left:-40px;top:50%;width:92px;height:102px;margin-top:-53px;background:' + uri(ornament(id)) + ' center / contain no-repeat}' : '') +
       (t.sport ? sportType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + slants() + ' center / cover no-repeat;pointer-events:none}' + plate('.hero h1', c, 4) +
         '.hero h1{display:inline-block;font-size:clamp(1.9rem,9vw,2.9rem);line-height:1;max-width:calc(100% - 34px);margin:20px 0 18px 16px;padding:12px 20px 16px 78px;color:#fff}' +
-        '.hero h1:before{content:"";position:absolute;left:14px;top:50%;width:56px;height:56px;margin-top:-30px;background:' + uri(svg(100, 100, '<g transform="translate(50 50) rotate(14)">' + ball(46) + '</g>')) + ' center / contain no-repeat}' : ''));
+        '.hero h1:before{content:"";position:absolute;left:14px;top:50%;width:56px;height:56px;margin-top:-30px;background:' + uri(svg(100, 100, '<g transform="translate(50 50) rotate(14)">' + ball(46) + '</g>')) + ' center / contain no-repeat}' : '') +
+      (t.lite ? r + ' .hero,' + r + ' .lock-hero,' + r + ' .hero-next b{color:var(--ht)}.hero .when,.hero-desc,.hero-next{color:var(--ht);opacity:.88}.hero-eyebrow,.hero-next span{color:var(--hg)}.theme-btn,.status-pill:not(.on),.station-dot,.hero-next{background:var(--hb);color:var(--ht)}.theme-btn:hover{background:var(--hb)}' : '') +
+      (t.cafe ? cafeType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:var(--wall) center / cover no-repeat;pointer-events:none}' +
+        '.hero h1{position:relative;font-size:clamp(1.35rem,6.6vw,1.8rem);line-height:1.12;letter-spacing:.2em;text-transform:uppercase;color:var(--lok);max-width:21rem;min-height:92px;padding:9px 0 4px 134px;margin:6px 0 10px}.hero h1::first-line{font-size:clamp(1.9rem,9.4vw,2.6rem);letter-spacing:.09em;color:var(--ht)}' +
+        '.hero h1:before{content:"";position:absolute;left:0;top:0;width:118px;height:92px;background:var(--emb) center / contain no-repeat}' : ''));
     function mount() {
       var hero = document.querySelector('.hero, .lock-hero'); if (!hero || root.getAttribute('data-look') !== id) return;
-      keep(el('look-scene', hero, true)); if (t.neon || t.sport) keep(el('look-wall', hero, true));
+      keep(el('look-scene', hero, true)); if (t.neon || t.sport || t.cafe) keep(el('look-wall', hero, true));
       if (fx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         var w = Math.max(320, hero.offsetWidth || 390), h = hero.offsetHeight || 260;
         canvasIn(hero, w, h, t.fx, Math.round(Math.min(70, w / (t.fx === 'sun' ? 22 : 11))), 'look-fx', t.fxColors);
