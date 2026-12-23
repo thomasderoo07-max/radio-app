@@ -154,6 +154,26 @@
   .up-title { font-size: 52px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .up-artist { font-size: 36px; font-weight: 600; color: rgba(255,255,255,.75); margin-top: 4px; }
 
+  /* 5b. Weer */
+  .weather { display: flex; align-items: center; width: 100%; }
+  .w-now { width: 720px; flex: none; margin-right: 70px; }
+  .w-now h2 { margin: 0 0 10px; white-space: nowrap; font-size: 54px; font-weight: 900; letter-spacing: -.01em; }
+  .w-main { display: flex; align-items: center; }
+  .w-main svg { width: 290px; height: 290px; flex: none; margin-right: 34px; }
+  .w-temp { font-size: 210px; font-weight: 900; line-height: 1; letter-spacing: -.04em; }
+  .w-text { font-size: 50px; font-weight: 800; margin-top: 4px; }
+  .w-facts { font-size: 30px; font-weight: 600; line-height: 1.5; color: rgba(255,255,255,.8); margin-top: 14px; }
+  .w-days { flex: 1; min-width: 0; }
+  .w-day { display: flex; align-items: center; padding: 14px 32px 14px 22px; margin-bottom: 16px; border-radius: 24px; background: rgba(255,255,255,.09); }
+  .w-day svg { width: 108px; height: 108px; flex: none; margin-right: 24px; }
+  .w-dmain { flex: 1; min-width: 0; }
+  .w-dname { font-size: 40px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .w-dname small { font-size: 28px; font-weight: 700; margin-left: 16px; color: rgba(255,255,255,.9); }
+  .w-dinfo { font-size: 26px; font-weight: 600; color: rgba(255,255,255,.8); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .w-max { font-size: 62px; font-weight: 900; margin-left: 20px; }
+  .w-min { font-size: 40px; font-weight: 700; color: rgba(255,255,255,.65); margin-left: 18px; min-width: 74px; text-align: right; }
+  .w-src { font-size: 22px; font-weight: 600; color: rgba(255,255,255,.65); }
+
   /* 6. Eigen dia */
   .custom { text-align: center; max-width: 1500px; }
   .custom .big { font-size: 112px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; }
@@ -266,7 +286,46 @@
     } catch (e) { html = '<div class="qr-fallback">' + esc(url.replace(/^https?:\/\//, '')) + '</div>'; } // QR-bibliotheek niet geladen
     return (qrCache[url] = html);
   }
+  // Weericonen als SVG: wolken in de tekstkleur, zodat ze op donkere en lichte thema's werken
+  function weatherIcon(code, day) {
+    var sun = function (x, y, r) {
+      var h = '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffb92e"/><g stroke="#ffb92e" stroke-width="5" stroke-linecap="round">';
+      for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; h += '<path d="M' + (x + Math.cos(a) * (r + 8)).toFixed(1) + ' ' + (y + Math.sin(a) * (r + 8)).toFixed(1) + 'L' + (x + Math.cos(a) * (r + 15)).toFixed(1) + ' ' + (y + Math.sin(a) * (r + 15)).toFixed(1) + '"/>'; }
+      return h + '</g>';
+    };
+    var moon = function (x, y, r) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + r / 20 + ')" d="M6 -20A20 20 0 1 0 20 6A16 16 0 0 1 6 -20z" fill="#ffd76a"/>'; };
+    var orb = day === false ? moon : sun;
+    var cloud = function (y) { return '<path transform="translate(0 ' + y + ')" d="M28 70a17 17 0 0 1-1-34 25 25 0 0 1 48-5 20 20 0 0 1 3 39z" fill="currentColor"/>'; };
+    var drops = function (n, len, color) { var h = '<g stroke="' + color + '" stroke-width="5" stroke-linecap="round">'; for (var i = 0; i < n; i++) { var x = 52 - (n - 1) * 8 + i * 16; h += '<path d="M' + x + ' 72l-' + len * .35 + ' ' + len + '"/>'; } return h + '</g>'; };
+    var flakes = '<g fill="#8fd3ff"><circle cx="34" cy="78" r="4.5"/><circle cx="52" cy="88" r="4.5"/><circle cx="70" cy="78" r="4.5"/></g>';
+    var b;
+    if (code === 0) b = orb(50, 50, 24);
+    else if (code <= 2) b = orb(66, 36, code === 1 ? 17 : 14) + cloud(14);
+    else if (code === 3) b = '<g opacity=".5"><path transform="translate(34 6) scale(.62)" d="M28 70a17 17 0 0 1-1-34 25 25 0 0 1 48-5 20 20 0 0 1 3 39z" fill="currentColor"/></g>' + cloud(16);
+    else if (code <= 48) b = cloud(-6) + '<g stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity=".65"><path d="M20 76h56M30 90h52"/></g>';
+    else if (code >= 95) b = cloud(-8) + '<path d="M54 58L38 80h12l-6 18 20-26H52l8-14z" fill="#ffb92e"/>';
+    else if ((code >= 71 && code <= 77) || code === 85 || code === 86) b = cloud(-8) + flakes;
+    else if (code === 80 || code === 81) b = orb(70, 30, 11) + cloud(-4) + drops(3, 16, '#4bb4ff');
+    else b = cloud(-8) + drops(code <= 55 ? 3 : code === 65 || code === 82 ? 4 : 3, code <= 55 ? 9 : 20, '#4bb4ff');
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + b + '</svg>';
+  }
+  function weatherHtml(w) {
+    var facts = [], rows = '';
+    if (w.feels) facts.push('Voelt als ' + w.feels);
+    if (w.hum) facts.push('Luchtvochtigheid ' + w.hum);
+    if (w.rainToday) facts.push('Regen vandaag ' + w.rainToday);
+    for (var i = 0; i < w.days.length; i++) {
+      var y = w.days[i], info = [];
+      if (y.rain) info.push(y.rain + ' kans op neerslag');
+      if (y.wind) info.push('wind ' + y.wind);
+      rows += '<div class="w-day">' + weatherIcon(y.code, true) + '<div class="w-dmain"><div class="w-dname">' + esc(y.label) + '<small>' + esc(y.text) + '</small></div><div class="w-dinfo">' + esc(info.join(' \u00b7 ')) + '</div></div><div class="w-max">' + esc(y.max) + '</div><div class="w-min">' + esc(y.min) + '</div></div>';
+    }
+    return '<div class="weather"><div class="w-now"><h2>Het weer in <span class="teal">Purmerend</span></h2><div class="w-main">' + weatherIcon(w.code, w.day) + '<div class="w-temp">' + esc(w.temp) + '</div></div>' +
+      '<div class="w-text">' + esc(w.text) + '</div><div class="w-facts">' + facts.map(esc).join('<br>') + '</div></div>' +
+      '<div class="w-days">' + rows + '<div class="w-src">' + (w.station ? 'Meting: MeteoPurmerend \u00b7 Verwachting: Open-Meteo' : 'Bron: Open-Meteo') + '</div></div></div>';
+  }
   function slideHtml(s, d) {
+    if (s.type === 'weather') return weatherHtml(d.weather);
     if (s.type === 'program') {
       var sc = d.schedule || { day: 6, start: 12, end: 14 };
       return '<div class="s-program"><div class="big">' + esc(d.programName) + '</div>' +
@@ -345,6 +404,7 @@
       if (s.type === 'nowplaying' && !d.track) return;
       if (s.type === 'upnext' && !(d.upnext && d.upnext.length)) return;
       if (s.type === 'custom' && !(s.title || s.text)) return;
+      if (s.type === 'weather' && !(d.weather && d.weather.days.length)) return;
       if (s.type === 'schedule') {
         var days = scheduleDays(d);
         if (!days.length) return;
@@ -368,6 +428,7 @@
     if (s.type === 'nowplaying') return s.id + '|' + d.track.title + '|' + d.track.artist + '|' + d.track.cover;
     if (s.type === 'program') return s.id + '|' + d.programName + '|' + d.onAir + '|' + JSON.stringify(d.schedule);
     if (s.type === 'upnext') return s.id + '|' + JSON.stringify(d.upnext);
+    if (s.type === 'weather') return s.id + '|' + JSON.stringify(d.weather);
     if (s.type === 'schedule') return s.id + '|' + JSON.stringify(d.guide);
     if (s.type === 'scheduleday') { var dy = (d.guide || [])[s.day]; return s.id + '|' + s.day + '|' + JSON.stringify(dy) + '|' + (s.day === 0 && dy ? nowIndex(dy) : ''); }
     if (s.type === 'request') return s.id + '|' + (d.qrUrl || location.origin);
@@ -380,7 +441,7 @@
     var el = document.createElement('div');
     var base = s.type === 'schedule' || s.type === 'scheduleday' ? 'slide top' : 'slide';   // programmering bovenaan uitlijnen
     el.className = base;
-    stage.className = /^(schedule|scheduleday|upnext)$/.test(s.type) ? 'full' : ''; // volle lijst: decor van het thema zakt weg
+    stage.className = /^(schedule|scheduleday|upnext|weather)$/.test(s.type) ? 'full' : ''; // volle lijst: decor van het thema zakt weg
     el.innerHTML = slideHtml(s, data);
     $('slides').appendChild(el);
     var old = curEl;

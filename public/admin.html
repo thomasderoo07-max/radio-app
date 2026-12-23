@@ -249,6 +249,24 @@
     .up-list li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); }
     .up-list b { min-width: 48px; } .up-list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .up-list li.past { opacity: .55; }
+    .up-list .grow small { display: block; color: var(--muted); font-size: .85rem; }
+    .nb-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+    @media (max-width: 640px) { .nb-add { grid-template-columns: 1fr; } }
+    .rd-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .rd-pick > div { flex: 1 1 260px; } .rd-pick label { margin-top: 0; }
+    .rd-form { display: grid; grid-template-columns: 130px 1fr 1fr; gap: 0 12px; } .rd-form .wide { grid-column: 1 / -1; } .rd-form .span2 { grid-column: span 2; } .rd-form textarea { width: 100%; min-height: 64px; resize: vertical; font: inherit; }
+    .rd-new { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+    @media (max-width: 700px) { .rd-form { grid-template-columns: 1fr; } .rd-form .span2 { grid-column: auto; } }
+    .rd-list { list-style: none; margin: 0; padding: 0; }
+    .rd-list li { display: grid; grid-template-columns: 26px 58px 1fr auto; gap: 4px 12px; align-items: start; padding: 13px 10px; border-top: 1px solid var(--line); border-left: 4px solid transparent; }
+    .rd-list li:first-child { border-top: 0; }
+    .rd-list li.now { border-left-color: var(--teal); background: var(--surface-2); }
+    .rd-list li.done .rd-main { opacity: .5; } .rd-list li.done .rd-title { text-decoration: line-through; }
+    .rd-list input[type=checkbox] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+    .rd-time { font-weight: 700; font-variant-numeric: tabular-nums; } .rd-title { font-weight: 700; overflow-wrap: anywhere; } .rd-main { min-width: 0; }
+    .rd-guest { margin-top: 2px; } .rd-note { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; color: var(--muted); }
+    .rd-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    @media (max-width: 760px) { .rd-list li { grid-template-columns: 26px 52px 1fr; } .rd-btns { grid-column: 1 / -1; justify-content: flex-start; } }
+    .bk-list .grow b { min-width: 0; }
     .bday-show { font-size: .8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--teal-ink); margin: 18px 0 4px; }
     .lk-auto { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .lk-auto .grow { flex: 1; min-width: 240px; } .lk-auto p { margin-top: 4px; }
     .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
@@ -274,6 +292,7 @@
       :root, :root[data-theme], :root:not([data-theme="light"]) { --text: #000; --muted: #444; --line: #ccc; --surface: #fff; --bg: #fff; color-scheme: light; }
       body.print-report { background: #fff; } body.print-report .sidebar, body.print-report .no-print, body.print-report .topbar-m, body.print-report #scrim { display: none !important; }
       body.print-report .layout { display: block; } body.print-report .content, body.print-report .content-inner { padding: 0; margin: 0; max-width: none; }
+      body.print-report #rdOut { border: 0; box-shadow: none; padding: 0; } body.print-report .rd-list li { break-inside: avoid; background: none; }
       body.print-report #rpOut { border: 0; box-shadow: none; padding: 0; } .rp-table tr { break-inside: avoid; } #rpOut h3 { break-after: avoid; }
     }
     .spam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
@@ -470,6 +489,9 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M6 8 17 3"/><circle cx="16" cy="14.5" r="2.5"/><path d="M6 13h4M6 16h4"/></svg>
             <span class="label">Radio</span> <span class="gdot" aria-hidden="true"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <ul class="nav sub" id="grp-radio" hidden>
+            <li><a href="#draaiboek" data-view="draaiboek" title="Draaiboek">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1 1 2-2M9 15l1 1 2-2M14 10.5h2M14 15.5h2"/></svg>
+              <span class="label">Draaiboek</span></a></li>
             <li><a href="#playlist" data-view="playlist" title="Playlist">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 12h12M3 18h8"/><path d="M17 18V8l4-1v9"/><circle cx="15.5" cy="18" r="1.5"/><circle cx="19.5" cy="16" r="1.5"/></svg>
               <span class="label">Playlist</span> <span class="dot" id="navPlDot"></span></a></li>
@@ -835,6 +857,31 @@
             </div>
           </section>
 
+          <!-- Naambalk voor gasten -->
+          <section class="card" id="nbCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Naambalk voor gasten</h2>
+              <div class="recog-row"><span class="conn" id="nbStatus"></span><button class="btn ghost sm" id="nbStop" hidden>Weghalen</button></div>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">Zet vooraf klaar wie er te gast is. Tijdens het gesprek breng je de naam met één klik linksonder in beeld.</p>
+            <div class="tv-grid" style="margin:0">
+              <div>
+                <form id="nbForm">
+                  <div class="nb-add">
+                    <div><label for="nbName">Naam</label><input id="nbName" maxlength="50" autocomplete="off" required></div>
+                    <div><label for="nbRole">Functie <span class="opt">(optioneel)</span></label><input id="nbRole" maxlength="70" autocomplete="off" placeholder="Bijv. voorzitter van de ijsclub"></div>
+                    <button class="btn sm" type="submit">Toevoegen</button>
+                  </div>
+                </form>
+                <ul class="up-list" id="nbList"></ul>
+                <label for="nbSec">Hoe lang in beeld (seconden)</label>
+                <input id="nbSec" type="number" min="0" max="600" style="max-width:140px">
+                <p class="small muted" style="margin-top:4px">0 = blijft staan tot je hem zelf weghaalt.</p>
+              </div>
+              <div><div class="tv-preview" aria-label="Voorbeeld naambalk"><iframe src="/tv/ticker?preview=namebar" title="Voorbeeld naambalk" tabindex="-1"></iframe></div></div>
+            </div>
+          </section>
+
           <!-- Groetjes van luisteraars -->
           <section class="card" id="shCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
@@ -892,6 +939,8 @@
               <label for="tkSpeed">Snelheid: <span id="tkSpeedVal"></span></label>
               <input id="tkSpeed" type="range" min="40" max="300" step="10">
               <label class="switch"><input type="checkbox" id="tkClock"> Klok tonen</label>
+              <label class="switch"><input type="checkbox" id="tkWeather"> Het weer in Purmerend tonen</label>
+              <p class="small muted" id="tkWeatherNow" style="margin-top:4px"></p>
             </section>
           </div>
 
@@ -1068,6 +1117,57 @@
           </section>
         </section>
 
+        <!-- ===== Draaiboek ===== -->
+        <section class="view" data-view="draaiboek" aria-labelledby="h-draaiboek" hidden>
+          <div class="page-head no-print"><div><h1 id="h-draaiboek">Draaiboek</h1><p>Onderwerpen, gasten en tijden per uitzending.</p></div><button class="btn" id="rdNewBtn" type="button">+ Nieuw draaiboek</button></div>
+
+          <section class="card no-print" id="rdNew" hidden>
+            <h2>Nieuw draaiboek</h2>
+            <form id="rdNewForm">
+              <div class="rd-new">
+                <div><label for="rdDate">Datum</label><input id="rdDate" type="date" required></div>
+                <div><label for="rdProg">Programma</label><select id="rdProg" required></select></div>
+                <div id="rdOtherWrap" hidden><label for="rdOther">Naam van het programma</label><input id="rdOther" maxlength="80"></div>
+                <div><label for="rdStart">Van</label><input id="rdStart" type="time"></div>
+                <div><label for="rdEnd">Tot</label><input id="rdEnd" type="time"></div>
+              </div>
+              <label for="rdCopy">Indeling overnemen van <span class="opt">(optioneel)</span></label>
+              <select id="rdCopy"></select>
+              <p class="small muted" style="margin-top:4px">Tijden en onderwerpen gaan mee. Gasten en notities niet.</p>
+              <div class="actions" style="margin-top:14px"><button class="btn" type="submit">Draaiboek maken</button><button class="btn ghost" type="button" id="rdNewCancel">Annuleren</button></div>
+            </form>
+          </section>
+
+          <section class="card no-print" id="rdPickCard">
+            <div class="rd-pick">
+              <div><label for="rdPick">Uitzending</label><select id="rdPick"></select></div>
+              <button class="btn ghost sm" id="rdPrint" type="button">Printen of PDF</button><button class="btn ghost sm" id="rdDel" type="button">Draaiboek verwijderen</button>
+            </div>
+            <div class="recog-row" id="rdTv" style="margin-top:14px; flex-wrap:wrap">
+              <button class="btn sm" id="rdNext" type="button">📺 Straks: volgende drie tonen</button>
+              <span class="conn" id="rdStatus"></span><button class="btn ghost sm" id="rdStop" type="button" hidden>Weghalen</button>
+            </div>
+          </section>
+
+          <section class="card" id="rdOut"></section>
+
+          <section class="card no-print" id="rdEdit">
+            <h2 id="rdFormTitle">Onderdeel toevoegen</h2>
+            <form id="rdForm">
+              <div class="rd-form">
+                <div><label for="rdTime">Tijd</label><input id="rdTime" type="time"></div>
+                <div class="span2"><label for="rdTitle">Onderwerp</label><input id="rdTitle" maxlength="90" autocomplete="off" placeholder="Bijv. Interview over de nieuwe ijsbaan" required></div>
+                <div class="wide" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px">
+                  <div><label for="rdGuest">Gast <span class="opt">(optioneel)</span></label><input id="rdGuest" maxlength="50" autocomplete="off"></div>
+                  <div><label for="rdRole">Functie van de gast <span class="opt">(optioneel)</span></label><input id="rdRole" maxlength="70" autocomplete="off"></div>
+                </div>
+                <div class="wide"><label for="rdNote">Notities <span class="opt">(alleen hier zichtbaar, niet op TV)</span></label><textarea id="rdNote" maxlength="1000"></textarea></div>
+              </div>
+              <div class="actions" style="margin-top:14px"><button class="btn" type="submit" id="rdSave">Toevoegen</button><button class="btn ghost" type="button" id="rdCancel" hidden>Annuleren</button></div>
+            </form>
+          </section>
+        </section>
+
         <!-- ===== Uitzendverslag ===== -->
         <section class="view" data-view="verslag" aria-labelledby="h-verslag" hidden>
           <div class="page-head no-print"><div><h1 id="h-verslag">Uitzendverslag</h1><p>Wat er is gedraaid en binnengekomen, om te bewaren of te printen.</p></div></div>
@@ -1230,6 +1330,15 @@
             <p class="small muted" style="margin-top:6px">Een nieuw wachtwoord vraagt iedereen opnieuw in te loggen. Het wachtwoord wordt veilig versleuteld opgeslagen en is daarna niet meer terug te lezen.</p>
           </section>
 
+          <!-- Back-ups (alleen het hoofdaccount) -->
+          <section class="card" id="bkCard" hidden>
+            <div class="card-head"><h2>Back-ups</h2><span class="small muted" id="bkMsg" role="status"></span></div>
+            <p class="small muted" style="margin:0 0 6px">Elke nacht maakt de app een kopie van je instellingen, accounts, inzendingen, draaiboeken, playlist en draailijst. Eigen nieuwsfoto's zitten er niet in. De laatste 14 nachten blijven bewaard.</p>
+            <p class="small muted" style="margin:0 0 14px">De kopieën staan op dezelfde server als de app. Download er dus af en toe een naar je eigen computer. Er staan persoonsgegevens in: deel het bestand niet.</p>
+            <div class="actions" style="margin:0"><button class="btn sm" id="bkMake" type="button">Nu een back-up maken</button><button class="btn ghost sm" id="bkUpload" type="button">Terugzetten vanaf computer</button><input type="file" id="bkFile" accept=".gz,application/gzip" hidden></div>
+            <ul class="up-list bk-list" id="bkList"></ul>
+          </section>
+
           <!-- Accounts (alleen het hoofdaccount) -->
           <section class="card" id="accCard" hidden>
             <div class="card-head"><h2>Accounts</h2><span class="small muted" id="accMsg" role="status"></span></div>
@@ -1288,7 +1397,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
-const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', spamfilter: 'Spamfilter', playlist: 'Playlist', verslag: 'Uitzendverslag', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', themas: "Thema's", programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
+const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', spamfilter: 'Spamfilter', draaiboek: 'Draaiboek', playlist: 'Playlist', verslag: 'Uitzendverslag', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', themas: "Thema's", programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
 
 // ---------- Menubalk in-/uitklappen (onthouden per apparaat) ----------
@@ -1349,7 +1458,7 @@ function applyPerms(me) {
   });
   $('#sideUser').hidden = !me;
   if (me) $('#sideUser').innerHTML = `Ingelogd als <b>${esc(me.username)}</b>${me.admin ? ' · beheerder' : ''}`;
-  $('#accCard').hidden = !(me && me.admin);
+  $('#accCard').hidden = $('#bkCard').hidden = !(me && me.admin);
   // Snelknoppen op Home die bij andere onderdelen horen
   document.body.classList.toggle('no-tv', !allowed('tv'));
   showView();
@@ -1392,7 +1501,7 @@ async function load() {
   try { data = await api('/api/admin/data'); } catch { return; }
   $('#login').hidden = true; $('#app').hidden = false;
   const permKey = JSON.stringify(data.me || null);
-  if (permKey !== load.permKey) { load.permKey = permKey; applyPerms(data.me); setTimeout(maybeReport, 0); if (data.me && data.me.admin) loadAccounts(); }
+  if (permKey !== load.permKey) { load.permKey = permKey; applyPerms(data.me); setTimeout(maybeReport, 0); if (data.me && data.me.admin) { loadAccounts(); loadBackups(); } }
   render();
   if (allowed('tv')) loadNews();
 }
@@ -1671,7 +1780,8 @@ async function tvPost(what, body) {
   if (r.error) { alert(r.error); return r; }
   clockOffset = r.serverNow - Date.now();
   data.settings[what] = r[what];
-  what === 'breaking' ? renderBreaking() : renderUpcoming();
+  what === 'breaking' ? renderBreaking() : what === 'namebar' ? renderNamebar() : renderUpcoming();
+  if (data.rundowns) renderRdStatus();
   return r;
 }
 // ---------- Laatste nieuws ----------
@@ -1717,7 +1827,159 @@ $('#upAll').onclick = () => tvPost('upcoming', { show: upAhead().slice(0, 4).map
 $('#upClear').onclick = () => { if (confirm('De hele lijst leegmaken?')) tvPost('upcoming', { clear: true }); };
 $('#upStop').onclick = () => tvPost('upcoming', { show: false });
 $('#upSec').addEventListener('change', () => tvPost('upcoming', { seconds: Number($('#upSec').value) }));
-setInterval(() => { if (data?.settings?.breaking && !$('#app').hidden) { renderBreaking(); renderUpcoming(); } }, 1000);
+setInterval(() => { if (data?.settings?.breaking && !$('#app').hidden) { renderBreaking(); renderUpcoming(); renderNamebar(); if (data.rundowns) renderRundown(); } }, 1000);
+
+// ---------- Naambalk voor gasten ----------
+function renderNamebar() {
+  const x = data.settings.namebar; if (!x) return;
+  onScreen(x, '#nbStatus', '#nbStop');
+  const html = x.items.map(i => `<li><span class="grow"><b>${esc(i.name)}</b>${i.role ? `<small>${esc(i.role)}</small>` : ''}</span>
+    <button type="button" class="btn sm" data-nbshow="${i.id}">Tonen</button><button type="button" class="btn ghost sm" data-nbdel="${i.id}" aria-label="${esc(i.name)} verwijderen" title="Verwijderen">✕</button></li>`).join('');
+  if (html !== renderNamebar.html) { renderNamebar.html = html; $('#nbList').innerHTML = html; }
+  if (document.activeElement !== $('#nbSec')) $('#nbSec').value = x.seconds;
+}
+$('#nbForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await tvPost('namebar', { add: { name: $('#nbName').value, role: $('#nbRole').value } });
+  if (!r.error) { e.target.reset(); $('#nbName').focus(); }
+});
+$('#nbList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.nbshow) tvPost('namebar', { show: b.dataset.nbshow });
+  if (b.dataset.nbdel) tvPost('namebar', { remove: b.dataset.nbdel });
+});
+$('#nbStop').onclick = () => tvPost('namebar', { show: false });
+$('#nbSec').addEventListener('change', () => tvPost('namebar', { seconds: Number($('#nbSec').value) }));
+
+// ---------- Draaiboek ----------
+let rdId = null, rdEditId = null;
+try { rdId = sessionStorage.getItem('draaiboek'); } catch {}
+const rdName = r => { const d = longDate(r.date); return `${d.charAt(0).toUpperCase() + d.slice(1)} · ${r.program}`; };
+function rdSorted() { // eerst wat nog komt (dichtstbij bovenaan), daarna wat geweest is
+  const key = r => r.date + r.start, all = data.rundowns.slice().sort((a, b) => key(a).localeCompare(key(b)));
+  return { ahead: all.filter(r => r.date >= data.today), past: all.filter(r => r.date < data.today).reverse() };
+}
+function rdCurrent() {
+  const { ahead, past } = rdSorted();
+  return data.rundowns.find(r => r.id === rdId) || ahead[0] || past[0] || null;
+}
+function rdSelect(id) { rdId = id; rdStopEdit(); try { sessionStorage.setItem('draaiboek', id || ''); } catch {} renderRundown(); }
+function rdNowItem(r) { // het onderdeel dat volgens de klok bezig is
+  if (r.date !== data.today) return null;
+  const t = nowHm(); if (r.end && r.end > r.start && t >= r.end) return null;
+  return r.items.filter(i => i.time && i.time <= t).pop() || null;
+}
+function rdAhead(r) { // nog niet afgevinkt en nog niet begonnen
+  const t = nowHm();
+  return r.items.filter(i => !i.done && (r.date !== data.today || !i.time || i.time > t));
+}
+function setHtml(sel, html) { const el = $(sel); if (el._html !== html) { el._html = html; el.innerHTML = html; return true; } return false; }
+function renderRundown() {
+  const r = rdCurrent(), { ahead, past } = rdSorted(), tv = allowed('tv');
+  $('#rdPickCard').hidden = $('#rdEdit').hidden = !r;
+  const opt = x => `<option value="${x.id}">${esc(rdName(x))}</option>`;
+  setHtml('#rdPick', (ahead.length ? `<optgroup label="Komende uitzendingen">${ahead.map(opt).join('')}</optgroup>` : '') + (past.length ? `<optgroup label="Geweest">${past.map(opt).join('')}</optgroup>` : ''));
+  if (!r) { setHtml('#rdOut', '<p class="empty">Er is nog geen draaiboek. Maak er een met de knop Nieuw draaiboek.</p>'); return; }
+  if (document.activeElement !== $('#rdPick')) $('#rdPick').value = r.id;
+  $('#rdDel').hidden = !(isAdmin() || r.createdBy.toLowerCase() === data.me.username.toLowerCase());
+  const now = rdNowItem(r);
+  setHtml('#rdOut', `<div class="rp-head" style="margin-bottom:6px"><div><h2>${esc(r.program)}</h2><p class="muted">${esc(longDate(r.date))} ${r.date.slice(0, 4)}${r.start ? `, ${r.start}${r.end ? ' – ' + r.end : ''}` : ''}</p></div></div>` + (r.items.length ? `<ol class="rd-list">${r.items.map(i => `
+    <li class="${i.done ? 'done' : ''} ${i === now ? 'now' : ''}"><input type="checkbox" data-rddone="${i.id}" ${i.done ? 'checked' : ''} aria-label="${esc(i.title)} is geweest"><span class="rd-time">${esc(i.time || '–')}</span>
+      <div class="rd-main"><p class="rd-title">${esc(i.title)}${i === now ? ' <span class="badge new no-print">Nu</span>' : ''}</p>${i.guest ? `<p class="rd-guest">${esc(i.guest)}${i.role ? ` <span class="muted">· ${esc(i.role)}</span>` : ''}</p>` : ''}${i.note ? `<p class="rd-note">${esc(i.note)}</p>` : ''}</div>
+      <div class="rd-btns no-print">${tv ? `<button type="button" class="btn ghost sm" data-rdsoon="${i.id}" title="Als Straks in beeld">📺 Straks</button>${i.guest ? `<button type="button" class="btn ghost sm" data-rdname="${i.id}" title="Naambalk van ${esc(i.guest)} in beeld">🪪 Naambalk</button>` : ''}` : ''}
+        <button type="button" class="btn ghost sm" data-rdedit="${i.id}">Wijzig</button><button type="button" class="btn ghost sm" data-rddel="${i.id}" aria-label="${esc(i.title)} verwijderen" title="Verwijderen">✕</button></div></li>`).join('')}</ol>` : '<p class="empty">Dit draaiboek is nog leeg. Voeg hieronder het eerste onderdeel toe.</p>'));
+  $('#rdTv').hidden = !tv;
+  $('#rdNext').disabled = !rdAhead(r).length;
+  renderRdStatus();
+}
+function renderRdStatus() {
+  const s = data.settings, n = Date.now() + clockOffset, on = x => x && x.visible && (!x.until || x.until > n);
+  const parts = [on(s.upcoming) && 'Straks', on(s.namebar) && 'Naambalk'].filter(Boolean);
+  $('#rdStatus').className = 'conn ' + (parts.length ? 'ok' : '');
+  $('#rdStatus').textContent = parts.length ? 'In beeld: ' + parts.join(' en ') : 'Niets in beeld';
+  $('#rdStop').hidden = !parts.length;
+}
+async function rdPost(body) {
+  const r = await api('/api/admin/rundown', 'POST', body);
+  if (r.error) { alert(r.error); return r; }
+  data.rundowns = r.rundowns; renderRundown();
+  return r;
+}
+const rdItem = id => rdCurrent().items.find(i => i.id === id);
+function rdStopEdit() { rdEditId = null; $('#rdForm').reset(); $('#rdFormTitle').textContent = 'Onderdeel toevoegen'; $('#rdSave').textContent = 'Toevoegen'; $('#rdCancel').hidden = true; }
+$('#rdPick').onchange = () => rdSelect($('#rdPick').value);
+$('#rdCancel').onclick = rdStopEdit;
+$('#rdForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = { time: $('#rdTime').value, title: $('#rdTitle').value, guest: $('#rdGuest').value, role: $('#rdRole').value, note: $('#rdNote').value }, cur = rdCurrent();
+  if (!cur) return;
+  const r = await rdPost(rdEditId ? { id: cur.id, updateItem: { id: rdEditId, ...v } } : { id: cur.id, addItem: v });
+  if (!r.error) { rdStopEdit(); $('#rdTime').focus(); }
+});
+$('#rdOut').addEventListener('change', e => { const id = e.target.dataset.rddone; if (id) rdPost({ id: rdCurrent().id, updateItem: { id, done: e.target.checked } }); });
+$('#rdOut').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.rdsoon) { const i = rdItem(d.rdsoon); tvPost('upcoming', { showItems: [{ time: i.time, text: i.title }] }); }
+  if (d.rdname) { const i = rdItem(d.rdname); tvPost('namebar', { show: { name: i.guest, role: i.role } }); }
+  if (d.rddel && confirm(`"${rdItem(d.rddel).title}" uit het draaiboek verwijderen?`)) { if (rdEditId === d.rddel) rdStopEdit(); rdPost({ id: rdCurrent().id, removeItem: d.rddel }); }
+  if (d.rdedit) {
+    const i = rdItem(d.rdedit); rdEditId = i.id;
+    $('#rdTime').value = i.time; $('#rdTitle').value = i.title; $('#rdGuest').value = i.guest; $('#rdRole').value = i.role; $('#rdNote').value = i.note;
+    $('#rdFormTitle').textContent = 'Onderdeel wijzigen'; $('#rdSave').textContent = 'Opslaan'; $('#rdCancel').hidden = false;
+    $('#rdEdit').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#rdTitle').focus({ preventScroll: true });
+  }
+});
+$('#rdNext').onclick = () => tvPost('upcoming', { showItems: rdAhead(rdCurrent()).slice(0, 3).map(i => ({ time: i.time, text: i.title })) });
+$('#rdStop').onclick = async () => { if (data.settings.upcoming.visible) await tvPost('upcoming', { show: false }); if (data.settings.namebar.visible) await tvPost('namebar', { show: false }); };
+$('#rdPrint').onclick = () => { const r = rdCurrent(), t = document.title; document.body.classList.add('print-report'); document.title = `Draaiboek ${r.program} ${r.date}`; window.print(); document.title = t; document.body.classList.remove('print-report'); };
+$('#rdDel').onclick = async () => { const r = rdCurrent(); if (confirm(`Het hele draaiboek "${rdName(r)}" verwijderen? Dit kan niet ongedaan worden gemaakt.`)) { const x = await rdPost({ id: r.id, remove: true }); if (!x.error) rdSelect(null); } };
+$('#rdNewBtn').onclick = () => {
+  const { ahead, past } = rdSorted();
+  $('#rdProg').innerHTML = '<option value="">Kies het programma</option>' + (data.programs || []).map(n => `<option>${esc(n)}</option>`).join('') + '<option value="*">Anders…</option>';
+  $('#rdCopy').innerHTML = '<option value="">Leeg beginnen</option>' + [...ahead.slice().reverse(), ...past].map(x => `<option value="${x.id}">${esc(rdName(x))}</option>`).join('');
+  $('#rdDate').value = data.today; $('#rdOtherWrap').hidden = true; $('#rdNew').hidden = false; $('#rdDate').focus();
+};
+$('#rdProg').onchange = () => { const o = $('#rdProg').value === '*'; $('#rdOtherWrap').hidden = !o; $('#rdOther').required = o; };
+$('#rdCopy').onchange = () => { // zelfde programma en tijden voorstellen
+  const f = data.rundowns.find(x => x.id === $('#rdCopy').value); if (!f) return;
+  if (!$('#rdProg').value) { const known = (data.programs || []).includes(f.program); $('#rdProg').value = known ? f.program : '*'; $('#rdProg').onchange(); if (!known) $('#rdOther').value = f.program; }
+  if (!$('#rdStart').value) { $('#rdStart').value = f.start; $('#rdEnd').value = f.end; }
+};
+$('#rdNewCancel').onclick = () => { $('#rdNewForm').reset(); $('#rdNew').hidden = true; };
+$('#rdNewForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const program = $('#rdProg').value === '*' ? $('#rdOther').value : $('#rdProg').value;
+  const r = await rdPost({ create: { date: $('#rdDate').value, program, start: $('#rdStart').value, end: $('#rdEnd').value, copyFrom: $('#rdCopy').value } });
+  if (!r.error) { e.target.reset(); $('#rdNew').hidden = true; rdSelect(r.id); }
+});
+
+// ---------- Back-ups (alleen hoofdaccount) ----------
+const BK_KIND = { nacht: 'Automatisch', hand: 'Zelf gemaakt', herstel: 'Vóór het terugzetten' };
+function renderBackups(list) {
+  $('#bkList').innerHTML = list.length ? list.map(b => `<li><span class="grow"><b>${esc(time(b.at))}</b><small>${BK_KIND[b.kind]} · ${Math.max(1, Math.round(b.size / 1024))} kB</small></span>
+    <button type="button" class="btn ghost sm" data-bkget="${esc(b.name)}">Downloaden</button><button type="button" class="btn ghost sm" data-bkset="${esc(b.name)}">Terugzetten</button></li>`).join('') : '<li>Er is nog geen back-up. De eerste komt vanzelf.</li>';
+}
+async function loadBackups() { try { const r = await api('/api/admin/backups'); if (r.backups) renderBackups(r.backups); } catch {} }
+const bkFlash = t => { $('#bkMsg').textContent = t; clearTimeout(bkFlash.t); bkFlash.t = setTimeout(() => $('#bkMsg').textContent = '', 4000); };
+const BK_WARN = 'Alles gaat terug naar het moment van die back-up: instellingen, inzendingen, draaiboeken en ook accounts en wachtwoorden. Wat er nu staat, wordt eerst als back-up bewaard.\n\nDoorgaan?';
+function bkDone(r) { if (r.error) return alert(r.error); renderBackups(r.backups); load.permKey = null; load(); bkFlash('Back-up teruggezet ✓'); }
+$('#bkMake').onclick = async () => { const r = await api('/api/admin/backups', 'POST', { create: true }); if (r.error) return alert(r.error); renderBackups(r.backups); bkFlash('Back-up gemaakt ✓'); };
+$('#bkList').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.bkget) {
+    const r = await fetch('/api/admin/backups/' + b.dataset.bkget); if (!r.ok) return alert('Downloaden is niet gelukt.');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await r.blob()), download: b.dataset.bkget });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  if (b.dataset.bkset && confirm(BK_WARN)) bkDone(await api('/api/admin/backups', 'POST', { restore: b.dataset.bkset }));
+});
+$('#bkUpload').onclick = () => $('#bkFile').click();
+$('#bkFile').onchange = async () => {
+  const f = $('#bkFile').files[0]; $('#bkFile').value = '';
+  if (!f || !confirm(`${f.name} terugzetten?\n\n${BK_WARN}`)) return;
+  try { bkDone(await (await fetch('/api/admin/backups/upload', { method: 'POST', headers: { 'Content-Type': 'application/gzip' }, body: f })).json()); } catch { alert('Uploaden is niet gelukt.'); }
+};
 
 // ---------- Thema's ----------
 let lkView = null; // welk thema staat in het voorbeeld
@@ -1929,6 +2191,8 @@ function render() {
   renderSpam();
   renderBreaking();
   renderUpcoming();
+  renderNamebar();
+  if (data.rundowns) renderRundown();
   renderLook();
   renderContact();
   renderNpTv();
@@ -2202,6 +2466,9 @@ function renderTicker(t) {
   $('#tkSpeed').value = t.speed;
   $('#tkSpeedVal').textContent = speedName(t.speed);
   $('#tkClock').checked = t.showClock;
+  $('#tkWeather').checked = t.weatherOn !== false;
+  const wt = data.weather;
+  $('#tkWeatherNow').textContent = wt ? `Nu ${wt.temp}, ${wt.text.toLowerCase()} · bijgewerkt om ${hm(data.weatherAt)}` : 'Er zijn nu geen weergegevens. Het bericht en de studiodia blijven dan weg.';
 }
 function speedName(v) { v = Number(v); return v < 80 ? 'rustig' : v < 150 ? 'normaal' : v < 220 ? 'vlot' : 'snel'; }
 function drawTkList() {
@@ -2312,6 +2579,7 @@ $('#tkList').addEventListener('click', e => {
 $('#tkLabel').onchange = () => saveTicker({ label: $('#tkLabel').value });
 $('#tkSpeed').oninput = () => $('#tkSpeedVal').textContent = speedName($('#tkSpeed').value);
 $('#tkSpeed').onchange = () => saveTicker({ speed: Number($('#tkSpeed').value) });
+$('#tkWeather').onchange = () => saveTicker({ weatherOn: $('#tkWeather').checked });
 $('#tkClock').onchange = () => saveTicker({ showClock: $('#tkClock').checked });
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Gekopieerd ✓'; }
@@ -2374,6 +2642,7 @@ const SLIDE_INFO = {
   nowplaying: ['🎵', 'Nu op de radio', 'Hoes, titel, artiest en voortgang (alleen als er een nummer bekend is)'],
   request: ['📱', 'Vraag je plaat aan', 'Met QR-code naar de app'],
   schedule: ['📅', 'Programmering RTV Purmerend', 'Eén dia per dag, uit je eigen weekschema (Programmering)'],
+  weather: ['🌤️', 'Het weer in Purmerend', 'Temperatuur van nu en de verwachting voor vier dagen'],
   upnext: ['⏭️', 'Straks in de playlist', 'De volgende 3 nummers uit je playlist'],
 };
 let stSlides = [], stSlidesTimer = null, stPreviewSlide = null;

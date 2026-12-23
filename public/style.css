@@ -295,3 +295,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .footer { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 8px; }
 .footer a { color: inherit; }
 [hidden] { display: none !important; }
+
+/* Net gedraaid */
+.recent { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.recent li { display: flex; align-items: center; gap: 12px; }
+.recent img, .recent-note { flex: none; width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
+.recent-note { display: grid; place-items: center; background: var(--brand-light); color: var(--accent); } .recent-note svg { width: 20px; height: 20px; }
+.recent-text { flex: 1; min-width: 0; } .recent-text b, .recent-text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+.recent-text b { font-size: .95rem; } .recent-text span, .recent time { font-size: .85rem; color: var(--muted); }
+.recent time { font-variant-numeric: tabular-nums; }
+.recent-more { border: 0; background: none; padding: 8px 0 8px 12px; margin: -8px 0; font: inherit; font-size: .88rem; font-weight: 600; color: var(--accent); cursor: pointer; }

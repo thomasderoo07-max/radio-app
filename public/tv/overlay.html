@@ -13,7 +13,7 @@
     /tv/overlay      beide graphics        →  PLAY 1-20 [HTML] "https://<jouw-app>/tv/overlay"
     /tv/ticker       alleen de tickertape
     /tv/nowplaying   alleen de Now Playing
-  Verder in beeld te zetten vanuit de beheerpagina: laatste nieuws, straks in de uitzending, groetjes en social pop-up.
+  Verder in beeld te zetten vanuit de beheerpagina: laatste nieuws, straks in de uitzending, naambalk voor gasten, groetjes en social pop-up.
   Het thema (kerst, Koningsdag …) komt uit themes.js.
   Opties:  ?preview=ticker | ?preview=nowplaying | ?preview=1   vast in beeld als voorbeeld (beheerpagina)
            ?always=1   tickertape altijd in beeld
@@ -190,6 +190,16 @@
   .soon-text { font-size: 34px; font-weight: 700; line-height: 1.25; }
   .soon.one .soon-time { font-size: 42px; min-width: 0; }
   .soon.one .soon-text { font-size: 42px; font-weight: 800; }
+
+  /* ===== Naambalk voor gasten (linksonder, boven de tickertape) ===== */
+  .nb { position: absolute; left: 96px; bottom: 176px; max-width: 1300px; border-radius: 18px; overflow: hidden; color: #fff; z-index: 3;
+        background: linear-gradient(135deg, #22155f 0%, #3f327e 100%); box-shadow: 0 14px 44px rgba(10, 6, 40, .5);
+        -webkit-transform: translateX(-140px); transform: translateX(-140px); opacity: 0;
+        -webkit-transition: -webkit-transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease, bottom .6s cubic-bezier(.2,.8,.2,1); transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s ease, bottom .6s cubic-bezier(.2,.8,.2,1); }
+  .nb.on { -webkit-transform: translateX(0); transform: translateX(0); opacity: 1; }
+  .nb-name { padding: 16px 44px 14px 34px; font-size: 58px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nb-role { padding: 10px 44px 11px 34px; background: #06a099; font-size: 31px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nb-role:empty { display: none; }
 </style>
 </head>
 <body>
@@ -217,6 +227,9 @@
 
   <!-- Straks in de uitzending linksboven -->
   <div class="soon" id="soon"><div class="soon-label">Straks in de uitzending</div><div id="soonRows"></div></div>
+
+  <!-- Naambalk voor gasten -->
+  <div class="nb" id="nb"><div class="nb-name" id="nbName"></div><div class="nb-role" id="nbRole"></div></div>
 
   <!-- Tickertape onderin -->
   <div class="shout-wrap" id="shoutWrap"><div class="shout" id="shout"><div class="shout-label" id="shoutLabel"></div><div class="shout-text" id="shoutText"></div><div class="shout-song" id="shoutSong"></div></div></div>
@@ -247,11 +260,11 @@
   if (PREVIEW_NEWS) { SHOW_TICKER = false; SHOW_NP = false; SHOW_NEWS = true; }
   var PREVIEW_SOCIAL = previewParam === 'social';
   var PREVIEW_SHOUT = previewParam === 'shoutout';
-  var PREVIEW_BRK = previewParam === 'breaking', PREVIEW_SOON = previewParam === 'upcoming';
+  var PREVIEW_BRK = previewParam === 'breaking', PREVIEW_SOON = previewParam === 'upcoming', PREVIEW_NB = previewParam === 'namebar';
   var PREVIEW_LOOK = previewParam === 'look'; // voorbeeld van een thema: balk, plaat en groet samen
-  var PREVIEW_TICKER = PREVIEW_BRK || PREVIEW_SOON || PREVIEW_LOOK || previewParam === '1' || previewParam === 'ticker' || previewParam === 'all' || PREVIEW_SOCIAL || PREVIEW_SHOUT;
+  var PREVIEW_TICKER = PREVIEW_NB || PREVIEW_BRK || PREVIEW_SOON || PREVIEW_LOOK || previewParam === '1' || previewParam === 'ticker' || previewParam === 'all' || PREVIEW_SOCIAL || PREVIEW_SHOUT;
   var PREVIEW_NP = PREVIEW_LOOK || previewParam === '1' || previewParam === 'nowplaying' || previewParam === 'all';
-  if (previewParam === 'ticker' || previewParam === 'social' || PREVIEW_SHOUT || PREVIEW_BRK || PREVIEW_SOON) SHOW_NP = false;
+  if (previewParam === 'ticker' || previewParam === 'social' || PREVIEW_SHOUT || PREVIEW_BRK || PREVIEW_SOON || PREVIEW_NB) SHOW_NP = false;
   if (previewParam === 'nowplaying') SHOW_TICKER = false;
   var ALWAYS = params.get('always') === '1';
   var DEBUG = params.get('debug') === '1';
@@ -274,7 +287,7 @@
   var stage = document.getElementById('stage');
   if (!SHOW_TICKER) document.getElementById('bar').className += ' hidden-part';
   if (!SHOW_NP) document.getElementById('card').className += ' hidden-part';
-  if (!SHOW_TICKER) { document.getElementById('soon').className += ' hidden-part'; document.getElementById('brk').className += ' hidden-part'; }
+  if (!SHOW_TICKER) { document.getElementById('nb').className += ' hidden-part'; document.getElementById('soon').className += ' hidden-part'; document.getElementById('brk').className += ' hidden-part'; }
 
   function fit() {
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
@@ -428,6 +441,24 @@
     }
     if (show !== ST.on) { ST.on = show; ST.el.className = 'soon' + (ST.rows.children.length === 1 ? ' one' : '') + (show ? ' on' : '') + (SHOW_TICKER ? '' : ' hidden-part'); }
   }
+  /* ================= Naambalk voor gasten ================= */
+  var NB = { el: document.getElementById('nb'), name: document.getElementById('nbName'), role: document.getElementById('nbRole'), on: false, token: null, data: null, timer: null };
+  function nbApply(d) {
+    NB.data = d || null;
+    if (PREVIEW_NB && !(d && d.name)) d = { name: 'Naam van de gast', role: 'Functie of organisatie', token: 0 };
+    var show = !!(d && (previewParam ? PREVIEW_NB : d.visible) && d.name) && !S.suppressed && SHOW_TICKER;
+    if (show && NB.on && d.token !== NB.token) { // andere gast: eerst wegschuiven
+      NB.on = false; NB.el.className = 'nb'; clearTimeout(NB.timer);
+      NB.timer = setTimeout(function () { nbApply(NB.data); }, 650); return;
+    }
+    if (show && !NB.on) { clearTimeout(NB.timer); NB.token = d.token; NB.name.textContent = d.name; NB.role.textContent = d.role || ''; NB.el.offsetWidth; }
+    if (show !== NB.on) { NB.on = show; NB.el.className = 'nb' + (show ? ' on' : '') + (SHOW_TICKER ? '' : ' hidden-part'); }
+    nbPlace();
+  }
+  function nbPlace() { // boven de tickertape, en boven een groet of social pop-up als die er ook staat
+    var barOn = B.on || T.bar.className.indexOf(' on') > -1;
+    NB.el.style.bottom = (barOn ? 176 : 64) + (S.on ? 104 : 0) + (SH.on ? SH.el.offsetHeight + 16 : 0) + 'px';
+  }
   function lookApply(l) { if (window.RadioThemes) RadioThemes.use('tv', l); }
 
   function tickerApply(d) {
@@ -446,6 +477,7 @@
     brkApply(d.breaking); soonApply(d.upcoming);
     SH.data = d.shoutout || null;
     socialApply(d.social);
+    nbApply(d.namebar);
   }
   if (SHOW_TICKER) {
     setInterval(tickClock, 1000); tickClock();
@@ -594,9 +626,9 @@
     T.override = SHOW_NP ? null : true;   // alleen-ticker: play = in beeld (zoals voorheen); overlay: beheerpagina bepaalt
     tickerApplyVisible();
     N.suppressed = false; if (SHOW_NP && npTrack()) npShow(true);
-    S.suppressed = false; brkApply(B.data); soonApply(ST.data); socialApply(S.data);
+    S.suppressed = false; brkApply(B.data); soonApply(ST.data); socialApply(S.data); nbApply(NB.data);
   };
-  window.stop = function () { T.override = false; tickerApplyVisible(); S.suppressed = true; brkApply(B.data); soonApply(ST.data); socialApply(S.data); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
+  window.stop = function () { T.override = false; tickerApplyVisible(); S.suppressed = true; brkApply(B.data); soonApply(ST.data); socialApply(S.data); nbApply(NB.data); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
   window.next = function () { N.suppressed = false; npShow(true); };
   window.update = function (data) { try { var d = JSON.parse(data); if (d.label !== undefined) T.label.textContent = d.label; } catch (e) {} };
   window.remove = function () { window.stop(); };

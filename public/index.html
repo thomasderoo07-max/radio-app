@@ -70,6 +70,13 @@
     </a>
   </div>
 
+  <!-- Net gedraaid -->
+  <section class="card recent-card" id="recentCard" aria-labelledby="recent-h" hidden>
+    <div class="card-head"><span class="eyebrow" id="recent-h">Net gedraaid</span>
+      <button class="recent-more" id="recentMore" type="button" aria-expanded="false" aria-controls="recentList" hidden>Toon meer</button></div>
+    <ol class="recent" id="recentList"></ol>
+  </section>
+
   <div class="tabs three" role="tablist">
     <button class="tab" role="tab" id="tab-request" aria-controls="panel-request" aria-selected="true">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -226,6 +233,21 @@ function renderContact(c) {
   $('#quick').hidden = !c.whatsapp && !c.missedUrl;
 }
 
+// ---------- Net gedraaid ----------
+let recent = [], recentOpen = false, recentHtml = '';
+function renderRecent() {
+  $('#recentCard').hidden = !recent.length;
+  $('#recentMore').hidden = recent.length <= 3;
+  $('#recentMore').textContent = recentOpen ? 'Toon minder' : 'Toon meer';
+  $('#recentMore').setAttribute('aria-expanded', recentOpen);
+  const html = recent.slice(0, recentOpen ? 10 : 3).map(t => `<li>
+    ${t.cover ? `<img src="${esc(t.cover)}" alt="" loading="lazy">` : `<span class="recent-note" aria-hidden="true">${NOTE}</span>`}
+    <span class="recent-text"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></span>
+    <time datetime="${new Date(t.at).toISOString()}">${new Date(t.at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })}</time></li>`).join('');
+  if (html !== recentHtml) { recentHtml = html; $('#recentList').innerHTML = html; }
+}
+$('#recentMore').onclick = () => { recentOpen = !recentOpen; renderRecent(); };
+
 // ---------- Info + nu op de radio ----------
 async function refresh() {
   try {
@@ -236,6 +258,7 @@ async function refresh() {
     RadioThemes.use('app', info.look);
     renderContact(info.contact || {});
     program = info.program || null;
+    recent = info.recent || []; renderRecent();
     updateStatus();
     renderProgram();
     $('#requestsClosed').hidden = info.requestsOpen;

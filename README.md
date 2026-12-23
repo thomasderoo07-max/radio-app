@@ -145,6 +145,13 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 - **Uitzendverslag** (Radio): gedraaide platen, verzoekjes, tips en jarigen, te printen of als CSV te downloaden. Platen uit het eigen programma blijven bewaard, andere 14 dagen.
 - **WhatsApp-nummer en link naar Uitzending gemist:** Beheer → Instellingen Website.
 
+## Net gedraaid, weer, naambalk en draaiboek
+
+- **Net gedraaid:** de luisterapp toont de laatste platen (maximaal 10, van de afgelopen 12 uur) uit de bijgehouden draailijst.
+- **Weer in Purmerend:** een dia op het studioscherm (Studio Vormgeving → Dia's) en een bericht in de tickertape (TV Vormgeving → Tickertape). De meting komt van het weerstation van [MeteoPurmerend](https://www.meteopurmerend.nl/weer/), de verwachting van Open-Meteo. Elke 10 minuten ververst. Zonder verse gegevens (90 minuten) blijven dia en bericht weg.
+- **Naambalk voor gasten:** naam en functie linksonder in de overlay (`/tv/overlay` en `/tv/ticker`), te bedienen in TV Vormgeving.
+- **Draaiboek:** per uitzending onderwerpen, gasten, tijden en notities. Wie ook toegang heeft tot TV Vormgeving, zet van daaruit "Straks" en de naambalk in beeld. Het is een eigen onderdeel in de accountrechten.
+
 ## Wachtwoord op de luisterapp
 
 Onder **Instellingen Website → Wachtwoord op de app** kun je de luisterapp afschermen met één gedeeld wachtwoord (minimaal 4 tekens). Luisteraars zien dan eerst een inlogscherm (`lock.html`) en blijven daarna 90 dagen ingelogd op dat apparaat. Alleen de app zelf (`/`) en de bijbehorende API's (`/api/info`, `/api/search`, `/api/requests`, `/api/tips`) zitten achter het slot; de TV-graphics, AerOn en het beheer werken gewoon. Wie in het beheer is ingelogd, komt er altijd in. Het wachtwoord wordt als scrypt-hash bewaard in `site-lock.json` op het volume; een nieuw wachtwoord logt alle luisteraars uit.
@@ -161,7 +168,9 @@ Rechts zie je meteen hoe de gekozen dag op het studioscherm staat.
 
 ## Opslag
 
-Aanvragen, tips, instellingen (inclusief de AerOn-sleutel) en het laatste AerOn-nummer worden opgeslagen in de map `data/`, als JSON-bestanden. Maak daar af en toe een back-up van, en deel de map niet.
+Aanvragen, tips, instellingen (inclusief de AerOn-sleutel) en het laatste AerOn-nummer worden opgeslagen in de map `data/`, als JSON-bestanden. Deel de map niet.
+
+**Back-ups:** elke nacht na 3:00 komt er een ingepakte kopie in `data/backups/` (de laatste 14 nachten blijven staan). Het hoofdaccount kan ze in Beheer → Instellingen Website downloaden en terugzetten. Bij terugzetten wordt de huidige stand eerst bewaard. Eigen nieuwsfoto's en de inlogsessies zitten er niet in. De kopieën staan op hetzelfde volume als de app, dus bewaar er ook af en toe een op je eigen computer.
 
 ## Online zetten
 

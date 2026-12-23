@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 // ---------- Instellingen ----------
 const PORT = Number(process.env.PORT) || 3000;
@@ -37,6 +38,7 @@ const db = {
   requests: load('requests', []),
   tips: load('tips', []),
   birthdays: load('birthdays', []), // { id, createdAt, status, name, age, date, from, message }
+  rundowns: load('rundowns', []), // draaiboeken: { id, date, program, start, end, createdBy, items: [{ id, time, title, guest, role, note, done }] }
   settings: {
     programName: 'Thomas In De Middag',
     tagline: 'Elke zaterdagmiddag van 12:00 tot 14:00',
@@ -61,6 +63,7 @@ db.settings.ticker = {
 // Nieuwsfeeds (RSS/Atom) in de tickertape
 if (!Array.isArray(db.settings.ticker.feeds)) db.settings.ticker.feeds = [{ id: 'nos', name: 'NOS', url: 'https://feeds.nos.nl/nosnieuwsalgemeen', on: true }];
 if (db.settings.ticker.newsOn === undefined) db.settings.ticker.newsOn = true;
+if (db.settings.ticker.weatherOn === undefined) db.settings.ticker.weatherOn = true; // weerbericht tussen de berichten
 if (!db.settings.ticker.newsPerFeed) db.settings.ticker.newsPerFeed = 5;
 // Social pop-up boven de tickertape (bijv. tijdens de eindtune)
 db.settings.social = { platform: 'instagram', handle: '@rtvpurmerend', seconds: 30, visible: false, until: 0, ...(db.settings.social || {}) };
@@ -71,6 +74,8 @@ db.settings.shoutout = { seconds: 20, visible: false, until: 0, name: '', text: 
 db.settings.breaking = { text: '', seconds: 120, visible: false, until: 0, token: 0, ...(db.settings.breaking || {}) };
 // Straks in de uitzending: lijstje met onderwerpen, per stuk of samen als pop-up linksboven
 db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token: 0, shown: [], ...(db.settings.upcoming || {}) };
+// Naambalk voor gasten: naam + functie linksonder in beeld
+db.settings.namebar = { items: [], seconds: 10, visible: false, until: 0, token: 0, shown: null, ...(db.settings.namebar || {}) };
 // Contactknoppen in de luisterapp (leeg = knop verbergen)
 db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend.nl/radio/gemist', ...(db.settings.contact || {}) };
 // Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
@@ -156,6 +161,7 @@ const BUILTIN_SLIDES = [
   { id: 'request', type: 'request', on: true },
   { id: 'schedule', type: 'schedule', on: true },
   { id: 'upnext', type: 'upnext', on: true },
+  { id: 'weather', type: 'weather', on: true },
 ];
 if (!Array.isArray(db.settings.studio.slides)) db.settings.studio.slides = BUILTIN_SLIDES.map(s => ({ ...s }));
 for (const b of BUILTIN_SLIDES) if (!db.settings.studio.slides.some(s => s.id === b.id)) db.settings.studio.slides.push({ ...b });
@@ -480,8 +486,8 @@ const sessions = {
 // ---------- Accounts en rechten ----------
 // Hoofdaccount: gebruikersnaam (instelbaar) + ADMIN_PASSWORD. Extra accounts met eigen wachtwoord en rechten per onderdeel.
 // Wachtwoorden worden alleen als scrypt-hash bewaard, in een apart bestand (niet in de instellingen).
-const SECTIONS = ['home', 'luisteraars', 'spamfilter', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'programmering', 'aeron', 'instellingen'];
-const DEFAULT_PERMS = ['home', 'luisteraars', 'playlist', 'verslag', 'tv', 'studio', 'themas']; // zonder Spamfilter, AerOn, Instellingen en Programmering
+const SECTIONS = ['home', 'luisteraars', 'spamfilter', 'draaiboek', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'programmering', 'aeron', 'instellingen'];
+const DEFAULT_PERMS = ['home', 'luisteraars', 'draaiboek', 'playlist', 'verslag', 'tv', 'studio', 'themas']; // zonder Spamfilter, AerOn, Instellingen en Programmering
 const accounts = { adminName: 'admin', users: [], ...load('accounts', {}) };
 const saveAccounts = () => save('accounts', accounts);
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
@@ -505,7 +511,8 @@ function neededPerms(p) {
   if (p === '/api/admin/programming') return ['programmering'];
   if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
-  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming') return ['tv'];
+  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar') return ['tv'];
+  if (p === '/api/admin/rundown') return ['draaiboek'];
   if (p === '/api/admin/look') return ['themas'];
   if (p === '/api/admin/report') return ['verslag'];
   if (p === '/api/admin/shoutout') return ['tv', 'luisteraars'];
@@ -684,12 +691,15 @@ function tickerPayload() {
     const n = Math.max(msgs.length, news.length);
     for (let i = 0; i < n; i++) { items.push(msgs[i % msgs.length]); if (news[i]) items.push(news[i]); }
   }
+  const wt = t.weatherOn && weatherTicker(); // het weer één keer per ronde, na het eerste bericht
+  if (wt) items = [...items.slice(0, 1), { kind: 'news', src: 'Weer', text: wt }, ...items.slice(1)];
   const so = db.settings.social, sh = db.settings.shoutout;
   return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items,
     social: { visible: !!so.visible, platform: so.platform, handle: so.handle },
     shoutout: { visible: !!sh.visible, name: sh.name, text: sh.text, song: sh.song, token: sh.token, label: sh.label || '' },
     breaking: { visible: !!db.settings.breaking.visible, text: db.settings.breaking.text, token: db.settings.breaking.token },
     upcoming: { visible: !!db.settings.upcoming.visible, items: db.settings.upcoming.shown, token: db.settings.upcoming.token },
+    namebar: { visible: !!db.settings.namebar.visible, name: (db.settings.namebar.shown || {}).name || '', role: (db.settings.namebar.shown || {}).role || '', token: db.settings.namebar.token },
     look: lookFor('fxTv') };
 }
 const tickerClients = new Set();
@@ -706,7 +716,7 @@ setInterval(() => {
   const so = db.settings.social;
   if (so.visible && so.until && Date.now() >= so.until) { so.visible = false; so.until = 0; save('settings', db.settings); broadcastTicker(true); }
   const sh = db.settings.shoutout;
-  for (const k of ['breaking', 'upcoming']) {
+  for (const k of ['breaking', 'upcoming', 'namebar']) {
     const x = db.settings[k];
     if (x.visible && x.until && Date.now() >= x.until) { x.visible = false; x.until = 0; save('settings', db.settings); broadcastTicker(true); }
   }
@@ -1008,6 +1018,12 @@ function logTrack() {
   save('playlog', playlog);
 }
 setInterval(logTrack, 5000);
+function recentTracks() { // voor de luisterapp: wat er vóór het huidige nummer is gedraaid
+  const np = nowPlaying(), key = np && np.title ? normText(np.artist + '|' + np.title) : '';
+  const list = playlog.filter(x => Date.now() - x.at < 12 * 60 * 60 * 1000).slice(-11).reverse();
+  if (list[0] && normText(list[0].artist + '|' + list[0].title) === key) list.shift();
+  return list.slice(0, 10).map(({ at, title, artist, cover }) => ({ at, title, artist, cover }));
+}
 
 // Nederlandse datum + tijd → tijdstip in ms (houdt rekening met zomertijd)
 function amsterdamMs(date, hhmm) {
@@ -1053,6 +1069,104 @@ function cleanBirthdays() { // privacy: twee weken na de verjaardag vanzelf weg
 }
 setTimeout(cleanBirthdays, 5000); setInterval(cleanBirthdays, 60 * 60 * 1000);
 
+// ---------- Weer in Purmerend ----------
+// Meting: het weerstation van meteopurmerend.nl. Verwachting: Open-Meteo, dezelfde bron die meteopurmerend.nl gebruikt. Elke 10 minuten ververst.
+let weather = null; // { at, temp, feels, hum, rainToday, code, day, station, days: [{ date, code, max, min, rain, wind, dir }] }
+const WMO = { 0: 'Onbewolkt', 1: 'Vrijwel onbewolkt', 2: 'Half bewolkt', 3: 'Bewolkt', 45: 'Mist', 48: 'Rijpmist', 51: 'Lichte motregen', 53: 'Motregen', 55: 'Dichte motregen', 56: 'IJzel', 57: 'IJzel', 61: 'Lichte regen', 63: 'Regen', 65: 'Zware regen', 66: 'IJzel', 67: 'IJzel', 71: 'Lichte sneeuw', 73: 'Sneeuw', 75: 'Zware sneeuw', 77: 'Korrelsneeuw', 80: 'Lichte buien', 81: 'Buien', 82: 'Zware buien', 85: 'Sneeuwbuien', 86: 'Zware sneeuwbuien', 95: 'Onweer', 96: 'Onweer met hagel', 99: 'Zwaar onweer' };
+async function getJson(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app)' }, signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error('foutcode ' + r.status);
+  return r.json();
+}
+const isNum = v => typeof v === 'number' && isFinite(v);
+async function refreshWeather() {
+  const [st, fc] = await Promise.allSettled([
+    getJson('https://www.meteopurmerend.nl/weer/api.php?type=live'),
+    getJson('https://api.open-meteo.com/v1/forecast?latitude=52.49&longitude=4.93&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&timezone=Europe%2FAmsterdam&forecast_days=5'),
+  ]);
+  if (fc.status !== 'fulfilled' || !fc.value.current || !fc.value.daily) return console.warn('Weer ophalen mislukt:', fc.reason ? fc.reason.message : 'onvolledig antwoord');
+  const c = fc.value.current, d = fc.value.daily, s = st.status === 'fulfilled' ? st.value : {};
+  const station = isNum(s.temp) && s.temp > -30 && s.temp < 45 && !(s.age > 3600); // meting ouder dan een uur telt niet
+  const wet = station && s.rainRate > 0 && c.weather_code < 50; // het station meet regen die de verwachting niet zag
+  weather = { at: Date.now(), station, temp: station ? s.temp : c.temperature_2m, feels: station && isNum(s.feels) ? s.feels : c.apparent_temperature, hum: station && isNum(s.hum) ? s.hum : c.relative_humidity_2m,
+    rainToday: station && isNum(s.rainToday) ? s.rainToday : null, code: wet ? 61 : c.weather_code, day: c.is_day !== 0,
+    days: d.time.map((date, i) => ({ date, code: d.weather_code[i], max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], rain: d.precipitation_probability_max[i], wind: d.wind_speed_10m_max[i], dir: d.wind_direction_10m_dominant[i] })) };
+  broadcastStudio(false); broadcastTicker(false);
+}
+setTimeout(refreshWeather, 1500); setInterval(refreshWeather, 10 * 60 * 1000);
+const degrees = v => { const n = Math.round(v); return (n === 0 ? 0 : n) + '°'; }; // geen "-0°"
+const wmoText = code => WMO[code] || 'Wisselend bewolkt';
+function weatherPayload() { // null = geen (recente) gegevens: dia en bericht blijven weg
+  if (!weather || Date.now() - weather.at > 90 * 60 * 1000 || !isNum(weather.temp)) return null;
+  const beaufort = v => [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118].filter(x => v >= x).length;
+  const today = amsterdamDate(0), tomorrow = amsterdamDate(1);
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  return { temp: degrees(weather.temp), feels: isNum(weather.feels) ? degrees(weather.feels) : '', hum: isNum(weather.hum) ? Math.round(weather.hum) + '%' : '', code: weather.code, day: weather.day, text: wmoText(weather.code), station: weather.station,
+    rainToday: weather.rainToday === null ? '' : String(Math.round(weather.rainToday * 10) / 10).replace('.', ',') + ' mm',
+    days: weather.days.filter(x => x.date >= today && isNum(x.max) && isNum(x.min)).slice(0, 4).map(x => ({ label: x.date === today ? 'Vandaag' : x.date === tomorrow ? 'Morgen' : cap(new Date(x.date + 'T12:00:00Z').toLocaleDateString('nl-NL', { weekday: 'long', timeZone: 'UTC' })),
+      code: x.code, text: wmoText(x.code), max: degrees(x.max), min: degrees(x.min), rain: isNum(x.rain) ? x.rain + '%' : '', wind: isNum(x.wind) && isNum(x.dir) ? ['N', 'NO', 'O', 'ZO', 'Z', 'ZW', 'W', 'NW'][Math.round(x.dir / 45) % 8] + ' ' + beaufort(x.wind) : '' })) };
+}
+function weatherTicker() {
+  const w = weatherPayload(); if (!w) return '';
+  const tm = w.days.find(x => x.label === 'Morgen');
+  return `Purmerend: nu ${w.temp}, ${w.text.toLowerCase()}` + (tm ? `. Morgen ${tm.max}, ${tm.text.toLowerCase()}` : '');
+}
+
+// ---------- Draaiboek ----------
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function sortRundown(rd) { // op tijd, ook als de uitzending over middernacht gaat; zonder tijd onderaan
+  const key = i => !i.time ? '99' : (rd.start && i.time < rd.start && rd.end && rd.end < rd.start ? '1' : '0') + i.time;
+  rd.items.sort((a, b) => key(a).localeCompare(key(b)));
+}
+
+// ---------- Automatische back-up ----------
+// Elke nacht na 3:00 één ingepakt bestand op het volume. Ophalen en terugzetten kan alleen het hoofdaccount.
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+fs.mkdirSync(BACKUP_DIR, { recursive: true });
+const BACKUP_KEEP = { nacht: 14, hand: 5, herstel: 5 };
+const BACKUP_NAME = /^backup-(\d{4}-\d{2}-\d{2})-(\d{4})-(nacht|hand|herstel)\.json\.gz$/;
+const backupFiles = () => fs.readdirSync(BACKUP_DIR).filter(f => BACKUP_NAME.test(f)).sort().reverse();
+function backupList() {
+  return backupFiles().map(name => { const m = BACKUP_NAME.exec(name), st = fs.statSync(path.join(BACKUP_DIR, name)); return { name, kind: m[3], at: st.mtimeMs, size: st.size }; }).sort((a, b) => b.at - a.at);
+}
+function makeBackup(kind) {
+  const content = { app: 'radio-app', version: 1, createdAt: new Date().toISOString(),
+    data: { requests: db.requests, tips: db.tips, birthdays: db.birthdays, rundowns: db.rundowns, settings: db.settings, accounts, 'site-lock': siteLock, playlist, playlog } };
+  const hm = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).replace(':', '');
+  const name = `backup-${amsterdamDate(0)}-${hm}-${kind}.json.gz`, file = path.join(BACKUP_DIR, name);
+  fs.writeFileSync(file + '.tmp', zlib.gzipSync(JSON.stringify(content)));
+  fs.renameSync(file + '.tmp', file);
+  backupFiles().filter(f => BACKUP_NAME.exec(f)[3] === kind).slice(BACKUP_KEEP[kind]).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
+  return name;
+}
+function nightlyBackup() {
+  try {
+    if (amsterdamNow().hour >= 3 && !backupFiles().some(f => f.startsWith('backup-' + amsterdamDate(0)) && f.includes('-nacht'))) makeBackup('nacht');
+  } catch (e) { console.error('Back-up mislukt:', e.message); }
+}
+setTimeout(nightlyBackup, 20000); setInterval(nightlyBackup, 10 * 60 * 1000);
+function readBackup(buf) { // geeft de inhoud, of een fout als het geen goede back-up is
+  let j; try { j = JSON.parse(zlib.gunzipSync(buf, { maxOutputLength: 200e6 }).toString('utf8')); } catch { throw new Error('Dit bestand is geen leesbare back-up.'); }
+  const d = j && j.app === 'radio-app' && j.data, obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (!d || !['requests', 'tips', 'birthdays', 'rundowns', 'playlog'].every(k => Array.isArray(d[k])) || !['settings', 'accounts', 'site-lock', 'playlist'].every(k => obj(d[k])) || !Array.isArray(d.accounts.users) || !Array.isArray(d.playlist.items)) throw new Error('Dit is geen complete back-up van deze app.');
+  return d;
+}
+function restoreBackup(d) {
+  makeBackup('herstel'); // eerst bewaren wat er nu staat
+  for (const k of ['requests', 'tips', 'birthdays', 'rundowns']) { db[k] = d[k]; save(k, d[k]); }
+  playlog = d.playlog; save('playlog', playlog);
+  Object.assign(accounts, d.accounts); saveAccounts();
+  Object.assign(siteLock, d['site-lock']); save('site-lock', siteLock);
+  Object.assign(playlist, d.playlist, { currentId: null, startedAt: null }); save('playlist', playlist);
+  const cur = db.settings, obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  for (const [k, v] of Object.entries(d.settings)) cur[k] = obj(v) && obj(cur[k]) ? { ...cur[k], ...v } : v; // nieuwere instellingen die niet in de back-up staan, blijven
+  for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar']) { cur[k].visible = false; cur[k].until = 0; } // niets onverwacht in beeld
+  for (const b of BUILTIN_SLIDES) if (!cur.studio.slides.some(x => x.id === b.id)) cur.studio.slides.push({ ...b });
+  cur.studio.greeting = null; cur.manualNowPlaying = null;
+  save('settings', cur);
+  broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
+}
+
 // ---------- Studioscherm (Channel 2): inhoud + live-updates ----------
 function isOnAir() {
   const mode = db.settings.studio.onAir;
@@ -1077,7 +1191,7 @@ function studioPayload() {
     slideSeconds: st.slideSeconds, jumpToNowPlaying: st.jumpToNowPlaying, qrUrl: st.qrUrl.trim(),
     slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
     track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
-    upnext: playlistUpcomingList(3),
+    upnext: playlistUpcomingList(3), weather: weatherPayload(),
     guide: programmingDays(st.scheduleDays),
     scheduleMode: st.scheduleMode, skipEmptyDays: st.skipEmptyDays,
     greeting: g ? { id: g.id, name: g.name, text: g.text, song: g.song, until: g.until } : null,
@@ -1147,7 +1261,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/info' && req.method === 'GET') {
       const { programName, tagline, schedule, requestsOpen } = db.settings;
-      return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying(), program: currentProgram(),
+      return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying(), program: currentProgram(), recent: recentTracks(),
         contact: { whatsapp: waNumber(db.settings.contact.whatsapp), missedUrl: db.settings.contact.missedUrl }, look: lookFor('fxApp') });
     }
 
@@ -1318,12 +1432,15 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/data' && req.method === 'GET') {
         const { aeronKey, ...settings } = db.settings;
         const maySpam = user.perms.includes('spamfilter');
+        if (!user.perms.includes('tv')) delete settings.namebar;
         if (!maySpam) delete settings.spam; // ook niet te lezen zonder toegang
         return send(res, 200, {
           programs: programNames(),
           me: { username: user.username, admin: user.admin, perms: user.perms },
           requests: db.requests, tips: db.tips, settings,
           birthdays: db.birthdays.map(b => ({ ...b, show: birthdayShow(b.date) })).sort((a, b) => a.date.localeCompare(b.date)),
+          ...(user.perms.includes('draaiboek') ? { rundowns: db.rundowns } : {}),
+          weather: weatherPayload(), weatherAt: weather ? weather.at : 0,
           look: activeLook(), autoLook: currentLook('auto'), programLooks: programLookInfo(), today: amsterdamDate(0), lastShow: lastShowDate(), nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), ...(maySpam ? { spamStats } : {}),
           aeron: { lastSignal: aeronLastSignal, current: aeron },
           recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
@@ -1648,6 +1765,11 @@ const server = http.createServer(async (req, res) => {
         }
         if (b.remove) x.items = x.items.filter(i => i.id !== b.remove);
         if (b.clear) x.items = [];
+        if (Array.isArray(b.showItems)) { // rechtstreeks uit het draaiboek
+          const shown = b.showItems.slice(0, 4).map(i => ({ time: HHMM.test(i && i.time) ? i.time : '', text: clean(i && i.text, 90) })).filter(i => i.text);
+          if (!shown.length) return send(res, 400, { error: 'Er is niets om te tonen.' });
+          x.shown = shown; x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1;
+        }
         if (Array.isArray(b.show)) {
           const shown = x.items.filter(i => b.show.includes(i.id)).slice(0, 4).map(({ time, text }) => ({ time, text }));
           if (!shown.length) return send(res, 400, { error: 'Zet eerst iets in de lijst.' });
@@ -1656,6 +1778,84 @@ const server = http.createServer(async (req, res) => {
         if (b.show === false) { x.visible = false; x.until = 0; }
         save('settings', db.settings); broadcastTicker(true);
         return send(res, 200, { ok: true, upcoming: x, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/namebar' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.namebar;
+        const person = v => ({ name: clean(v && v.name, 50).replace(/\s+/g, ' '), role: clean(v && v.role, 70).replace(/\s+/g, ' ') });
+        if (b.seconds !== undefined) x.seconds = Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0)));
+        if (b.add) {
+          const g = person(b.add);
+          if (!g.name) return send(res, 400, { error: 'Vul een naam in.' });
+          if (x.items.length >= 40) return send(res, 400, { error: 'De lijst is vol (max. 40).' });
+          x.items.push({ id: crypto.randomUUID(), ...g });
+        }
+        if (b.remove) x.items = x.items.filter(i => i.id !== b.remove);
+        if (b.show) { // een id uit de lijst, of direct { name, role }
+          const g = person(typeof b.show === 'string' ? x.items.find(i => i.id === b.show) : b.show);
+          if (!g.name) return send(res, 400, { error: 'Vul een naam in.' });
+          x.shown = g; x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1;
+        }
+        if (b.show === false) { x.visible = false; x.until = 0; }
+        save('settings', db.settings); broadcastTicker(true);
+        return send(res, 200, { ok: true, namebar: x, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/rundown' && req.method === 'POST') {
+        const b = await readBody(req), list = db.rundowns, bad = error => send(res, 400, { error });
+        const dateOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+        const fields = v => ({ time: HHMM.test(v.time) ? v.time : '', title: clean(v.title, 90), guest: clean(v.guest, 50), role: clean(v.role, 70), note: clean(v.note, 1000) });
+        let rd = null;
+        if (b.create) {
+          const c = b.create, program = clean(c.program, 80);
+          if (!dateOk(c.date)) return bad('Kies een datum.');
+          if (!program) return bad('Kies een programma.');
+          if (list.length >= 500) return bad('Er zijn te veel draaiboeken. Verwijder eerst een paar oude.');
+          rd = { id: crypto.randomUUID(), date: c.date, program, start: HHMM.test(c.start) ? c.start : '', end: HHMM.test(c.end) ? c.end : '', createdBy: user.username, items: [] };
+          const from = c.copyFrom && list.find(x => x.id === c.copyFrom); // vorige uitzending als sjabloon: zonder gasten en afvinkjes
+          if (from) rd.items = from.items.map(i => ({ ...i, id: crypto.randomUUID(), guest: '', role: '', note: '', done: false }));
+          list.push(rd);
+        } else {
+          rd = list.find(x => x.id === b.id);
+          if (!rd) return send(res, 404, { error: 'Dit draaiboek bestaat niet meer.' });
+          if (b.remove) {
+            if (!user.admin && !sameText(rd.createdBy, user.username)) return send(res, 403, { error: 'Alleen de maker of de beheerder kan een draaiboek verwijderen.' });
+            db.rundowns = list.filter(x => x !== rd); rd = null;
+          } else if (b.addItem) {
+            const it = fields(b.addItem);
+            if (!it.title) return bad('Vul een onderwerp in.');
+            if (rd.items.length >= 100) return bad('Dit draaiboek is vol (max. 100 onderdelen).');
+            rd.items.push({ id: crypto.randomUUID(), ...it, done: false });
+          } else if (b.updateItem) {
+            const it = rd.items.find(x => x.id === b.updateItem.id);
+            if (!it) return send(res, 404, { error: 'Dit onderdeel is al verwijderd.' });
+            const next = fields({ ...it, ...b.updateItem });
+            if (!next.title) return bad('Vul een onderwerp in.');
+            Object.assign(it, next);
+            if (b.updateItem.done !== undefined) it.done = !!b.updateItem.done;
+          } else if (b.removeItem) rd.items = rd.items.filter(x => x.id !== b.removeItem);
+          if (rd) sortRundown(rd);
+        }
+        save('rundowns', db.rundowns);
+        return send(res, 200, { ok: true, rundowns: db.rundowns, id: rd ? rd.id : null });
+      }
+      if (p === '/api/admin/backups' && req.method === 'GET') return send(res, 200, { backups: backupList() });
+      if (p === '/api/admin/backups' && req.method === 'POST') {
+        const b = await readBody(req);
+        if (b.create) makeBackup('hand');
+        if (b.restore) {
+          if (!backupFiles().includes(b.restore)) return send(res, 404, { error: 'Deze back-up bestaat niet meer.' });
+          try { restoreBackup(readBackup(fs.readFileSync(path.join(BACKUP_DIR, b.restore)))); } catch (e) { return send(res, 400, { error: e.message }); }
+        }
+        return send(res, 200, { ok: true, backups: backupList() });
+      }
+      if (p === '/api/admin/backups/upload' && req.method === 'POST') { // terugzetten vanaf je eigen computer
+        try { restoreBackup(readBackup(await readRaw(req, 30e6))); } catch (e) { return send(res, 400, { error: e.message }); }
+        return send(res, 200, { ok: true, backups: backupList() });
+      }
+      if (p.startsWith('/api/admin/backups/') && req.method === 'GET') {
+        const name = p.slice('/api/admin/backups/'.length);
+        if (!backupFiles().includes(name)) return send(res, 404, { error: 'Deze back-up bestaat niet meer.' });
+        res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+        return res.end(fs.readFileSync(path.join(BACKUP_DIR, name)));
       }
       if (p === '/api/admin/look' && req.method === 'POST') {
         const b = await readBody(req), l = db.settings.look;
@@ -1708,6 +1908,7 @@ const server = http.createServer(async (req, res) => {
         if (b.speed !== undefined) t.speed = Math.max(30, Math.min(400, Number(b.speed) || 110));
         if (b.showClock !== undefined) t.showClock = !!b.showClock;
         if (b.newsOn !== undefined) t.newsOn = !!b.newsOn;
+        if (b.weatherOn !== undefined) t.weatherOn = !!b.weatherOn;
         if (b.newsPerFeed !== undefined) t.newsPerFeed = Math.max(1, Math.min(20, Math.round(Number(b.newsPerFeed) || 5)));
         if (Array.isArray(b.feeds)) { // naam, aan/uit en volgorde van bestaande feeds
           const byId = new Map(t.feeds.map(f => [f.id, f]));
