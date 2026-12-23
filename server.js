@@ -646,7 +646,9 @@ async function fetchFeed(url) {
     const head = xml.slice(0, xml.search(/<item\b|<entry\b/i));
     const items = blocks.slice(0, 30).map(b => {
       const link = text(tag(b, 'link')) || ((b.match(/<link[^>]+href="([^"]+)"/i) || [])[1] || '');
-      return { title: text(tag(b, 'title')).slice(0, 220), link };
+      const pic = (b.match(/<(?:enclosure|media:content|media:thumbnail)\b[^>]*>/gi) || []).find(t => /type="image\//i.test(t) || /^<media:/i.test(t) && !/(?:type|medium)="(?:video|audio)/i.test(t));
+      const img = pic ? decodeEntities((pic.match(/url="([^"]+)"/i) || [])[1] || '').replace(/^http:/, 'https:') : '';
+      return { title: text(tag(b, 'title')).slice(0, 220), link, img: /^https:\/\//.test(img) ? img : '' };
     }).filter(i => i.title);
     return { title: text(tag(head, 'title')).slice(0, 60), items };
   } finally { clearTimeout(t); }
@@ -745,17 +747,30 @@ function broadcastNpTv(force) {
 setInterval(() => broadcastNpTv(false), 2000); // nieuw nummer binnen ~2 seconden in beeld
 
 // ---------- Nieuws-headlines (TV-overlay) ----------
-// Bron: https://rtvpurmerend.nl/nieuws (nieuwste eerst). Elke 10 minuten ververst.
+// Bronnen: rtvpurmerend.nl/nieuws, NOS, NOS Sport en zelf toegevoegde feeds of websites. Elke 10 minuten ververst.
 db.settings.news = {
   secondsPerItem: 8,   // hoe lang elke headline in beeld staat
   maxItems: 4,         // bij automatisch kiezen: de nieuwste X
-  selected: null,      // null = automatisch de nieuwste maxItems, anders een lijst met id's (eigen keuze, in volgorde)
+  sources: [           // foto's van anderen staan standaard uit: daar rust auteursrecht op
+    { id: 'rtv', name: 'RTV Purmerend', url: 'https://rtvpurmerend.nl/nieuws', type: 'rtv', photos: true, on: true },
+    { id: 'nos', name: 'NOS', url: 'https://feeds.nos.nl/nosnieuwsalgemeen', type: 'feed', photos: false, on: true },
+    { id: 'nossport', name: 'NOS Sport', url: 'https://feeds.nos.nl/nossportalgemeen', type: 'feed', photos: false, on: false },
+  ],
+  active: 'rtv',       // de bron die nu openstaat en in beeld komt
+  combine: false,      // true = alle bronnen met 'on' achter elkaar
+  selections: {},      // bron-id → gekozen id's in volgorde; geen lijst = automatisch de nieuwste maxItems
+  weatherOn: true,     // eindigen met het weer
+  weatherSeconds: 12,
   overrides: {},       // id → aangepaste kop
-  custom: [],          // eigen headlines en toegevoegde links: { id, title, img?, url? }
+  custom: [],          // eigen headlines en toegevoegde links: { id, title, img?, url?, src (bron-id) }
   photos: {},          // id → { img, credit }  (img '' = foto weggehaald, anders eigen foto/URL)
   ...(db.settings.news || {}),
 };
 if (!db.settings.news.photos) db.settings.news.photos = {};
+if ('selected' in db.settings.news) { // van vóór de bronnen: die keuze hoorde bij rtvpurmerend.nl
+  if (Array.isArray(db.settings.news.selected) && !db.settings.news.selections.rtv) db.settings.news.selections.rtv = db.settings.news.selected;
+  delete db.settings.news.selected;
+}
 // Eigen (geüploade) nieuwsfoto's staan op het volume, zodat ze een herstart overleven
 const NEWS_PHOTO_DIR = path.join(DATA_DIR, 'news-photos');
 fs.mkdirSync(NEWS_PHOTO_DIR, { recursive: true });
@@ -788,65 +803,159 @@ async function fetchArticle(link) {
     return { title: title.slice(0, 200), img };
   } finally { clearTimeout(t); }
 }
-let newsFeed = load('news-feed', { fetchedAt: 0, items: [] }); // items: { id (url), title, img }
-let newsRun = null; // { id, items: [{title, img}], index, indexAt, seconds }
-async function refreshNews() {
-  try {
-    const r = await fetch('https://rtvpurmerend.nl/nieuws', { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app nieuws)' } });
-    const html = await r.text();
-    const re = /<a[^>]+href="(https:\/\/rtvpurmerend\.nl\/nieuws\/artikel\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
-    const seen = new Set(), items = [];
-    let m;
-    while ((m = re.exec(html)) && items.length < 20) {
-      if (seen.has(m[1])) continue;
-      seen.add(m[1]);
-      const inner = m[2];
-      const head = (inner.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/) || [])[1];
-      const alt = (inner.match(/<img[^>]+alt="([^"]+)"/) || [])[1];
-      const title = decodeEntities(((head || '').replace(/<[^>]+>/g, '').trim()) || alt || '').replace(/\s+/g, ' ').trim();
-      let img = (inner.match(/<img[^>]+src="([^"]+)"/) || [])[1] || '';
-      img = img.replace(/w_\d+,h_\d+/, 'w_1920,h_1080'); // schermvullende foto voor tv
-      if (title) items.push({ id: m[1], title: title.slice(0, 200), img });
-    }
-    if (items.length) {
-      newsFeed = { fetchedAt: Date.now(), items };
-      save('news-feed', newsFeed);
-      // Foto-aanpassingen van artikelen die niet meer in de lijst staan opruimen
-      const ids = new Set([...items.map(i => i.id), ...db.settings.news.custom.map(c => c.id)]);
-      let changed = false;
-      for (const id of Object.keys(db.settings.news.photos)) if (!ids.has(id)) { setNewsPhoto(id, undefined); changed = true; }
-      if (changed) save('settings', db.settings);
-    }
-  } catch { /* site even niet bereikbaar: oude lijst houden */ }
+let newsCache = load('news-feed', {}); // bron-id → { fetchedAt, items: [{ id (url), title, img, seen }], error }
+if (Array.isArray(newsCache.items)) newsCache = { rtv: { fetchedAt: newsCache.fetchedAt || 0, items: newsCache.items, error: '' } };
+let newsRun = null; // { id, items: [{ title, img, credit, src } | { weather }], index, indexAt, seconds, lastSeconds }
+const newsSource = id => db.settings.news.sources.find(x => x.id === id);
+
+async function fetchRtvNews() {
+  const res = await fetch('https://rtvpurmerend.nl/nieuws', { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app nieuws)' }, signal: AbortSignal.timeout(12000) });
+  const html = await res.text();
+  const re = /<a[^>]+href="(https:\/\/rtvpurmerend\.nl\/nieuws\/artikel\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  const seen = new Set(), items = [];
+  let m;
+  while ((m = re.exec(html)) && items.length < 20) {
+    if (seen.has(m[1])) continue;
+    seen.add(m[1]);
+    const inner = m[2];
+    const head = (inner.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/) || [])[1];
+    const alt = (inner.match(/<img[^>]+alt="([^"]+)"/) || [])[1];
+    const title = decodeEntities(((head || '').replace(/<[^>]+>/g, '').trim()) || alt || '').replace(/\s+/g, ' ').trim();
+    let img = (inner.match(/<img[^>]+src="([^"]+)"/) || [])[1] || '';
+    img = img.replace(/w_\d+,h_\d+/, 'w_1920,h_1080'); // schermvullende foto voor tv
+    if (title) items.push({ id: m[1], title: title.slice(0, 200), img });
+  }
+  return items;
 }
-refreshNews();
+// Alleen openbare adressen ophalen, niet iets op het interne netwerk van de server
+function publicUrl(v) {
+  let link = clean(v, 1000); if (!/^https?:\/\//i.test(link)) link = 'https://' + link;
+  let u; try { u = new URL(link); } catch { return null; }
+  const h = u.hostname.toLowerCase();
+  if (!h.includes('.') || h.startsWith('[') || /^\d+(\.\d+){3}$/.test(h) || /\.(local|internal|localhost)$/.test(h)) return null;
+  return u;
+}
+async function fetchPage(link) {
+  const res = await fetch(link, { headers: { 'User-Agent': 'Mozilla/5.0 (radio-app nieuws)', Accept: 'text/html, application/rss+xml, application/atom+xml, application/xml, */*' }, signal: AbortSignal.timeout(12000), redirect: 'follow' });
+  const text = (await res.text()).slice(0, 2000000);
+  if (!res.ok || /<title[^>]*>\s*(attention required|just a moment|access denied)/i.test(text)) throw new Error('geblokkeerd');
+  return { text, url: res.url || link };
+}
+// Koppen uit een gewone webpagina halen: links met een kop erin, koppen met een link erin, en anders lange linkteksten
+function headlinesFromHtml(html, base) {
+  const body = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|nav|footer|noscript|svg)\b[\s\S]*?<\/\1>/gi, ' ');
+  const plain = v => decodeEntities(String(v || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const host = new URL(base).hostname.replace(/^www\./, ''), good = new Map(), loose = new Map();
+  const add = (map, href, title, img) => {
+    let u; try { u = new URL(decodeEntities(href), base); } catch { return; }
+    if (!/^https?:$/.test(u.protocol) || u.hostname.replace(/^www\./, '') !== host || u.pathname.length < 5) return;
+    u.hash = ''; if (u.href === base || title.length < 15 || !title.includes(' ')) return;
+    if (img) { try { img = new URL(decodeEntities(img), base).href.replace(/^http:/, 'https:'); } catch { img = ''; } }
+    if (!/^https:/.test(img || '')) img = ''; // geen ingebedde plaatjes (data:)
+    if (!map.has(u.href)) map.set(u.href, { id: u.href, title: title.slice(0, 200), img });
+  };
+  const heads = []; let m;
+  const hr = /<h([1-5])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
+  while ((m = hr.exec(body))) heads.push([m.index, m.index + m[0].length]);
+  const ar = /<a\b[^>]*?href\s*=\s*["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  while ((m = ar.exec(body))) {
+    const h = m[2].match(/<h([1-5])\b[^>]*>([\s\S]*?)<\/h\1>/i), img = (m[2].match(/<img\b[^>]*?\ssrc="([^"]+)"/i) || [])[1] || '';
+    const at = m.index, inHead = heads.some(([a, b]) => at > a && at < b);
+    if (h) add(good, m[1], plain(h[2]), img); else if (inHead) add(good, m[1], plain(m[2]), img);
+    else { const t = plain(m[2]); if (t.length >= 30 && t.length <= 160) add(loose, m[1], t, img); }
+  }
+  const list = [...(good.size >= 3 ? good : loose).values()], dir = new URL(base).pathname.replace(/\/+$/, '') + '/';
+  const under = dir === '/' ? [] : list.filter(i => new URL(i.id).pathname.startsWith(dir)); // op /nieuws zijn de links onder /nieuws/ de artikelen, de rest is menu
+  return (under.length >= 3 ? under : list).slice(0, 30);
+}
+const siteName = html => decodeEntities((html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:site_name["']/i) || [])[1] || '').trim();
+const isFeedText = t => /<(rss|feed|rdf:RDF)\b/i.test(t.slice(0, 3000));
+const feedItems = feed => feed.items.map(i => ({ id: i.link || 'kop-' + crypto.createHash('sha1').update(i.title).digest('hex').slice(0, 12), title: i.title, img: i.img || '' }));
+const KNOWN_FEEDS = { 'nhnieuws.nl': 'https://rss.nhnieuws.nl/rss' }; // sites die hun feed niet zelf aanwijzen
+async function detectSource(u) { // is dit een feed, een website met een feed, of een website waar we de koppen zelf uit halen?
+  const known = KNOWN_FEEDS[u.hostname.replace(/^www\./, '')]; if (known) u = new URL(known);
+  let page; try { page = await fetchPage(u.href); } catch (e) { throw new Error(e.message === 'geblokkeerd' ? 'Deze website laat het ophalen niet toe.' : 'Kon de website niet bereiken. Klopt de link?'); }
+  const hostname = new URL(page.url).hostname.replace(/^www\./, '');
+  if (isFeedText(page.text)) { const f = await fetchFeed(u.href); return { type: 'feed', url: u.href, name: f.title || hostname, items: feedItems(f) }; }
+  for (const tag of (page.text.match(/<link\b[^>]*application\/(?:rss|atom)\+xml[^>]*>/gi) || []).slice(0, 2)) {
+    try {
+      const fu = publicUrl(new URL(decodeEntities((tag.match(/href=["']([^"']+)["']/i) || [])[1] || ''), page.url).href), f = await fetchFeed(fu.href);
+      if (f.items.length >= 3) return { type: 'feed', url: fu.href, name: siteName(page.text) || f.title || hostname, items: feedItems(f) };
+    } catch { /* deze feed werkt niet: volgende proberen */ }
+  }
+  const items = headlinesFromHtml(page.text, page.url);
+  if (items.length < 3) throw new Error('Op deze pagina vind ik geen lijst met koppen. Probeer de nieuwspagina van de site, of de link naar de RSS-feed.');
+  return { type: 'site', url: u.href, name: siteName(page.text) || hostname, items };
+}
+function storeNews(src, items) {
+  const now = Date.now(), old = (newsCache[src.id] || {}).items || [], picked = db.settings.news.selections[src.id] || [];
+  const seen = new Set(), fresh = items.filter(i => !seen.has(i.id) && seen.add(i.id)).slice(0, 30).map(i => ({ ...i, seen: now }));
+  // Een gekozen kop die van de feed is gevallen, blijft nog een dag staan
+  const kept = old.filter(i => !seen.has(i.id) && picked.includes(i.id) && now - (i.seen || now) < 24 * 60 * 60 * 1000);
+  newsCache[src.id] = { fetchedAt: now, items: [...fresh, ...kept], error: '' };
+}
+async function refreshSource(src) {
+  try {
+    const items = src.type === 'rtv' ? await fetchRtvNews() : src.type === 'feed' ? feedItems(await fetchFeed(src.url)) : await fetchPage(src.url).then(p => headlinesFromHtml(p.text, p.url));
+    if (!items.length) throw new Error('geen koppen gevonden');
+    if (newsSource(src.id)) storeNews(src, items);
+  } catch (e) { newsCache[src.id] = { fetchedAt: 0, items: [], ...newsCache[src.id], error: 'Ophalen lukte niet. De vorige koppen blijven staan.' }; }
+}
+async function refreshNews() {
+  const n = db.settings.news;
+  await Promise.all(n.sources.map(refreshSource));
+  save('news-feed', newsCache);
+  // Aanpassingen bij artikelen die nergens meer in staan opruimen
+  if (n.sources.some(x => !(newsCache[x.id] || {}).fetchedAt)) return;
+  const ids = new Set(newsAll().map(x => x.id));
+  let changed = false;
+  for (const id of Object.keys(n.photos)) if (!ids.has(id)) { setNewsPhoto(id, undefined); changed = true; }
+  for (const id of Object.keys(n.overrides)) if (!ids.has(id)) { delete n.overrides[id]; changed = true; }
+  if (changed) save('settings', db.settings);
+}
+setTimeout(refreshNews, 500);
 setInterval(refreshNews, 10 * 60 * 1000);
 
-function newsCandidates() { // alle headlines om uit te kiezen: eigen headlines eerst, dan de website
-  const n = db.settings.news, ov = n.overrides || {}, ph = n.photos || {};
-  const withPhoto = (x, origImg) => {
-    const o = ph[x.id];
-    return { ...x, origImg, img: o ? o.img : origImg, credit: o ? o.credit : '', photo: !o || o.img === origImg ? 'origineel' : (o.img ? 'eigen' : 'geen') };
+function newsCandidates(srcId) { // alle headlines van één bron: eigen headlines eerst, dan de feed of website
+  const n = db.settings.news, ov = n.overrides || {}, ph = n.photos || {}, src = newsSource(srcId);
+  if (!src) return [];
+  const withPhoto = (x, origImg, use = true) => { // use: mag de foto van de bron zelf mee?
+    const o = ph[x.id], img = o ? o.img : use ? origImg : '', own = !!(o && o.img && o.img !== origImg);
+    return { ...x, origImg, img, credit: (o && o.credit) || '', photo: own ? 'eigen' : img || !origImg ? 'origineel' : 'geen' };
   };
+  const linkSource = link => { let h = ''; try { h = new URL(link).hostname.replace(/^www\./, ''); } catch {} return !h || h === 'rtvpurmerend.nl' ? '' : h === 'nos.nl' ? 'NOS' : h; };
   return [
-    ...n.custom.map(c => withPhoto({ id: c.id, title: c.title, custom: true, link: c.url || '' }, c.img || '')),
-    ...newsFeed.items.map(i => withPhoto({ id: i.id, title: ov[i.id] || i.title, original: i.title, link: i.id }, i.img)),
+    ...n.custom.filter(c => (newsSource(c.src) ? c.src : 'rtv') === srcId).map(c => withPhoto({ id: c.id, title: c.title, custom: true, link: c.url || '', source: linkSource(c.url) }, c.img || '')),
+    ...((newsCache[srcId] || {}).items || []).map(i => withPhoto({ id: i.id, title: ov[i.id] || i.title, original: i.title, link: /^https?:/.test(i.id) ? i.id : '', source: src.type === 'rtv' ? '' : src.name }, i.img, src.photos)),
   ];
 }
-function newsSelection() { // de headlines die bij "in beeld" getoond worden, in volgorde
-  const n = db.settings.news, all = newsCandidates();
-  if (Array.isArray(n.selected)) return n.selected.map(id => all.find(x => x.id === id)).filter(Boolean);
+const newsAll = () => db.settings.news.sources.flatMap(x => newsCandidates(x.id));
+function newsSelection(srcId) { // de gekozen headlines van één bron, in volgorde
+  const n = db.settings.news, all = newsCandidates(srcId), sel = n.selections[srcId];
+  if (Array.isArray(sel)) return sel.map(id => all.find(x => x.id === id)).filter(Boolean);
   return [...all.filter(x => x.custom), ...all.filter(x => !x.custom).slice(0, n.maxItems)];
 }
-function newsIndexNow() {
+function newsPlan() { // wat er bij "in beeld" komt: de open bron, of alle aangevinkte bronnen achter elkaar
+  const n = db.settings.news, seen = new Set();
+  return n.sources.filter(x => n.combine ? x.on : x.id === n.active).flatMap(x => newsSelection(x.id)).filter(x => !seen.has(x.id) && seen.add(x.id));
+}
+function newsIndexNow() { // het laatste onderdeel (het weer) mag langer duren dan de rest
   if (!newsRun) return -1;
-  return newsRun.index + Math.floor((Date.now() - newsRun.indexAt) / (newsRun.seconds * 1000));
+  const { index, indexAt, seconds, lastSeconds, items } = newsRun, t = (Date.now() - indexAt) / 1000, last = items.length - 1;
+  const i = index + Math.floor(t / seconds);
+  if (i < last) return i;
+  return t - Math.max(0, last - index) * seconds < lastSeconds && index <= last ? last : last + 1;
 }
 function newsPayload() {
-  if (!newsRun) return null;
-  const idx = newsIndexNow();
-  if (idx >= newsRun.items.length) return null;
-  return { id: newsRun.id, items: newsRun.items, index: newsRun.index, indexAt: newsRun.indexAt, seconds: newsRun.seconds };
+  if (!newsRun || newsIndexNow() >= newsRun.items.length) return null;
+  return { id: newsRun.id, items: newsRun.items, index: newsRun.index, indexAt: newsRun.indexAt, seconds: newsRun.seconds, lastSeconds: newsRun.lastSeconds };
+}
+function newsView() { // voor de beheerpagina
+  const n = db.settings.news, c = newsCache[n.active] || {}, plan = newsPlan();
+  return { settings: { secondsPerItem: n.secondsPerItem, maxItems: n.maxItems, combine: n.combine, weatherOn: n.weatherOn, weatherSeconds: n.weatherSeconds }, active: n.active,
+    sources: n.sources.map(x => ({ ...x, picked: newsSelection(x.id).length, auto: !Array.isArray(n.selections[x.id]), error: (newsCache[x.id] || {}).error || '' })),
+    candidates: newsCandidates(n.active), selection: newsSelection(n.active).map(x => x.id), auto: !Array.isArray(n.selections[n.active]), planned: plan.length,
+    weather: !!weatherPayload(), fetchedAt: c.fetchedAt || 0, run: newsPayload(), serverNow: Date.now() };
 }
 // Na de laatste headline de run opruimen, zodat de beheerpagina weet dat het blok weer weg is
 setInterval(() => { if (newsRun && newsIndexNow() >= newsRun.items.length) { newsRun = null; broadcastNpTv(true); } }, 1000);
@@ -1162,6 +1271,9 @@ function restoreBackup(d) {
   for (const [k, v] of Object.entries(d.settings)) cur[k] = obj(v) && obj(cur[k]) ? { ...cur[k], ...v } : v; // nieuwere instellingen die niet in de back-up staan, blijven
   for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar']) { cur[k].visible = false; cur[k].until = 0; } // niets onverwacht in beeld
   for (const b of BUILTIN_SLIDES) if (!cur.studio.slides.some(x => x.id === b.id)) cur.studio.slides.push({ ...b });
+  if ('selected' in cur.news) { cur.news.selections = Array.isArray(cur.news.selected) ? { ...cur.news.selections, rtv: cur.news.selected } : cur.news.selections; delete cur.news.selected; }
+  if (!newsSource(cur.news.active)) cur.news.active = 'rtv';
+  setTimeout(refreshNews, 100);
   cur.studio.greeting = null; cur.manualNowPlaying = null;
   save('settings', cur);
   broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
@@ -1641,7 +1753,7 @@ const server = http.createServer(async (req, res) => {
 
       if (p === '/api/admin/news/photo' && req.method === 'POST') { // eigen foto uploaden (al verkleind door de beheerpagina)
         const id = String(url.searchParams.get('id') || '');
-        if (!newsCandidates().some(x => x.id === id)) return send(res, 404, { error: 'Headline niet gevonden.' });
+        if (!newsAll().some(x => x.id === id)) return send(res, 404, { error: 'Headline niet gevonden.' });
         const type = String(req.headers['content-type'] || '');
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[type.split(';')[0].trim()];
         if (!ext) return send(res, 400, { error: 'Alleen JPG, PNG of WebP.' });
@@ -1656,15 +1768,44 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true });
       }
       if (p === '/api/admin/news' && req.method === 'GET') {
-        return send(res, 200, { settings: db.settings.news, candidates: newsCandidates(), selection: newsSelection().map(x => x.id),
-          fetchedAt: newsFeed.fetchedAt, run: newsPayload() ? { ...newsPayload(), current: newsIndexNow() } : null });
+        return send(res, 200, newsView());
       }
       if (p === '/api/admin/news' && req.method === 'POST') {
         const b = await readBody(req);
         const n = db.settings.news;
         if (b.secondsPerItem !== undefined) n.secondsPerItem = Math.max(3, Math.min(60, Math.round(Number(b.secondsPerItem) || 8)));
         if (b.maxItems !== undefined) n.maxItems = Math.max(1, Math.min(10, Math.round(Number(b.maxItems) || 4)));
-        if (b.selected !== undefined) n.selected = Array.isArray(b.selected) ? b.selected.slice(0, 20).map(String) : null;
+        if (b.active !== undefined && newsSource(b.active)) n.active = b.active; // wisselen van bron
+        if (b.combine !== undefined) n.combine = !!b.combine;
+        if (b.weatherOn !== undefined) n.weatherOn = !!b.weatherOn;
+        if (b.weatherSeconds !== undefined) n.weatherSeconds = Math.max(5, Math.min(60, Math.round(Number(b.weatherSeconds) || 12)));
+        const inSrc = newsSource(b.source) ? b.source : n.active, mine = n.selections[inSrc]; // bron waar deze actie bij hoort
+        if (b.selected !== undefined) { if (Array.isArray(b.selected)) n.selections[inSrc] = b.selected.slice(0, 20).map(String); else delete n.selections[inSrc]; }
+        if (b.addSource) { // feed of website toevoegen
+          const u = publicUrl(b.addSource.url), key = v => v.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '');
+          if (!u) return send(res, 400, { error: 'Dat is geen geldige link.' });
+          if (n.sources.length >= 12) return send(res, 400, { error: 'Maximaal 12 bronnen. Verwijder er eerst een.' });
+          const known = x => n.sources.some(y => key(y.url) === key(x));
+          if (known(u.href)) return send(res, 400, { error: 'Deze bron staat er al bij.' });
+          let d; try { d = await detectSource(u); } catch (e) { return send(res, 400, { error: /[.?]$/.test(e.message) ? e.message : 'Kon deze bron niet lezen.' }); }
+          if (known(d.url)) return send(res, 400, { error: 'Deze bron staat er al bij.' });
+          const src = { id: 'bron-' + crypto.randomUUID().slice(0, 8), name: clean(b.addSource.name, 40) || clean(d.name.replace(/\s*[:|–-]\s*(laatste nieuws|algemeen|nieuws|headlines|home|rss.*)$/i, ''), 40), url: d.url, type: d.type, photos: false, on: true };
+          n.sources.push(src); n.active = src.id;
+          storeNews(src, d.items); save('news-feed', newsCache);
+        }
+        if (b.updateSource) {
+          const src = newsSource(b.updateSource.id);
+          if (!src) return send(res, 404, { error: 'Deze bron bestaat niet meer.' });
+          if (b.updateSource.name !== undefined && src.type !== 'rtv') src.name = clean(b.updateSource.name, 40) || src.name;
+          if (b.updateSource.photos !== undefined) src.photos = !!b.updateSource.photos;
+          if (b.updateSource.on !== undefined) src.on = !!b.updateSource.on;
+        }
+        if (b.removeSource && b.removeSource !== 'rtv' && newsSource(b.removeSource)) {
+          n.custom.filter(c => c.src === b.removeSource).forEach(c => { c.src = 'rtv'; }); // eigen headlines niet kwijtraken
+          n.sources = n.sources.filter(x => x.id !== b.removeSource);
+          delete n.selections[b.removeSource]; delete newsCache[b.removeSource]; save('news-feed', newsCache);
+          if (n.active === b.removeSource) n.active = 'rtv';
+        }
         if (b.override) { // kop aanpassen (leeg = terug naar de kop van de website)
           const id = String(b.override.id || ''), t = clean(b.override.title, 200);
           const c = n.custom.find(x => x.id === id);
@@ -1672,46 +1813,50 @@ const server = http.createServer(async (req, res) => {
         }
         if (b.addCustom) {
           const t = clean(b.addCustom, 200);
-          if (t) { const id = 'eigen-' + crypto.randomUUID().slice(0, 8); n.custom.unshift({ id, title: t }); if (Array.isArray(n.selected)) n.selected.unshift(id); }
+          if (t) { const id = 'eigen-' + crypto.randomUUID().slice(0, 8); n.custom.unshift({ id, title: t, src: inSrc }); if (Array.isArray(mine)) mine.unshift(id); }
         }
         if (b.addLink) { // los artikel toevoegen via de link
           let link = clean(b.addLink, 1000);
           if (!/^https?:\/\//i.test(link)) link = 'https://' + link;
           let u; try { u = new URL(link); } catch { return send(res, 400, { error: 'Dat is geen geldige link.' }); }
-          if (n.custom.some(c => c.url === u.href) || newsFeed.items.some(i => i.id === u.href)) return send(res, 400, { error: 'Deze link staat al in de lijst.' });
+          if (n.custom.some(c => c.url === u.href) || newsAll().some(i => i.id === u.href)) return send(res, 400, { error: 'Deze link staat al in de lijst.' });
           let art;
           try { art = await fetchArticle(u.href); } catch (e) {
             return send(res, 400, { error: e.message === 'geblokkeerd' ? 'Deze website laat het ophalen niet toe. Voeg de kop zelf toe als eigen headline (en eventueel een foto).' : 'Kon de pagina niet ophalen. Klopt de link?' });
           }
           const id = 'link-' + crypto.randomUUID().slice(0, 8);
-          n.custom.unshift({ id, title: art.title || u.hostname, img: art.img, url: u.href });
-          if (Array.isArray(n.selected)) n.selected.unshift(id);
+          n.custom.unshift({ id, title: art.title || u.hostname, img: art.img, url: u.href, src: inSrc });
+          if (Array.isArray(mine)) mine.unshift(id);
         }
         if (b.photo) { // foto vervangen door een link, weghalen ('') of terug naar het origineel (reset)
           const id = String(b.photo.id || '');
-          if (!newsCandidates().some(x => x.id === id)) return send(res, 404, { error: 'Headline niet gevonden.' });
-          if (b.photo.reset) setNewsPhoto(id, undefined);
+          if (!newsAll().some(x => x.id === id)) return send(res, 404, { error: 'Headline niet gevonden.' });
+          if (b.photo.reset) { // terug naar de foto van de bron, ook als foto's voor die bron standaard uit staan
+            const c = newsAll().find(x => x.id === id); setNewsPhoto(id, undefined);
+            if (c.origImg && !newsAll().find(x => x.id === id).img) setNewsPhoto(id, c.origImg);
+          }
           else if (b.photo.img !== undefined) {
             let img = clean(b.photo.img, 1000);
             if (img && !/^https:\/\//i.test(img)) return send(res, 400, { error: 'Gebruik een fotolink die met https:// begint.' });
             setNewsPhoto(id, img, clean(b.photo.credit ?? (n.photos[id] || {}).credit, 80));
           } else if (b.photo.credit !== undefined && n.photos[id]) n.photos[id].credit = clean(b.photo.credit, 80);
-          else if (b.photo.credit !== undefined) { const c = newsCandidates().find(x => x.id === id); n.photos[id] = { img: c.origImg, credit: clean(b.photo.credit, 80) }; }
+          else if (b.photo.credit !== undefined) { const c = newsAll().find(x => x.id === id); n.photos[id] = { img: c.img, credit: clean(b.photo.credit, 80) }; }
         }
-        if (b.removeCustom) { setNewsPhoto(b.removeCustom, undefined); n.custom = n.custom.filter(x => x.id !== b.removeCustom); if (Array.isArray(n.selected)) n.selected = n.selected.filter(x => x !== b.removeCustom); }
+        if (b.removeCustom) { setNewsPhoto(b.removeCustom, undefined); n.custom = n.custom.filter(x => x.id !== b.removeCustom); for (const k of Object.keys(n.selections)) n.selections[k] = n.selections[k].filter(x => x !== b.removeCustom); }
         if (b.refresh) await refreshNews();
         // Bediening tijdens de uitzending
         if (b.start) {
-          const items = newsSelection().map(x => ({ title: x.title, img: x.img, credit: x.img ? x.credit : '' }));
+          const items = newsPlan().map(x => ({ title: x.title, img: x.img, credit: !x.img ? '' : x.credit || (x.source && x.photo === 'origineel' ? 'via ' + x.source : ''), src: x.source }));
           if (!items.length) return send(res, 400, { error: 'Er zijn geen headlines gekozen.' });
-          newsRun = { id: crypto.randomUUID(), items, index: 0, indexAt: Date.now(), seconds: n.secondsPerItem };
+          const w = n.weatherOn && weatherPayload();
+          if (w && w.days.length) items.push({ weather: w });
+          newsRun = { id: crypto.randomUUID(), items, index: 0, indexAt: Date.now(), seconds: n.secondsPerItem, lastSeconds: w && w.days.length ? n.weatherSeconds : n.secondsPerItem };
         }
         if (b.next && newsRun) { newsRun.index = newsIndexNow() + 1; newsRun.indexAt = Date.now(); }
         if (b.stop) newsRun = null;
         save('settings', db.settings);
         broadcastNpTv(true);
-        return send(res, 200, { ok: true, settings: n, candidates: newsCandidates(), selection: newsSelection().map(x => x.id),
-          fetchedAt: newsFeed.fetchedAt, run: newsPayload() ? { ...newsPayload(), current: newsIndexNow() } : null });
+        return send(res, 200, { ok: true, ...newsView() });
       }
 
       if (p === '/api/admin/tv-nowplaying' && req.method === 'POST') {

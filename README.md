@@ -71,8 +71,11 @@ Wil je de twee op aparte lagen, dan toont dezelfde pagina via `/tv/ticker` allee
 
 Bij de start van het nieuws druk je op **📰 Headlines in beeld**. Die knop staat in **TV Vormgeving** en op **Home**. In de overlay (`/tv/overlay`, of los via `/tv/news`) verschijnt dan schermvullend "NIEUWS – RTV Purmerend", met de headlines één voor één: de foto over het hele beeld met de kop groot eroverheen, een teller (1 / 4) en een balk die aftelt. Zonder foto komt de kop extra groot op een gekleurde achtergrond.
 
+- **Bronnen:** RTV Purmerend, NOS en NOS Sport staan klaar. Met **+ Feed of website toevoegen** voeg je een RSS-feed of een gewone nieuwspagina toe; de app zoekt zelf de feed of de koppen. Je wisselt met de knoppen bovenaan en elke bron onthoudt zijn eigen keuze. Met **Bronnen combineren** komen meerdere bronnen na elkaar.
+- **Bronvermelding:** bij nieuws van anderen staat altijd "Bron: …" in beeld. Foto's van andere bronnen staan standaard uit (auteursrecht).
+- **Het weer:** het blok eindigt met het weer in Purmerend (standaard 12 seconden, uit te zetten).
 - Standaard 8 seconden per headline. Na de laatste verdwijnt het blok vanzelf. Met **⏭ Volgende** en **■ Stop** bedien je het zelf.
-- De headlines komen elke 10 minuten automatisch van `rtvpurmerend.nl/nieuws` (nieuwste eerst). Standaard gaan de 4 nieuwste mee. Je kunt zelf andere aanvinken, een kop inkorten met ✎, of een **eigen headline** toevoegen.
+- De headlines worden elke 10 minuten ververst (nieuwste eerst). Standaard gaan de 4 nieuwste van de gekozen bron mee. Een kop die je zelf aanvinkt, blijft nog een dag staan als hij van de feed valt. Je kunt zelf andere aanvinken, een kop inkorten met ✎, of een **eigen headline** toevoegen.
 - **Links toevoegen:** plak in het invoerveld een of meer links naar artikelen (ook van andere sites). Kop en foto worden van die pagina gehaald. Sommige sites blokkeren dat; voeg de kop dan zelf toe.
 - **Foto's (auteursrecht):** klik op de foto bij een headline. Je kunt een **eigen foto uploaden** (wordt verkleind tot max. 1920×1080 en op het volume bewaard), een fotolink plakken, de **foto weghalen** of de foto van de website terugzetten. Met **Fotobron** zet je bijvoorbeeld "Foto: ANP" in beeld.
 - Tijdens het nieuws blijft de Now Playing-kaart weg. CasparCG `stop()` haalt ook het nieuws weg.

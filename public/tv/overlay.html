@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="/themes.js"></script>
+<script src="/tv/weather.js"></script>
 <style data-base>
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; width: 100%; height: 100%; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; font-family: "Montserrat", "Arial Black", Arial, sans-serif; }
@@ -61,7 +62,26 @@
   .news-title { color: #fff; font-size: 92px; font-weight: 800; line-height: 1.12; letter-spacing: -.015em; text-shadow: 0 4px 30px rgba(0,0,0,.45);
                 display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
                 border-left: 14px solid #06a099; padding-left: 44px; }
-  .news-credit { margin-top: 22px; padding-left: 58px; color: rgba(255,255,255,.7); font-size: 26px; font-weight: 600; }
+  .news-credit { margin-top: 26px; padding-left: 58px; color: rgba(255,255,255,.75); font-size: 28px; font-weight: 600; }
+  .news-credit b { display: inline-block; margin-right: 26px; padding: 7px 20px 8px; border-radius: 8px; background: #fff; color: #22155f; font-size: 32px; font-weight: 800; }
+  /* Het weer als laatste onderdeel */
+  .news-wx { position: absolute; left: 96px; right: 96px; top: 222px; color: #fff; }
+  .news-wx-now { display: flex; align-items: center; height: 360px; }
+  .news-wx-now svg { width: 340px; height: 340px; flex: none; margin-right: 50px; }
+  .news-wx-temp { font-size: 270px; font-weight: 800; line-height: 1; letter-spacing: -.04em; margin-right: 80px; }
+  .news-wx-place { color: #5fe3d9; font-size: 38px; font-weight: 800; }
+  .news-wx-text { font-size: 68px; font-weight: 800; line-height: 1.15; margin-top: 4px; }
+  .news-wx-facts { font-size: 34px; font-weight: 600; line-height: 1.45; color: rgba(255,255,255,.85); margin-top: 12px; }
+  .news-wx-days { display: flex; margin-top: 26px; }
+  .news-wx-day { -webkit-box-flex: 1; flex: 1; width: 0; margin-right: 24px; padding: 24px 28px 26px; border-radius: 22px; background: rgba(255,255,255,.1); }
+  .news-wx-day:last-child { margin-right: 0; }
+  .news-wx-name { font-size: 40px; font-weight: 800; }
+  .news-wx-row { display: flex; align-items: center; margin: 6px 0 8px; }
+  .news-wx-row svg { width: 130px; height: 130px; flex: none; margin-right: 18px; }
+  .news-wx-max { font-size: 72px; font-weight: 800; }
+  .news-wx-min { font-size: 42px; font-weight: 700; color: rgba(255,255,255,.7); margin-left: 16px; }
+  .news-wx-info { font-size: 28px; font-weight: 600; line-height: 1.4; color: rgba(255,255,255,.88); }
+  .news-wx-src { margin-top: 22px; font-size: 26px; font-weight: 600; color: rgba(255,255,255,.75); }
   .news-item.nophoto .news-photo, .news-item.nophoto .news-shade { display: none; }
   .news-item.nophoto .news-text { top: 220px; bottom: 120px; display: flex; flex-direction: column; justify-content: center; }
   .news-item.nophoto .news-title { font-size: 116px; -webkit-line-clamp: 5; }
@@ -208,7 +228,7 @@
   <div class="news" id="news">
     <div class="news-body" id="newsBody"></div>
     <div class="news-head">
-      <div class="news-badge">NIEUWS</div>
+      <div class="news-badge" id="newsBadge">NIEUWS</div>
       <div class="news-station"><b>RTV Purmerend</b><span id="newsDate"></span></div>
     </div>
     <div class="news-count" id="newsCount"></div>
@@ -534,13 +554,28 @@
   var NW = { el: document.getElementById('news'), body: document.getElementById('newsBody'), count: document.getElementById('newsCount'),
              progress: document.getElementById('newsProgress'), date: document.getElementById('newsDate'),
              data: null, runId: null, shown: -1, curEl: null, active: false, stopped: false };
+  function newsWeatherHtml(w) {
+    var facts = [], days = '';
+    if (w.feels) facts.push('Voelt als ' + w.feels);
+    if (w.hum) facts.push('Luchtvochtigheid ' + w.hum);
+    if (w.rainToday) facts.push('Regen vandaag ' + w.rainToday);
+    var icon = window.weatherIcon || function () { return ''; };
+    for (var i = 0; i < w.days.length; i++) {
+      var y = w.days[i];
+      days += '<div class="news-wx-day"><div class="news-wx-name">' + esc(y.label) + '</div><div class="news-wx-row">' + icon(y.code, true) + '<div class="news-wx-max">' + esc(y.max) + '</div><div class="news-wx-min">' + esc(y.min) + '</div></div>' +
+        '<div class="news-wx-info">' + esc(y.text) + (y.rain ? '<br>' + esc(y.rain) + ' kans op neerslag' : '') + (y.wind ? '<br>Wind ' + esc(y.wind) : '') + '</div></div>';
+    }
+    return '<div class="news-wx"><div class="news-wx-now">' + icon(w.code, w.day) + '<div class="news-wx-temp">' + esc(w.temp) + '</div><div><div class="news-wx-place">Nu in Purmerend</div><div class="news-wx-text">' + esc(w.text) + '</div><div class="news-wx-facts">' + facts.map(esc).join('<br>') + '</div></div></div>' +
+      '<div class="news-wx-days">' + days + '</div><div class="news-wx-src">' + (w.station ? 'Bron: MeteoPurmerend \u00b7 Verwachting: Open-Meteo' : 'Bron: Open-Meteo') + '</div></div>';
+  }
   function newsItemEl(it) {
     var el = document.createElement('div');
+    if (it.weather) { el.className = 'news-item'; el.innerHTML = newsWeatherHtml(it.weather); return el; }
     el.className = 'news-item' + (it.img ? '' : ' nophoto');
     el.innerHTML = '<div class="news-photo"' + (it.img ? ' style="background-image:url(&quot;' + esc(it.img) + '&quot;)"' : '') + '></div>' +
       '<div class="news-shade"></div>' +
       '<div class="news-text"><div class="news-title">' + esc(it.title) + '</div>' +
-      (it.img && it.credit ? '<div class="news-credit">Foto: ' + esc(it.credit) + '</div>' : '') + '</div>';
+      (it.src || (it.img && it.credit) ? '<div class="news-credit">' + (it.src ? '<b>Bron: ' + esc(it.src) + '</b>' : '') + (it.img && it.credit ? 'Foto: ' + esc(it.credit) : '') + '</div>' : '') + '</div>';
     return el;
   }
   function newsShowItem(i) {
@@ -551,7 +586,10 @@
     el.className += ' in';
     if (old) { old.className = old.className.replace(' in', '') + ' out'; setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 700); }
     NW.curEl = el; NW.shown = i;
-    NW.count.textContent = (i + 1) + ' / ' + NW.data.items.length;
+    var all = NW.data.items, heads = all.length - (all[all.length - 1].weather ? 1 : 0); // het weer telt niet mee als headline
+    NW.count.textContent = (i + 1) + ' / ' + heads;
+    NW.count.style.display = it.weather ? 'none' : '';
+    document.getElementById('newsBadge').textContent = it.weather ? 'HET WEER' : 'NIEUWS';
   }
   function newsHide() {
     NW.active = false; NW.el.className = 'news';
@@ -559,13 +597,16 @@
   }
   function newsIndex() {
     var d = NW.data; if (!d) return -1;
-    return d.index + Math.floor((npNow() - d.indexAt) / (d.seconds * 1000));
+    var t = (npNow() - d.indexAt) / 1000, last = d.items.length - 1, i = d.index + Math.floor(t / d.seconds);
+    if (i < last) return i;
+    return d.index <= last && t - Math.max(0, last - d.index) * d.seconds < (d.lastSeconds || d.seconds) ? last : last + 1; // laatste onderdeel kan langer duren
   }
   function newsApply(n) {
     if (!SHOW_NEWS) return;
     if (PREVIEW_NEWS) { // voorbeeld in de beheerpagina
       if (!n) n = { id: 'preview', items: [{ title: 'Hier komt de kop van het nieuwsbericht groot in beeld', img: '' }], index: 0, indexAt: npNow(), seconds: 3600 };
-      n.indexAt = npNow(); n.seconds = 3600;
+      if (n.id !== 'preview') n.index = Math.min(n.items.length - 1, n.index + Math.floor(((n.now || npNow()) - n.indexAt) / (n.seconds * 1000)));
+      n.indexAt = npNow(); n.seconds = n.lastSeconds = 3600;
     }
     if (!n) { NW.data = null; if (NW.active) newsHide(); return; }
     var isNew = n.id !== NW.runId;
@@ -581,10 +622,10 @@
   }
   function newsTick() {
     if (!NW.data || !NW.active) return;
-    var i = newsIndex(), ms = NW.data.seconds * 1000;
+    var i = newsIndex(), sec = NW.data.seconds * 1000, ms = i === NW.data.items.length - 1 ? (NW.data.lastSeconds || NW.data.seconds) * 1000 : sec;
     if (i >= NW.data.items.length) { NW.data = null; newsHide(); return; }
     if (i !== NW.shown) newsShowItem(i);
-    var within = (npNow() - NW.data.indexAt) - (i - NW.data.index) * ms;
+    var within = (npNow() - NW.data.indexAt) - (i - NW.data.index) * sec;
     NW.progress.style.width = Math.max(0, Math.min(100, within / ms * 100)) + '%';
   }
   if (SHOW_NEWS) setInterval(newsTick, 200);
