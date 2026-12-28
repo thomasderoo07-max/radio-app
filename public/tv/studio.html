@@ -500,7 +500,7 @@
     d.special = window.RadioThemes ? RadioThemes.show() : null; // programma met een eigen look: overal die naam
     if (d.special) {
       d.programName = d.special.name;
-      (d.guide || []).forEach(function (day) { day.items.forEach(function (it) { it.own = it.title.toLowerCase().indexOf(d.special.name.toLowerCase()) > -1; }); });
+      (d.guide || []).forEach(function (day) { day.items.forEach(function (it) { it.own = it.title.toLowerCase().replace(/\s/g, '').indexOf(d.special.name.toLowerCase().replace(/\s/g, '')) > -1; }); });
     }
     d.st = window.RadioThemes ? RadioThemes.station() : { name: 'RTV Purmerend', short: 'RTV Purmerend', line: '' };
     d.center = d.center || { mode: 'program' };

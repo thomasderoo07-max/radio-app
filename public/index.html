@@ -203,7 +203,7 @@ function renderProgram() {
   const cur = program && program.current, nxt = program && program.next;
   $('#progEyebrow').textContent = cur ? 'Nu op RTV Purmerend' : 'RTV Purmerend';
   const own = RadioThemes.show(); // programma met een eigen look: de naam zoals in hun logo, zonder toevoegingen
-  $('#progTitle').textContent = !cur ? 'Non-stop muziek' : own && cur.title.toLowerCase().includes(own.name.toLowerCase()) ? own.name : cur.title;
+  $('#progTitle').textContent = !cur ? 'Non-stop muziek' : own && cur.title.toLowerCase().replace(/\s/g, '').includes(own.name.toLowerCase().replace(/\s/g, '')) ? own.name : cur.title;
   $('#progWhenRow').hidden = !cur;
   if (cur) $('#progWhen').textContent = `${cur.time} – ${cur.end}`;
   $('#progDesc').hidden = !(cur && cur.desc);
