@@ -68,11 +68,14 @@
   /* 1. Programma */
   .s-program { text-align: center; }
   .s-program .big { font-size: 150px; font-weight: 900; line-height: 1; letter-spacing: -.02em; }
+  .s-program .big.long { font-size: 104px; line-height: 1.08; }
   .s-program .when { font-size: 52px; font-weight: 700; margin-top: 40px; }
   .s-program .where { font-size: 44px; font-weight: 600; color: rgba(255,255,255,.75); margin-top: 14px; }
   .chip { display: inline-block; margin-top: 50px; padding: 16px 40px; border-radius: 999px; font-size: 36px; font-weight: 800; letter-spacing: .04em;
           background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.15); }
   .chip.live { background: #e0245e; border-color: #ff5c8a; }
+
+  .s-logo svg { display: block; width: 780px; height: 423px; margin: 0 auto; }
 
   /* 2. Now Playing */
   .np { display: flex; align-items: center; gap: 64px; width: 100%; }
@@ -213,7 +216,7 @@
 
   <div class="head">
     <div>
-      <div class="station">RTV Purmerend</div>
+      <div class="station" id="station">RTV Purmerend</div>
       <div class="prog" id="prog">Thomas In De Middag</div>
     </div>
     <div class="right">
@@ -252,7 +255,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function mmss(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
 
-  var data = null, offset = 0, lastData = '-', errors = '';
+  var stationHtml = '', data = null, offset = 0, lastData = '-', errors = '';
   window.onerror = function (msg, src, line) { errors += msg + ' (regel ' + line + ') '; };
   function now() { return Date.now() + offset; }
 
@@ -305,11 +308,16 @@
   }
   function slideHtml(s, d) {
     if (s.type === 'weather') return weatherHtml(d.weather);
+    if (s.type === 'program' && d.centerMode !== 'program') { // de omroep of een eigen tekst in plaats van het programma
+      var own = d.centerMode === 'custom', c = d.center, title = own ? c.title : d.st.name, line = own ? c.line : (c.mode === 'station' && c.line) || d.st.line;
+      var chip = d.onAir ? '<div class="chip live">&#9679; WE ZIJN NU LIVE</div>' : own && c.countdown ? '<div class="chip" data-countdown="1">' + esc(countdown(d)) + '</div>' : '';
+      return '<div class="s-program">' + (d.st.logo && !own ? '<div class="s-logo">' + RadioThemes.logo('#fff') + '</div>' : '<div class="big' + (title.length > 22 ? ' long' : '') + '">' + esc(title) + '</div>') + (line ? '<div class="when">' + esc(line) + '</div>' : '') + chip + '</div>';
+    }
     if (s.type === 'program') {
       var sc = d.schedule || { day: 6, start: 12, end: 14 };
       return '<div class="s-program"><div class="big">' + esc(d.programName) + '</div>' +
         '<div class="when">' + (d.special ? esc(d.special.tagline) : 'Elke ' + DAYS[sc.day] + ' van ' + two(sc.start) + ':00 tot ' + two(sc.end) + ':00') + '</div>' +
-        '<div class="where">op <span class="teal">RTV Purmerend</span></div>' +
+        '<div class="where">op <span class="teal">' + esc(d.st.short) + '</span></div>' +
         (d.special && !d.onAir ? '' : '<div class="chip' + (d.onAir ? ' live' : '') + '" data-countdown="1">' + (d.onAir ? '&#9679; WE ZIJN NU LIVE' : esc(countdown(d))) + '</div>') + '</div>';
     }
     if (s.type === 'nowplaying') {
@@ -342,7 +350,7 @@
           (isNow ? '<div class="pbadge">NU</div>' : '') + '</div>';
       }
       if (!items.length) rowsHtml = '<div class="prow"><div class="pmain"><div class="ptitle">De hele dag de lekkerste muziek NON-Stop</div></div></div>';
-      return '<div class="dayview' + (items.length > 6 ? ' compact dense' : items.length > 5 ? ' compact' : '') + '"><h2><small>Programmering RTV Purmerend</small>' + esc(heading) + (s.day > 1 ? '' : ' <span class="teal">' + esc(day.label.split(' ').slice(1).join(' ')) + '</span>') + '</h2>' +
+      return '<div class="dayview' + (items.length > 6 ? ' compact dense' : items.length > 5 ? ' compact' : '') + '"><h2><small>Programmering ' + esc(d.st.short) + '</small>' + esc(heading) + (s.day > 1 ? '' : ' <span class="teal">' + esc(day.label.split(' ').slice(1).join(' ')) + '</span>') + '</h2>' +
         '<div class="pgrid">' + rowsHtml + '</div></div>';
     }
     if (s.type === 'schedule') {
@@ -353,10 +361,10 @@
           : '<span class="prog-none">De hele dag de lekkerste muziek NON-Stop</span>';
         rows += '<div class="day"><div class="day-name">' + esc(name) + '<small>' + esc(day.label.split(' ').slice(1).join(' ')) + '</small></div><div class="progs">' + chips + '</div></div>';
       }
-      return '<div class="sched"><h2>Deze week op <span class="teal">RTV Purmerend</span></h2>' + rows + '</div>';
+      return '<div class="sched"><h2>Deze week op <span class="teal">' + esc(d.st.short) + '</span></h2>' + rows + '</div>';
     }
     if (s.type === 'upnext') {
-      return '<div class="up"><h2>Straks in <span class="teal">' + esc(d.programName) + '</span></h2>' +
+      return '<div class="up"><h2>Straks ' + (d.centerMode === 'program' ? 'in' : 'op') + ' <span class="teal">' + esc(d.centerMode === 'program' ? d.programName : d.st.short) + '</span></h2>' +
         d.upnext.map(function (u, i) {
           return '<div class="up-row"><div class="up-num">' + (i + 1) + '</div><div class="up-cover"' + (u.cover ? ' style="background-image:url(&quot;' + esc(u.cover) + '&quot;)"' : '') + '></div>' +
             '<div style="min-width:0"><div class="up-title">' + esc(u.title) + '</div><div class="up-artist">' + esc(u.artist) + '</div></div></div>';
@@ -405,7 +413,7 @@
   var list = [], curId = null, curEl = null, curKey = '', slideStart = 0, trackKey = null;
   function keyFor(s, d) {
     if (s.type === 'nowplaying') return s.id + '|' + d.track.title + '|' + d.track.artist + '|' + d.track.cover;
-    if (s.type === 'program') return s.id + '|' + d.programName + '|' + d.onAir + '|' + JSON.stringify(d.schedule);
+    if (s.type === 'program') return s.id + '|' + d.programName + '|' + d.onAir + '|' + JSON.stringify([d.schedule, d.center, d.centerMode, d.st]);
     if (s.type === 'upnext') return s.id + '|' + JSON.stringify(d.upnext);
     if (s.type === 'weather') return s.id + '|' + JSON.stringify(d.weather);
     if (s.type === 'schedule') return s.id + '|' + JSON.stringify(d.guide);
@@ -490,7 +498,13 @@
       d.programName = d.special.name;
       (d.guide || []).forEach(function (day) { day.items.forEach(function (it) { it.own = it.title.toLowerCase().indexOf(d.special.name.toLowerCase()) > -1; }); });
     }
-    $('prog').textContent = d.programName;
+    d.st = window.RadioThemes ? RadioThemes.station() : { name: 'RTV Purmerend', short: 'RTV Purmerend', line: '' };
+    d.center = d.center || { mode: 'program' };
+    var mode = d.center.mode; // een programma met een eigen look gaat altijd voor
+    d.centerMode = d.special ? 'program' : mode === 'auto' ? (d.st.logo ? 'station' : 'program') : mode === 'custom' && !d.center.title ? 'station' : mode;
+    $('prog').textContent = d.special ? d.programName : d.headText || (d.centerMode === 'program' ? d.programName : /^non-?stop/i.test(d.nowProgram || '') ? '' : d.nowProgram || '');
+    var stHtml = d.st.logo ? RadioThemes.logo('#fff') : esc(d.st.name);
+    if (stHtml !== stationHtml) { stationHtml = stHtml; $('station').innerHTML = stHtml; $('station').className = 'station' + (d.st.logo ? ' logo' : ''); }
     $('onair').className = 'onair' + (d.onAir ? ' on' : '');
     $('onairText').textContent = d.onAir ? 'ON AIR' : 'OFF AIR';
     $('clock').className = 'clock' + (d.show && d.show.clock === false ? ' off' : '');

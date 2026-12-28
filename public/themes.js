@@ -5,6 +5,12 @@
 (function () {
   var THEMES = [
     { id: 'standaard', name: 'Standaard', desc: 'De vaste huisstijl van RTV Purmerend' },
+    // `station`: met dit thema heet de omroep overal zo, ook als er een programma met een eigen look bezig is
+    { id: 'wld', name: 'Streekomroep WLD', desc: 'De huisstijl van WLD: petrol en helderblauw, met het logo, golven en herkenningspunten uit de streek', fx: 'sun', fxColors: ['#4897e7', '#9fd3f0', '#ffffff'], wld: true,
+      station: { name: 'Streekomroep WLD', short: 'WLD', line: 'Streekomroep voor de regio Waterland', logo: true },
+      tv: { deep: '#082a37', a: '#0d3747', b: '#154253', c: '#1d4c5d', soft: '#d5ebf4', accent: '#4897e7', ink: '#04202c', glow: '#9fd3f0' },
+      light: { accent: '#1d4c5d', brandLight: '#e3f1f8', bg: '#f6f9fa', surface2: '#edf3f5', line: '#dde7ea', teal: '#1d6aa8' },
+      dark: { accent: '#2b73bc', brandLight: '#14405a', bg: '#061820', surface: '#0d2a36', surface2: '#153947', line: '#23505f', muted: '#a3bdc7', teal: '#9fd3f0' } },
     { id: 'sinterklaas', name: 'Sinterklaas', desc: 'Bordeauxrood en goud, met mijters, pakjes, de stoomboot en vallende kruidnoten', fx: 'nuts', blink: true,
       tv: { deep: '#33070f', a: '#520d1a', b: '#701425', c: '#8f1f33', soft: '#f3d3d6', accent: '#f2b632', ink: '#331402', glow: '#ffdf8a' },
       light: { accent: '#98182e', brandLight: '#fbeaec', bg: '#fbf7f5', surface2: '#f5eeea', line: '#ecdfda', teal: '#86600a' },
@@ -101,6 +107,19 @@
   function emblem(ink, gold) { return uri(svg(395, 307, cup(ink, gold))); }
   function cafeWall(dark) { // grote zachte vormen en een lijn damp
     return uri(svg(1920, 1080, '<circle cx="1660" cy="210" r="430" fill="#f3bcc2" opacity="' + (dark ? .04 : .17) + '"/><circle cx="170" cy="900" r="480" fill="#fff" opacity="' + (dark ? .03 : .55) + '"/><path d="M1180 -40C1010 120 1330 260 1190 430S1010 640 1160 780S1240 990 1130 1120" fill="none" stroke="#c08a3e" stroke-width="3" opacity=".28"/><path d="M1240 -40C1070 120 1390 260 1250 430S1070 640 1220 780S1300 990 1190 1120" fill="none" stroke="#eba3ae" stroke-width="3" opacity=".55"/>', ' preserveAspectRatio="xMidYMid slice"'));
+  }
+
+  /* ================= Streekomroep WLD ================= */
+  // Het logo van wld.nl als vectorvorm (400 × 217)
+  var WLD = 'M145.6 0L154.4 0L154.7 0.3L161 0.6L173.8 3.4L185.7 7.8L194.5 12.2L208.6 20.7L219 25.4L225.2 27.6L232.4 29.5L239.7 30.7L246.9 31L247.2 31.3L252.8 31.3L262.5 30.4L276.6 27L285.4 23.5L294.2 19.1L304.9 12.5L310.8 9.4L319.6 5.6L327.1 3.1L335.3 1.3L345.6 0L354.4 0L362.9 0.9L372.6 3.1L382.6 6.6L392.6 11.3L400 15.8L400 43.7L398.9 43.6L391.1 38.9L384.5 35.7L379.8 33.9L368.5 30.4L356.6 28.5L340.3 28.8L329.9 30.7L316.8 35.1L305.8 40.4L297.3 45.8L288.6 50.5L281.3 53.6L274.1 56.1L268.2 57.7L259.1 59.2L244.4 59.6L231.8 57.7L220.2 54.2L207.1 48.3L193.6 40.1L186.1 36.4L174.5 32L167.2 30.1L159.7 28.8L143.4 28.5L131.5 30.4L119.3 34.2L107.7 39.5L94.2 47.6L86.7 51.4L73.2 56.4L65.4 58.3L56 59.6L44.4 59.6L35 58.3L24 55.5L16.5 52.7L6.1 47.6L0 43.7L0.2 15.7L6.4 19.4L13.9 23.2L20.8 26L28.7 28.5L42.5 31L46.9 31L47.2 31.3L57.8 31L71.6 28.5L84.2 24.1L93.3 19.7L106.7 11.6L120.5 5.3L133.7 1.6ZM0.5 92.8L31.7 92.9L50.6 178.1L51.1 177.9L51.7 175.7L73.7 92.9L107.7 92.8L108.8 95.5L109.4 98.9L130.9 178.4L131.3 177.6L150.2 92.9L181.3 92.8L181.5 93.6L180.6 97L179.3 100.5L178.1 106.1L175.2 115.2L174 120.8L172.7 124.3L147.3 216.8L116 216.8L91.5 125.9L90.8 124.5L65.8 216.8L34.6 216.9L1.9 99.5L0.3 93.6ZM196.1 92.8L226.6 92.9L226.6 192.6L272.3 192.8L272.3 216.9L195.9 216.8ZM287.9 92.8L332.8 92.8L346.6 94.7L357.5 97.8L368.2 102.5L377 108.2L385.6 116.1L389.3 120.8L393.1 126.8L396.9 135.3L398.4 140.6L399.7 147.5L400 158.8L398.4 169.1L395 179.2L389.3 188.9L385.6 193.6L380.4 198.7L371.9 205L364.4 209.1L353.8 213.2L343.4 215.7L332.8 216.9L287.8 216.8ZM318.7 116.9L318.5 192.6L334.6 192.5L344.7 190.3L352.2 186.8L357.8 182.8L363 177L366.5 170.7L368.3 164.7L369.3 158.2L369 148.4L367.1 140.6L364.6 135.3L360.8 129.9L356 125.4L352.2 122.9L347.8 120.7L342.5 118.8L334.6 117.2Z';
+  function logo(col, extra) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 217" width="400" height="217"' + (extra || '') + '><path d="' + WLD + '" fill="' + col + '" fill-rule="evenodd"/></svg>'; }
+  function swell(y, amp, len, to) { // golflijn van links naar rechts
+    var p = 'M0 ' + y + 'q' + len / 4 + ' ' + -amp * 2 + ' ' + len / 2 + ' 0';
+    for (var x = len / 2; x < to; x += len / 2) p += 't' + len / 2 + ' 0';
+    return p;
+  }
+  function wldWall() { // brede golven over de hele achtergrond
+    return uri(svg(1920, 1080, '<path d="M0 560C340 380 620 420 960 560S1580 720 1920 520V1080H0Z" fill="#4897e7" opacity=".09"/><path d="M0 720C300 860 640 840 980 700S1620 560 1920 720V1080H0Z" fill="#9fd3f0" opacity=".07"/><path d="M0 250C360 90 640 130 960 250S1600 390 1920 210" fill="none" stroke="#9fd3f0" stroke-width="3" opacity=".2"/><path d="M0 290C360 130 640 170 960 290S1600 430 1920 250" fill="none" stroke="#4897e7" stroke-width="3" opacity=".3"/>', ' preserveAspectRatio="xMidYMid slice"'));
   }
 
   // Sporters: voeten op (0,0), ongeveer 52 hoog, kijken naar rechts
@@ -212,6 +231,10 @@
       for (var z = 0; z < nb; z++) { var bh = n1(o.h * (.05 + .3 * Math.pow(Math.sin(Math.PI * (z + .5) / nb), 2) * (z % 2 ? .62 : 1))), bp = 'M' + n1(gp * (z + .5)) + ' 0V' + bh; if (z % 4 === 2) pr += bp; else pg += bp; }
       return uri(svg(bw, o.h, '<g fill="none" stroke-width="' + n1(gp * .3) + '" stroke-linecap="round"><path d="' + pg + '" stroke="' + CAFE.gold + '"/><path d="' + pr + '" stroke="' + CAFE.rose + '"/></g>'));
     }
+    if (id === 'wld') { // golvende rand langs de bovenkant
+      var gw = o.tile || o.w, gy = n1(o.h * .14), ga = n1(o.h * .11);
+      return uri(svg(gw, o.h, '<path d="M0 0V' + gy + 'Q' + gw / 4 + ' ' + n1(gy - ga * 1.6) + ' ' + gw / 2 + ' ' + gy + 'T' + gw + ' ' + gy + 'V0Z" fill="#4897e7"/><path d="M0 ' + n1(gy + ga) + 'Q' + gw / 4 + ' ' + n1(gy - ga * .6) + ' ' + gw / 2 + ' ' + n1(gy + ga) + 'T' + gw + ' ' + n1(gy + ga) + '" fill="none" stroke="#d5ebf4" stroke-width="' + n1(o.h * .03) + '"/>'));
+    }
     if (id === 'purmerendsport') { // strakke lijn met schuine onderbrekingen
       var sh = n1(o.h * .1), sw = o.tile || o.w, a = n1(sw * .7), k = sh * .5;
       return uri(svg(sw, o.h, '<path d="M0 0H' + n1(a + k) + 'L' + a + ' ' + sh + 'H0Z" fill="' + SPORT[0] + '"/><path d="M' + n1(a + k * 2.4) + ' 0h' + n1(sw * .1) + 'l-' + n1(k) + ' ' + sh + 'h-' + n1(sw * .1) + 'z" fill="' + SPORT[1] + '"/><path d="M' + n1(a + sw * .1 + k * 3.8) + ' 0h' + n1(sw * .04) + 'l-' + n1(k) + ' ' + sh + 'h-' + n1(sw * .04) + 'z" fill="' + SPORT[2] + '"/><path d="M' + n1(a + sw * .14 + k * 5.2) + ' 0H' + sw + 'V' + sh + 'H' + n1(a + sw * .14 + k * 4.2) + 'Z" fill="' + SPORT[0] + '"/>'));
@@ -252,6 +275,7 @@
     neon('M39 71V75Q39 82 46 82H54Q61 82 61 75V71M45 83V93H55V83', NEON, 3) + '</g>';
   ORN.purmerendsport = '<path d="M14 26H60L56 36H10ZM2 45H50L46 55H-2ZM8 64H56L52 74H4Z" fill="' + SPORT[0] + '"/><path d="M-2 26H9L5 36H-6ZM-18 45H-3L-7 55H-22ZM-6 64H3L-1 74H-10Z" fill="' + SPORT[1] + '"/><g transform="translate(62 50) rotate(14)">' + ball(35) + '</g>';
   ORN.koffielokaal = '<circle cx="50" cy="50" r="48" fill="#fdf1e2"/><circle cx="50" cy="50" r="48" fill="none" stroke="#eba3ae" stroke-width="4"/><g transform="translate(13 20) scale(.187)">' + cup(CAFE.esp, CAFE.gold) + '</g>';
+  ORN.wld = '<circle cx="50" cy="50" r="48" fill="#fff"/><circle cx="50" cy="50" r="48" fill="none" stroke="#4897e7" stroke-width="4"/><g transform="translate(14 30.5) scale(.18)"><path d="' + WLD + '" fill="#1d4c5d" fill-rule="evenodd"/></g>';
   function ornament(id) { return ORN[id] ? svg(100, 100, ORN[id], ' style="overflow:visible"') : ''; }
 
   /* ================= Decor onderaan (1920 × 220) ================= */
@@ -500,6 +524,18 @@
       statue: { stone: '#b59878', stone2: '#dcc4a4', bronze: '#6e472c', bronze2: '#7d5436', hat: '<path d="M14 -72H31Q31 -60 22.5 -60Q14 -60 14 -72Z" fill="' + R + '"/><path d="M31 -70Q37 -69 30 -63" fill="none" stroke="' + R + '" stroke-width="2"/><path d="M20 -76q-3 -4 0 -7t0 -7M26 -76q-3 -4 0 -7t0 -7" fill="none" stroke="' + G + '" stroke-width="1.8" stroke-linecap="round"/>' }, hall: { brick: '#a5604a', brick2: '#b56d55', roof: '#8f8078', shut: '#6f8f7c', red: '#d98591', trim: '#fff1dd' },
       bridge: { steel: '#7a5136', dark: '#4a2e1b', rail: '#fff1dd', lamp: '#ffd9a0' }, onFront: '<path d="M0 206Q320 197 720 208T1420 205T1920 206V210Q1600 210 1420 209T720 212T0 210Z" fill="#d9a55c"/>' });
   };
+  SCENE.wld = function () { // Purmerend in het midden, met de Beemster links en de haven aan het IJsselmeer rechts
+    var win = { fill: ['#1b4c5f', '#256077', '#174558', '#2d6b84'], win: '#d5ebf4', dim: '#123b4b', lit: .4 }, P1 = '#256077', P2 = '#123b4b', L = '#d5ebf4', S = '#4897e7';
+    function row(seed, from, to, k) { return houses(mix({ base: 182, k: k || .72 }, mix(win, { seed: seed, from: from, to: to }))); }
+    var stolp = '<g transform="translate(226 183)"><path d="M-62 0V-34H62V0Z" fill="#2d6b84"/><path d="M-76 -32L-7 -112H7L76 -32Z" fill="' + P1 + '"/><path d="M0 -112H7L76 -32H22Z" fill="#000" opacity=".14"/><path d="M-6 -124H6V-110H-6Z" fill="' + L + '"/><path d="M-18 0V-40L0 -56L18 -40V0Z" fill="' + L + '"/><path d="M-11 0V-34H11V0Z" fill="' + S + '"/><path d="M-50 -24H-32V-10H-50ZM32 -24H50V-10H32Z" fill="' + L + '"/></g>';
+    var toren = '<g transform="translate(1498 183)"><path d="M-17 0V-98H17V0Z" fill="#2d6b84"/><path d="M5 -98H17V0H5Z" fill="#000" opacity=".14"/><path d="M-21 -103H21V-96H-21Z" fill="' + L + '"/><path d="M-12 -103V-124H12V-103Z" fill="' + P1 + '"/><path d="M-7 -106V-119H7V-106Z" fill="' + L + '"/><path d="M-15 -123Q-13 -136 -4 -139L0 -164L4 -139Q13 -136 15 -123Z" fill="' + S + '"/><circle cy="-80" r="9" fill="' + L + '"/><path d="M0 -86V-80L4 -77" stroke="' + P2 + '" stroke-width="2" fill="none"/><path d="M-5 -58H5V-42H-5ZM-6 0V-20Q0 -27 6 -20V0Z" fill="' + P2 + '"/></g>';
+    return city({ seed: 41, h: win, left: mill(66, 183, 1.25, { body: P1, sail: L, cloth: 'rgba(213,235,244,.35)', win: L, cap: P2 }) + stolp, right: toren + row(77, 1532, 1690, .62), mid: row(47, 590, 690),
+      ground: '#0f3b4b', water: '#1c5f8f', ripple: '#9fd3f0', front: '#0b3240',
+      hall: { brick: P1, brick2: '#2d6b84', roof: '#1b4c5f', trim: L, green: S, shut: S, win: L, red: '#174558', door: S, stair: '#1b4c5f', dark: P2 },
+      statue: { stone: '#2d6b84', stone2: '#4d8aa3', bronze: '#a9cfe0', bronze2: '#86b4c8' }, bridge: { steel: '#86b4c8', dark: '#1b4c5f', rail: '#eaf6fb', lamp: '#fff' },
+      onGround: '<path d="M1700 180H1920V220H1700Z" fill="#1c5f8f"/>' + boat(1764, 184, 1.12, S) + boat(1862, 187, 1.3, '#9fd3f0'),
+      onFront: '<path d="' + swell(207, 5, 120, 1920) + 'V220H0Z" fill="#1c5f8f"/><path d="' + swell(207, 5, 120, 1920) + '" fill="none" stroke="#9fd3f0" stroke-width="2.5" opacity=".7"/>' });
+  };
   function scene(id) { return SCENE[id] ? uri(svg(1920, 220, SCENE[id](), ' preserveAspectRatio="xMidYMax slice"')) : 'none'; }
 
   /* ================= Bewegende effecten (canvas) ================= */
@@ -585,11 +621,12 @@
 
   // Neemt de eigen opmaak van de pagina en zet alle huisstijlkleuren om naar de themakleuren. Zo loopt nooit iets uit de pas.
   var baseCss = null;
-  function recolor(t, skip) {
+  function recolor(t, skip, only) {
     if (baseCss === null) { baseCss = ''; var ss = document.querySelectorAll('style[data-base]'); for (var i = 0; i < ss.length; i++) baseCss += ss[i].textContent; }
     var c = t.tv, hex = { '#0f0833': c.deep, '#160b48': c.deep, '#1b0f52': c.deep, '#22155f': c.a, '#2c2068': c.b, '#3f327e': c.c, '#06a099': c.accent, '#5fe3d9': c.glow, '#b9b2e6': c.soft };
     var tri = { '27,15,82': c.deep, '44,32,104': c.b, '63,50,126': c.c, '6,160,153': c.accent, '123,107,224': c.glow };
     return baseCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{([^{}]*)\}/g, function (all, sel, body) {
+      if (only && !only.test(sel)) return '';
       if (skip && skip.test(sel)) return sel.indexOf('@') > -1 ? all : '';
       var alpha = /blob\.b/.test(sel) ? .4 : 1;
       var out = body.replace(/#[0-9a-f]{6}/gi, function (h) { return hex[h.toLowerCase()] || h; })
@@ -621,6 +658,11 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=swap'; document.head.appendChild(l); keep(l);
     return sel + '{font-family:Nunito,"Arial Rounded MT Bold",Montserrat,Arial,sans-serif;font-weight:900;letter-spacing:0}';
   }
+  // Roboto Condensed: het lettertype van wld.nl
+  function wldType(sel) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700;800&display=swap'; document.head.appendChild(l); keep(l);
+    return sel + '{font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif;font-weight:800;letter-spacing:0}';
+  }
   function neonBox(w, blur) { return '0 0 0 ' + w + 'px ' + NEON + ',0 0 ' + blur + 'px ' + rgba(NEON, .75) + ',inset 0 0 ' + blur + 'px ' + rgba(NEON, .28); }
 
   /* ----- TV-overlay (CasparCG kanaal 1). Het schermvullende nieuws blijft bewust in de vaste huisstijl. ----- */
@@ -629,7 +671,8 @@
     var stage = document.getElementById('stage'), bar = document.getElementById('bar'), card = document.getElementById('card');
     var c = t.tv, e = { w: 192, h: 46, n: 4, sag: 5, scale: .72, top: 8 };
     function g(ph) { return garland(id, { w: e.w, h: e.h, n: e.n, sag: e.sag, scale: e.scale, top: e.top, phase: ph }); }
-    style(recolor(t, /\.news|#debug/) +
+    var own = STATION ? get(STATION) : null; // de omroep zelf heeft een eigen stijl: dan ook het nieuws
+    style(recolor(t, /\.news|#debug/) + (own ? recolor(own, null, /\.news/) + wldType('.news-title,.news-badge,.news-count,.news-station b,.news-wx-temp,.news-wx-text,.news-wx-name,.news-wx-max') + '.news-badge{background:#fff;color:' + own.tv.a + ';letter-spacing:.02em}.news-title{border-left-color:' + own.tv.accent + '}.news-credit b{color:' + own.tv.a + '}' : '') +
       '.label,.shout-label,.nb-role{color:' + c.ink + '}.item .src{color:' + c.a + '}' +
       '.look-edge{position:absolute;left:0;right:0;top:-14px;height:46px;z-index:1;pointer-events:none}' +
       '.look-edge i{position:absolute;left:0;right:0;top:0;height:46px;background-repeat:repeat-x}' +
@@ -642,6 +685,8 @@
       '.social-wrap,.shout-wrap{z-index:2}.look-fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}' +
       (t.neon ? neonType('.nb-name,.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.np-title,.shout-text,.soon-text,.soon-time,.social-handle{text-shadow:0 0 14px rgba(255,79,176,.6);letter-spacing:.03em}.label{font-size:29px;text-shadow:none;letter-spacing:.04em;padding-left:26px;padding-right:26px}.np-title{line-height:1.3;margin-top:2px;padding:0 6px;margin-left:-6px}.shout-text{line-height:1.4}' +
         '.bar,.card,.soon,.nb{box-shadow:' + neonBox(3, 26) + ',0 14px 44px rgba(10,2,18,.5)}.shout,.social{border:3px solid ' + NEON + ';border-bottom:0}.card:before,.soon:before{display:none}.clock{border-right-color:' + NEON + '}' : '') +
+      (t.wld ? wldType('.nb-name,.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label,.item') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.item{font-weight:700;font-size:35px}.label{background:#fff;color:' + c.a + ';font-size:29px;padding:0 22px}.label svg{display:block;width:88px;height:48px}.item .src{font-family:Montserrat,Arial,sans-serif}' +
+        '.bar,.card,.soon,.nb{border-radius:10px}.bar .label{border-radius:10px 0 0 10px}.bar .scroller{border-radius:0 10px 10px 0}.shout,.social{border-radius:10px 10px 0 0}.np-title{font-size:42px}.nb-name{font-size:66px}.look-orn{left:-44px;top:-42px;width:96px;height:96px}' : '') +
       (t.sport ? sportType('.nb-name,.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0}.label{font-size:36px;letter-spacing:.02em}.np-title{line-height:1.2;font-size:44px}.shout-text{line-height:1.35}' +
         '.bar,.card,.soon,.nb{border-radius:4px;box-shadow:inset 0 -5px 0 ' + SPORT[0] + ',0 14px 38px rgba(2,12,16,.5)}.bar .label{border-radius:4px 0 0 4px}.bar .scroller{border-radius:0 4px 4px 0;box-shadow:inset 0 -5px 0 ' + SPORT[0] + '}.shout,.social{border-top:5px solid ' + SPORT[0] + '}.card:before{top:0;bottom:0;border-radius:4px 0 0 4px}.clock{border-right-color:' + SPORT[0] + '}.look-orn{left:-46px;top:-40px;width:88px;height:88px}' : '') +
       (t.cafe ? cafeType('.nb-name,.np-title,.shout-text,.soon-text,.soon-time,.social-handle,.label') + '.look-edge{display:none}.item,.clock,.label{padding-top:0}.sep{margin-top:0;background:' + CAFE.rose + '}.label,.shout-label,.nb-role{background:' + CAFE.esp + ';color:' + CAFE.cream + '}.label{font-size:25px;letter-spacing:.06em;padding:0 24px}.item{font-weight:700}' +
@@ -675,6 +720,8 @@
         '.s-program .big:before{content:"";position:absolute;left:-150px;top:-60px;width:330px;height:370px;background:' + uri(ornament(id)) + ' center / contain no-repeat}.s-program .when{margin-top:64px}' +
         '.np-title{line-height:1.3;max-height:232px;padding:0 10px;margin-left:-10px}.req-text .big{line-height:1.2}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700;text-shadow:none}.prog{letter-spacing:.03em}' +
         '.cover,.prow.own{box-shadow:' + neonBox(4, 30) + '}.look-top i{background-position:0 0}' : '') +
+      (t.wld ? wldType('.w-now h2,.w-temp,.w-max,.w-dname,.s-program .big,.np-title,.req-text .big,.sched h2,.dayview h2,.up h2,.up-title,.ptitle,.custom .big,.greet .g-name,.prog') + '.look-wall{position:absolute;left:0;top:0;width:1920px;height:1080px;background:' + wldWall() + '}.blob.a{opacity:.3}' +
+        '.station svg{display:block;width:166px;height:90px}.prog{font-size:46px}.station.logo+.prog:not(:empty){margin:0 0 0 34px;padding-left:34px;border-left:4px solid ' + c.accent + ';line-height:1.9}.head>div:first-child{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center}.station:not(.logo){margin-right:28px}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700}.ptitle{font-size:44px}.cover{border-radius:14px}.prow,.w-day{border-radius:14px}.qr-hint,.qr-fallback{color:' + c.a + '}.dots i.on{background:' + c.accent + '}.chip.live,.pbadge{color:#fff}' : '') +
       (t.sport ? sportType('.w-now h2,.w-temp,.w-max,.s-program .big,.np-title,.req-text .big,.sched h2,.dayview h2,.up h2,.custom .big,.greet .g-name,.prog') + '.look-wall{position:absolute;left:0;top:0;width:1920px;height:1080px;background:' + slants() + '}' + plate('.s-program .big', c, 12) +
         '.s-program .big{display:inline-block;font-size:190px;line-height:1.05;white-space:nowrap;letter-spacing:0;padding:22px 80px 34px 250px;margin-left:70px;color:#fff}' +
         '.s-program .big:before{content:"";position:absolute;left:42px;top:50%;width:186px;height:186px;margin-top:-99px;background:' + uri(svg(100, 100, '<g transform="translate(50 50) rotate(14)">' + ball(46) + '</g>')) + ' center / contain no-repeat}.s-program .when{margin-top:66px}' +
@@ -684,7 +731,7 @@
         '.s-program{margin-top:-30px}.s-program .big{position:relative;width:860px;margin:0 auto;padding-top:216px;font-size:92px;line-height:1.12;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:' + CAFE.gold + ';background:linear-gradient(' + CAFE.gold + ',' + CAFE.gold + ') 40px 435px / 100px 5px no-repeat,linear-gradient(' + CAFE.gold + ',' + CAFE.gold + ') 720px 435px / 100px 5px no-repeat}.s-program .big::first-line{font-size:148px;letter-spacing:.14em;color:' + CAFE.esp + '}' +
         '.s-program .big:before{content:"";position:absolute;left:50%;top:0;width:270px;height:210px;margin-left:-135px;background:' + emblem(CAFE.esp, CAFE.gold) + ' center / contain no-repeat}.s-program .when{margin-top:14px;font-size:40px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93300f}.s-program .where{font-size:34px;margin-top:8px}.chip{margin-top:20px;font-size:30px;padding:12px 34px}.chip.live,.pbadge{color:#fff}' +
         '.np-title{line-height:1.15;max-height:212px}.dayview h2 small{font-family:Montserrat,Arial,sans-serif;font-weight:700}.qr-hint,.qr-fallback{color:' + CAFE.esp + '}.cover{border-radius:40px;box-shadow:0 0 0 12px #fff8ee,0 26px 60px rgba(74,46,27,.35)}.eq i:nth-child(2),.dots i.on{background:' + CAFE.rose + '}.greet:before{background:' + CAFE.rose + '}.greet-wrap{background:rgba(35,21,12,.66)}.dots i{background:' + rgba(CAFE.esp, .32) + ';box-shadow:0 0 0 2px rgba(255,248,238,.6)}.dots i.on{background:' + CAFE.rose + '}' : ''));
-    keep(el('look-scene', stage, true)); if (t.neon || t.sport || t.cafe) keep(el('look-wall', stage, true));
+    keep(el('look-scene', stage, true)); if (t.neon || t.sport || t.cafe || t.wld) keep(el('look-wall', stage, true));
     if (fx) canvasIn(stage, 1920, 1080, t.fx, t.fx === 'fireworks' ? 60 : t.fx === 'sun' ? 34 : 80, 'look-fx', t.fxColors);
     // volgorde: achtergrondvlekken, decor, effect, inhoud
     var blobs = stage.querySelectorAll('.blob'); for (var i = blobs.length - 1; i >= 0; i--) stage.insertBefore(blobs[i], stage.firstChild);
@@ -716,12 +763,13 @@
       '.hero,.lock-hero{position:relative;overflow:hidden;padding-top:46px}.hero{padding-bottom:118px}.lock-hero{padding-bottom:128px;padding-top:70px}.lock-hero>*{position:relative;z-index:1}' +
       '.look-top{position:absolute!important;left:0;right:0;top:0;height:52px;z-index:0!important;pointer-events:none}.look-top i{position:absolute;left:0;right:0;top:0;height:52px;background-repeat:repeat-x;background-position:top center}' +
       '.look-top .g0{background-image:' + g(t.blink ? 0 : null) + '}' + (t.blink ? '.look-top .g1{background-image:' + g(1) + '}' + twinkle('lookTw') + '@media (prefers-reduced-motion:no-preference){.look-top .g0{animation:lookTw 3s ease-in-out infinite}.look-top .g1{animation:lookTw 3s ease-in-out -1.5s infinite}}' : '') +
-      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', pasen: '#4f9a3c', sinterklaas: '#2b060d', voetbal: '#17813a', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a', purmission: '#12051c', purmerendsport: '#c9500f', koffielokaal: '#4a2e1b' })[id] + '}' +
+      '.look-scene{position:absolute!important;left:0;right:0;bottom:44px;height:64px;z-index:0!important;background:' + scene(id) + ' center bottom / auto 64px repeat-x;pointer-events:none}.look-scene:after{content:"";position:absolute;left:0;right:0;top:100%;height:50px;background:' + ({ kerst: 'linear-gradient(#dcebf1,var(--bg))', pasen: '#4f9a3c', sinterklaas: '#2b060d', voetbal: '#17813a', oudennieuw: '#0e1336', winter: 'linear-gradient(#ffffff,var(--bg))', lente: '#478f2d', koningsdag: '#6e2a05', zomer: '#0a6a86', herfst: '#3b1c0a', purmission: '#12051c', purmerendsport: '#c9500f', koffielokaal: '#4a2e1b', wld: '#1c5f8f' })[id] + '}' +
       '.look-fx{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none}' +
       '.now-card{position:relative}.look-orn{position:absolute;left:-9px;top:-17px;width:38px;height:38px;pointer-events:none;-webkit-filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.look-orn svg{width:100%;height:100%;display:block}' +
       (t.neon ? neonType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + bricks() + ' 0 0 / 84px 42px;pointer-events:none}' +
         '.hero h1{display:inline-block;position:relative;font-size:clamp(1.7rem,8.4vw,2.5rem);line-height:1.3;margin:20px 0 12px 32px;padding:3px 18px 4px 46px;border-radius:13px;box-shadow:' + neonBox(3, 18) + '}' +
         '.hero h1:before{content:"";position:absolute;left:-40px;top:50%;width:92px;height:102px;margin-top:-53px;background:' + uri(ornament(id)) + ' center / contain no-repeat}' : '') +
+      (t.wld ? wldType('.hero h1,.lock-hero h1') + '.hero h1{font-size:clamp(2rem,9vw,2.9rem);line-height:1.08}.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + wldWall() + ' center / cover no-repeat;pointer-events:none}.station{font-size:0;gap:0}.station-dot{display:none}.station:before{content:"";width:92px;height:50px;background:' + uri(logo('#fff')) + ' center / contain no-repeat}' : '') +
       (t.sport ? sportType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + slants() + ' center / cover no-repeat;pointer-events:none}' + plate('.hero h1', c, 4) +
         '.hero h1{display:inline-block;font-size:clamp(1.9rem,9vw,2.9rem);line-height:1;max-width:calc(100% - 34px);margin:20px 0 18px 16px;padding:12px 20px 16px 78px;color:#fff}' +
         '.hero h1:before{content:"";position:absolute;left:14px;top:50%;width:56px;height:56px;margin-top:-30px;background:' + uri(svg(100, 100, '<g transform="translate(50 50) rotate(14)">' + ball(46) + '</g>')) + ' center / contain no-repeat}' : '') +
@@ -731,7 +779,7 @@
         '.hero h1:before{content:"";position:absolute;left:0;top:0;width:118px;height:92px;background:var(--emb) center / contain no-repeat}' : ''));
     function mount() {
       var hero = document.querySelector('.hero, .lock-hero'); if (!hero || root.getAttribute('data-look') !== id) return;
-      keep(el('look-scene', hero, true)); if (t.neon || t.sport || t.cafe) keep(el('look-wall', hero, true));
+      keep(el('look-scene', hero, true)); if (t.neon || t.sport || t.cafe || t.wld) keep(el('look-wall', hero, true));
       if (fx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         var w = Math.max(320, hero.offsetWidth || 390), h = hero.offsetHeight || 260;
         canvasIn(hero, w, h, t.fx, Math.round(Math.min(70, w / (t.fx === 'sun' ? 22 : 11))), 'look-fx', t.fxColors);
@@ -752,16 +800,21 @@
   }
 
   // Alleen opnieuw opbouwen als er echt iets verandert. ?look=<id> in het adres wint (voorbeelden in de beheerpagina).
-  var m = location.search.match(/[?&]look=([\w-]+)/), FORCED = m ? m[1] : null, current = null;
+  var m = location.search.match(/[?&]look=([\w-]+)/), FORCED = m ? m[1] : null, current = null, STATION = '';
   function use(kind, look) {
-    var id = get(FORCED || (look && look.id)).id, fx = !!(look && look.fx), key = id + '|' + fx;
-    if (key === current) return; current = key;
+    var id = get(FORCED || (look && look.id)).id, fx = !!(look && look.fx), stn = FORCED ? (get(FORCED).station ? FORCED : '') : (look && look.station) || '', key = id + '|' + fx + '|' + stn;
+    if (key === current) return; current = key; STATION = stn;
     ({ app: app, tv: tv, studio: studio })[kind](id, fx);
   }
   // Het programma waarvan nu de look aan staat (of null): de pagina's tonen dan die naam
   function show() { return current === null ? null : get(current.split('|')[0]).show || null; }
-  window.RadioThemes = { list: THEMES, show: show, get: get, use: use, thumb: thumb };
+  // De omroep: naam, korte naam en slogan. `logo` alleen als het thema van de omroep zelf in beeld is.
+  function station() {
+    var s = STATION ? get(STATION).station : { name: 'RTV Purmerend', short: 'RTV Purmerend', line: 'Lokale radio en televisie' };
+    return { name: s.name, short: s.short, line: s.line, logo: !!s.logo && !!current && current.split('|')[0] === STATION };
+  }
+  window.RadioThemes = { list: THEMES, show: show, station: station, logo: logo, get: get, use: use, thumb: thumb };
   // Luisterapp: de server zet het thema al in <html>, zodat er geen flits van de gewone kleuren is
   var h = document.documentElement;
-  if (h.getAttribute('data-page') === 'app') use('app', { id: h.getAttribute('data-look') || 'standaard', fx: h.getAttribute('data-look-fx') === '1' });
+  if (h.getAttribute('data-page') === 'app') use('app', { id: h.getAttribute('data-look') || 'standaard', fx: h.getAttribute('data-look-fx') === '1', station: h.getAttribute('data-station') || '' });
 })();

@@ -229,7 +229,7 @@
     <div class="news-body" id="newsBody"></div>
     <div class="news-head">
       <div class="news-badge" id="newsBadge">NIEUWS</div>
-      <div class="news-station"><b>RTV Purmerend</b><span id="newsDate"></span></div>
+      <div class="news-station"><b id="newsStation">RTV Purmerend</b><span id="newsDate"></span></div>
     </div>
     <div class="news-count" id="newsCount"></div>
     <div class="news-foot"><span id="newsProgress"></span></div>
@@ -479,12 +479,21 @@
     var barOn = B.on || T.bar.className.indexOf(' on') > -1;
     NB.el.style.bottom = (barOn ? 176 : 64) + (S.on ? 104 : 0) + (SH.on ? SH.el.offsetHeight + 16 : 0) + 'px';
   }
-  function lookApply(l) { if (window.RadioThemes) RadioThemes.use('tv', l); }
+  function lookApply(l) {
+    if (!window.RadioThemes) return;
+    RadioThemes.use('tv', l);
+    document.getElementById('newsStation').textContent = RadioThemes.station().name;
+  }
+  function labelApply(txt, shw) { // de vaste omroepnaam wordt bij WLD het logo; eigen tekst blijft eigen tekst
+    var st = window.RadioThemes ? RadioThemes.station() : null, std = /^\s*rtv purmerend\s*$/i.test(txt || '');
+    var html = txt && shw ? esc(shw.name) : std && st && st.logo ? RadioThemes.logo('#0d3747') : esc(std && st ? st.name : txt || '');
+    if (html !== T.labelHtml) { T.labelHtml = html; T.label.innerHTML = html; }
+  }
 
   function tickerApply(d) {
     lookApply(d.look);
     var shw = window.RadioThemes && RadioThemes.show();
-    T.label.textContent = d.label && shw ? shw.name : d.label || '';
+    labelApply(d.label, shw);
     T.label.parentNode.style.display = d.label ? '' : 'none';
     T.clock.className = d.showClock ? 'clock' : 'clock off';
     T.speed = d.speed || 110;
@@ -671,7 +680,7 @@
   };
   window.stop = function () { T.override = false; tickerApplyVisible(); S.suppressed = true; brkApply(B.data); soonApply(ST.data); socialApply(S.data); nbApply(NB.data); N.suppressed = true; npHide(); if (NW.active) { NW.stopped = true; newsHide(); } };
   window.next = function () { N.suppressed = false; npShow(true); };
-  window.update = function (data) { try { var d = JSON.parse(data); if (d.label !== undefined) T.label.textContent = d.label; } catch (e) {} };
+  window.update = function (data) { try { var d = JSON.parse(data); if (d.label !== undefined) { T.labelHtml = null; T.label.textContent = d.label; } } catch (e) {} };
   window.remove = function () { window.stop(); };
 
   // voor testen

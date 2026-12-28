@@ -1046,6 +1046,24 @@
             <button class="btn ghost sm" id="stAddSlide" style="margin-top:10px">+ Eigen dia</button>
           </section>
 
+          <section class="card" id="ceCard">
+            <div class="card-head"><h2>Tekst midden in beeld</h2><span class="small muted" id="ceSaved" role="status"></span></div>
+            <p class="small muted" style="margin:0 0 10px">Dit staat groot op de dia "Programma of omroep". Tijdens een programma met een eigen thema staat daar altijd dat programma.</p>
+            <div class="seg" role="radiogroup" aria-label="Wat staat er midden in beeld">
+              <input type="radio" name="ceMode" id="ce-auto" value="auto"><label for="ce-auto">Automatisch</label>
+              <input type="radio" name="ceMode" id="ce-station" value="station"><label for="ce-station">De omroep</label>
+              <input type="radio" name="ceMode" id="ce-program" value="program"><label for="ce-program">Mijn programma</label>
+              <input type="radio" name="ceMode" id="ce-custom" value="custom"><label for="ce-custom">Eigen tekst</label>
+            </div>
+            <p class="small muted" style="margin-top:8px" id="ceHelp"></p>
+            <div class="row">
+              <div id="ceTitleWrap"><label for="ceTitle">Grote tekst</label><input id="ceTitle" maxlength="60"></div>
+              <div id="ceLineWrap"><label for="ceLine">Regel eronder <span class="opt">(optioneel)</span></label><input id="ceLine" maxlength="120"></div>
+              <div><label for="ceHead">Linksboven <span class="opt">(leeg = automatisch)</span></label><input id="ceHead" maxlength="50"></div>
+            </div>
+            <label class="switch" id="ceCountWrap"><input type="checkbox" id="ceCount"> Aftellen tot de volgende uitzending</label>
+          </section>
+
           <div class="tv-grid">
             <section class="card">
               <div class="card-head"><h2>Groet op het scherm</h2><span class="small muted" id="stGreetStatus" role="status"></span></div>
@@ -2659,13 +2677,33 @@ function renderStudio() {
   document.querySelectorAll('[name=stSchedMode]').forEach(r => r.checked = r.value === (s.scheduleMode || 'sequence'));
   $('#stSchedDays').value = s.scheduleDays || 7; $('#stSkipEmpty').checked = s.skipEmptyDays !== false;
   $('#stGSec').value = s.greetingSeconds;
+  renderCenter();
   stSlides = (s.slides || []).map(x => ({ ...x }));
   drawSlides();
 }
 
+// ---- Tekst midden in beeld ----
+const CE_HELP = { auto: 'Bij het thema Streekomroep WLD staat het logo van WLD in beeld. Bij de andere thema\'s je programma.', station: 'De naam van de omroep, of het logo bij WLD. Laat de regel leeg voor de vaste slogan.', program: 'De naam, dag en tijd van je eigen programma, met aftellen. Die pas je aan bij Instellingen Website.', custom: 'Typ zelf wat er in beeld staat.' };
+function renderCenter() {
+  const s = data.settings.studio, c = s.center; if (!c) return;
+  if ($('#ceCard').contains(document.activeElement) && document.activeElement.type !== 'radio') return; // niet tijdens het typen
+  $('#ce-' + c.mode).checked = true;
+  $('#ceTitle').value = c.title; $('#ceLine').value = c.line; $('#ceHead').value = s.headText || ''; $('#ceCount').checked = c.countdown;
+  showCenter(c.mode);
+}
+function showCenter(mode) { $('#ceHelp').textContent = CE_HELP[mode]; $('#ceTitleWrap').hidden = $('#ceCountWrap').hidden = mode !== 'custom'; $('#ceLineWrap').hidden = mode === 'program' || mode === 'auto'; }
+async function saveCenter() {
+  const mode = document.querySelector('[name=ceMode]:checked').value; showCenter(mode);
+  if (mode === 'custom' && !$('#ceTitle').value.trim()) { $('#ceSaved').textContent = 'Typ eerst de grote tekst'; $('#ceTitle').focus(); return; }
+  const r = await api('/api/admin/studio', 'POST', { center: { mode, title: $('#ceTitle').value, line: $('#ceLine').value, countdown: $('#ceCount').checked }, headText: $('#ceHead').value });
+  if (r.error) return alert(r.error);
+  data.settings.studio = r.studio; $('#ceSaved').textContent = 'Opgeslagen ✓'; clearTimeout(saveCenter.t); saveCenter.t = setTimeout(() => $('#ceSaved').textContent = '', 2000);
+}
+$('#ceCard').addEventListener('change', saveCenter);
+
 // ---- Dia's: volgorde, aan/uit, eigen dia's ----
 const SLIDE_INFO = {
-  program: ['📻', 'Programma', 'Thomas In De Middag, elke zaterdag 12–14 op RTV Purmerend, met aftellen of "nu live"'],
+  program: ['📻', 'Programma of omroep', 'De tekst uit "Tekst midden in beeld", hieronder'],
   nowplaying: ['🎵', 'Nu op de radio', 'Hoes, titel, artiest en voortgang (alleen als er een nummer bekend is)'],
   request: ['📱', 'Vraag je plaat aan', 'Met QR-code naar de app'],
   schedule: ['📅', 'Programmering RTV Purmerend', 'Eén dia per dag, uit je eigen weekschema (Programmering)'],

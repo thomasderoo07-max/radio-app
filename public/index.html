@@ -255,6 +255,8 @@ async function refresh() {
     if (infoRes.status === 401) { location.reload(); return; } // app is (opnieuw) afgeschermd met een wachtwoord
     const info = await infoRes.json();
     streamUrl = info.streamUrl;
+    // Andere omroepnaam gekozen: pagina opnieuw laden, maar nooit terwijl iemand luistert
+    if (!playing && !/[?&]look=/.test(location.search) && ((info.look || {}).station || '') !== (document.documentElement.dataset.station || '')) { location.reload(); return; }
     RadioThemes.use('app', info.look);
     renderContact(info.contact || {});
     program = info.program || null;

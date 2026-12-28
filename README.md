@@ -140,6 +140,8 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 - **Voorbeeld via de link:** `?look=kerst` achter `/`, `/tv/overlay?preview=look&look=kerst` of `/tv/studio`.
 - Kleuren en decor staan in `public/themes.js`. Het schermvullende nieuws en "Laatste nieuws" houden hun eigen kleuren.
 
+**Streekomroep WLD:** dit thema gebruikt de kleuren, het lettertype en het logo van wld.nl. Zolang het gekozen is, heet de omroep overal "Streekomroep WLD": in de luisterapp, op TV (ook bij het nieuws) en op de studioschermen, ook tijdens een programma met een eigen look. Onder Studio Vormgeving → **Tekst midden in beeld** kies je wat er groot op het studioscherm staat: de omroep, je programma of een eigen tekst.
+
 ## Laatste nieuws, Straks, verjaardagen en verslag
 
 - **Laatste nieuws** (TV Vormgeving): rode balk over de tickertape, met een tijd of tot je hem weghaalt.

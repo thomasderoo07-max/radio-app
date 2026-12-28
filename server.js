@@ -81,7 +81,7 @@ db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend
 // Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
 db.settings.look = { mode: 'standaard', fxApp: true, fxStudio: true, fxTv: false, ...(db.settings.look || {}) };
 db.settings.look.programs = { purmission: false, purmerendsport: false, koffielokaal: false, ...(db.settings.look.programs || {}) };
-const LOOKS = ['standaard', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission', 'purmerendsport', 'koffielokaal'];
+const LOOKS = ['standaard', 'wld', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission', 'purmerendsport', 'koffielokaal'];
 // Programma's met een eigen look (zie themes.js): gaat vanzelf aan zolang het programma volgens de programmering bezig is.
 const PROGRAM_LOOKS = { purmission: { name: 'Purmission', match: /purmission/i }, purmerendsport: { name: 'Purmerend Sport', match: /purmerend\s*sport/i }, koffielokaal: { name: 'Koffie Lokaal', match: /koffie\s*lokaal/i } };
 const LOOK_DATES = [ // [van, t/m, thema] als maand-dag
@@ -125,7 +125,9 @@ function programLookInfo() { // voor de beheerpagina: wanneer staat het in de pr
   return Object.entries(PROGRAM_LOOKS).map(([id, p]) => ({ id, on: !!db.settings.look.programs[id], live: programLook() === id,
     times: days.flatMap(d => d.items.map((x, i) => ({ x, end: x.end || d.items[i + 1]?.time || '' })).filter(({ x }) => p.match.test(x.title)).map(({ x, end }) => ({ day: d.label.split(' ')[0], time: x.time, end }))) }));
 }
-const lookFor = where => ({ id: activeLook(), fx: !!db.settings.look[where] });
+const STATIONS = { wld: { name: 'Streekomroep WLD', site: 'https://wld.nl' } }; // thema's waarmee ook de naam van de omroep verandert (zie themes.js)
+const stationNow = () => STATIONS[currentLook()] ? currentLook() : '';
+const lookFor = where => ({ id: activeLook(), fx: !!db.settings.look[where], station: stationNow() });
 // Spamfilter voor aanvragen en tips. 0 = geen limiet.
 db.settings.spam = { requestsPerHour: 3, tipsPerHour: 3, birthdaysPerHour: 3, words: [], ...(db.settings.spam || {}) };
 delete db.settings.companionKey; // Stream Deck-koppeling is verwijderd (zie commit ce258e6)
@@ -152,6 +154,9 @@ db.settings.studio = {
   qrUrl: '',              // leeg = het adres van deze app
   scheduleDays: 7,        // hoeveel dagen vooruit in de programmering
   scheduleMode: 'sequence', // 'sequence' = alle dagen achter elkaar, 'round' = één dag per ronde
+  // Tekst midden in beeld op de dia 'Programma'. mode: 'auto' = bij WLD de omroep, anders je programma; 'program', 'station' of 'custom' (title + line)
+  center: { mode: 'auto', title: '', line: '', countdown: false },
+  headText: '',           // tekst linksboven; leeg = automatisch
   skipEmptyDays: true,    // dagen zonder programma's overslaan
   ...(db.settings.studio || {}),
 };
@@ -625,8 +630,9 @@ function serveStatic(req, res, pathname) {
     if (err) return send(res, 404, { error: 'Niet gevonden' });
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
     if (pathname === '/index.html' || pathname === '/lock.html') { // thema meteen meegeven: geen flits van de gewone kleuren
-      const l = lookFor('fxApp');
-      data = data.toString('utf8').replace('data-page="app"', `data-page="app" data-look="${l.id}" data-look-fx="${l.fx ? 1 : 0}"`);
+      const l = lookFor('fxApp'), force = (/[?&]look=([\w-]+)/.exec(req.url) || [])[1], st = force ? (STATIONS[force] ? force : '') : l.station; // ?look= is een voorbeeld in de beheerpagina
+      data = data.toString('utf8').replace('data-page="app"', `data-page="app" data-look="${l.id}" data-look-fx="${l.fx ? 1 : 0}" data-station="${st}"`);
+      if (st) data = data.replace(/RTV Purmerend/g, STATIONS[st].name).replace('href="https://rtvpurmerend.nl"', `href="${STATIONS[st].site}"`).replace('/img/lockscreen.png', `/img/lockscreen-${st}.png`);
     }
     res.end(data);
   });
@@ -1300,7 +1306,7 @@ function studioPayload() {
   return {
     programName: db.settings.programName, tagline: db.settings.tagline, schedule: db.settings.schedule,
     onAir: isOnAir() || (st.onAir === 'auto' && !!programLook()), onAirMode: st.onAir, look: lookFor('fxStudio'),
-    show: { clock: st.showClock },
+    show: { clock: st.showClock }, center: st.center, headText: st.headText, nowProgram: (currentProgram().current || {}).title || '',
     slideSeconds: st.slideSeconds, jumpToNowPlaying: st.jumpToNowPlaying, qrUrl: st.qrUrl.trim(),
     slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
     track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
@@ -1730,6 +1736,12 @@ const server = http.createServer(async (req, res) => {
         if (b.scheduleDays !== undefined) st.scheduleDays = Math.max(1, Math.min(7, Math.round(Number(b.scheduleDays) || 7)));
         if (['sequence', 'round'].includes(b.scheduleMode)) st.scheduleMode = b.scheduleMode;
         if (b.skipEmptyDays !== undefined) st.skipEmptyDays = !!b.skipEmptyDays;
+        if (b.center && typeof b.center === 'object') {
+          const c = b.center;
+          st.center = { mode: ['auto', 'program', 'station', 'custom'].includes(c.mode) ? c.mode : st.center.mode, title: c.title === undefined ? st.center.title : clean(c.title, 60),
+            line: c.line === undefined ? st.center.line : clean(c.line, 120), countdown: c.countdown === undefined ? st.center.countdown : !!c.countdown };
+        }
+        if (b.headText !== undefined) st.headText = clean(b.headText, 50);
         if (b.qrUrl !== undefined) st.qrUrl = /^https?:\/\//i.test(String(b.qrUrl).trim()) || !String(b.qrUrl).trim() ? clean(b.qrUrl, 300) : st.qrUrl;
         if (Array.isArray(b.slides)) { // volgorde, aan/uit en eigen dia's
           const builtinIds = BUILTIN_SLIDES.map(s => s.id);
