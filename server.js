@@ -1197,7 +1197,7 @@ async function getJson(url) {
 const isNum = v => typeof v === 'number' && isFinite(v);
 async function refreshWeather() {
   const [st, fc] = await Promise.allSettled([
-    getJson('https://www.meteopurmerend.nl/weer/api.php?type=live'),
+    getJson('https://meteopurmerend.nl/weer/api.php?type=live'),
     getJson('https://api.open-meteo.com/v1/forecast?latitude=52.49&longitude=4.93&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&timezone=Europe%2FAmsterdam&forecast_days=5'),
   ]);
   if (fc.status !== 'fulfilled' || !fc.value.current || !fc.value.daily) return console.warn('Weer ophalen mislukt:', fc.reason ? fc.reason.message : 'onvolledig antwoord');
