@@ -155,10 +155,6 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 - **Naambalk voor gasten:** naam en functie linksonder in de overlay (`/tv/overlay` en `/tv/ticker`), te bedienen in TV Vormgeving.
 - **Draaiboek:** per uitzending onderwerpen, gasten, tijden en notities. Wie ook toegang heeft tot TV Vormgeving, zet van daaruit "Straks" en de naambalk in beeld. Het is een eigen onderdeel in de accountrechten.
 
-## Stream Deck via Bitfocus Companion
-
-In Beheer → Instellingen Website → **Stream Deck (Companion)** zet het hoofdaccount de koppeling aan. Daar staan ook de stappen en alle opdrachten. Companion gebruikt de module *Generic HTTP* met als Base URL `https://<app>/api/companion/<sleutel>/`. Opdrachten zijn bijvoorbeeld `nieuws/wissel`, `tickertape/wissel` en `naambalk/1`. `lampje/<naam>` geeft een PNG (rood = in beeld, anders doorzichtig) en `status` geeft alles als JSON. De sleutel bedient alleen de vormgeving en is op elk moment te vervangen of uit te zetten.
-
 ## Wachtwoord op de luisterapp
 
 Onder **Instellingen Website → Wachtwoord op de app** kun je de luisterapp afschermen met één gedeeld wachtwoord (minimaal 4 tekens). Luisteraars zien dan eerst een inlogscherm (`lock.html`) en blijven daarna 90 dagen ingelogd op dat apparaat. Alleen de app zelf (`/`) en de bijbehorende API's (`/api/info`, `/api/search`, `/api/requests`, `/api/tips`) zitten achter het slot; de TV-graphics, AerOn en het beheer werken gewoon. Wie in het beheer is ingelogd, komt er altijd in. Het wachtwoord wordt als scrypt-hash bewaard in `site-lock.json` op het volume; een nieuw wachtwoord logt alle luisteraars uit.

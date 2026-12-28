@@ -325,10 +325,6 @@
     .fd-add input { width: 100%; }
     .fd-add label { margin-top: 8px; }
     input[type=range] { padding: 0; background: transparent; accent-color: var(--accent); }
-    .cp-table { width: 100%; border-collapse: collapse; font-size: .92rem; } .cp-table th { text-align: left; font-size: .78rem; color: var(--muted); padding: 6px 10px 6px 0; }
-    .cp-table td { padding: 7px 10px 7px 0; border-top: 1px solid var(--line); } .cp-table td:first-child { font-weight: 600; } .cp-table .cp-grp td { border-top: 0; padding-top: 18px; font-weight: 800; color: var(--teal-ink); }
-    .cp-copy { font: 600 .85rem ui-monospace, Consolas, monospace; text-align: left; border: 0; border-radius: 8px; padding: 7px 10px; background: var(--surface-2); color: var(--text); cursor: pointer; overflow-wrap: anywhere; } .cp-copy:hover { color: var(--accent); }
-    @media (max-width: 620px) { .cp-table, .cp-table tbody, .cp-table tr, .cp-table td { display: block; } .cp-table thead { display: none; } .cp-table td { border-top: 0; padding: 3px 0; } .cp-table tr { border-top: 1px solid var(--line); padding: 8px 0; } }
     .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .copy-row code { flex: 1; min-width: 0; padding: 9px 12px; font-size: .85rem; }
     /* ---------- Studio Vormgeving ---------- */
@@ -1361,30 +1357,6 @@
             <p class="small muted" style="margin-top:6px">Een nieuw wachtwoord vraagt iedereen opnieuw in te loggen. Het wachtwoord wordt veilig versleuteld opgeslagen en is daarna niet meer terug te lezen.</p>
           </section>
 
-          <!-- Stream Deck via Companion (alleen het hoofdaccount) -->
-          <section class="card" id="cpCard" hidden>
-            <div class="card-head"><h2>Stream Deck (Companion)</h2><span class="conn" id="cpStatus"></span></div>
-            <p class="small muted" style="margin:0 0 12px">Bedien de vormgeving met knoppen op je Stream Deck, via Bitfocus Companion.</p>
-            <div class="actions" style="margin:0"><button class="btn sm" id="cpNew" type="button">Koppeling aanzetten</button><button class="btn ghost sm" id="cpOff" type="button" hidden>Koppeling uitzetten</button></div>
-            <div id="cpBody" hidden>
-              <h3 class="tk-sub" style="margin:20px 0 0">Eén keer instellen</h3>
-              <ol class="steps">
-                <li>Open Companion en ga naar <b>Connections</b>. Zoek op <b>Generic HTTP</b> en voeg die toe.</li>
-                <li>Plak dit adres bij <b>Base URL</b> en sla op:
-                  <div class="copy-row"><code id="cpUrl"></code><button class="btn ghost sm" data-copy="cpUrl" type="button">Kopiëren</button></div>
-                  <p class="small muted" style="margin-top:6px">In dit adres zit een geheime sleutel. Wie hem heeft, kan de vormgeving bedienen. Deel ook een export van Companion dus niet zomaar.</p></li>
-              </ol>
-              <h3 class="tk-sub" style="margin:20px 0 0">Per knop</h3>
-              <ol class="steps">
-                <li>Ga naar <b>Buttons</b>, kies een lege knop en maak er een gewone knop van (<b>Regular button</b>). Typ de tekst voor op de knop.</li>
-                <li>Kies bij <b>Press actions</b> de actie <b>GET</b> van Generic HTTP. Plak bij <b>URI</b> de opdracht uit de lijst hieronder. De overige velden blijven leeg.</li>
-                <li>Wil je dat de knop rood wordt zolang iets in beeld staat? Voeg bij <b>Feedbacks</b> dan <b>Image from URL</b> toe. Plak bij <b>URI</b> het lampje uit de lijst en zet <b>Poll Interval</b> op <code>2000</code>.</li>
-              </ol>
-              <h3 class="tk-sub" style="margin:20px 0 6px">Opdrachten <span class="small muted" id="cpMsg" role="status" style="font-weight:500">Klik om te kopiëren</span></h3>
-              <table class="cp-table"><thead><tr><th>Knop</th><th>Opdracht (GET)</th><th>Lampje (Image from URL)</th></tr></thead><tbody id="cpList"></tbody></table>
-            </div>
-          </section>
-
           <!-- Back-ups (alleen het hoofdaccount) -->
           <section class="card" id="bkCard" hidden>
             <div class="card-head"><h2>Back-ups</h2><span class="small muted" id="bkMsg" role="status"></span></div>
@@ -1513,7 +1485,7 @@ function applyPerms(me) {
   });
   $('#sideUser').hidden = !me;
   if (me) $('#sideUser').innerHTML = `Ingelogd als <b>${esc(me.username)}</b>${me.admin ? ' · beheerder' : ''}`;
-  $('#accCard').hidden = $('#cpCard').hidden = $('#bkCard').hidden = !(me && me.admin);
+  $('#accCard').hidden = $('#bkCard').hidden = !(me && me.admin);
   // Snelknoppen op Home die bij andere onderdelen horen
   document.body.classList.toggle('no-tv', !allowed('tv'));
   showView();
@@ -1556,7 +1528,7 @@ async function load() {
   try { data = await api('/api/admin/data'); } catch { return; }
   $('#login').hidden = true; $('#app').hidden = false;
   const permKey = JSON.stringify(data.me || null);
-  if (permKey !== load.permKey) { load.permKey = permKey; applyPerms(data.me); setTimeout(maybeReport, 0); if (data.me && data.me.admin) { loadAccounts(); loadBackups(); loadCompanion(); } }
+  if (permKey !== load.permKey) { load.permKey = permKey; applyPerms(data.me); setTimeout(maybeReport, 0); if (data.me && data.me.admin) { loadAccounts(); loadBackups(); } }
   render();
   if (allowed('tv')) loadNews();
 }
@@ -2008,40 +1980,6 @@ $('#rdNewForm').addEventListener('submit', async e => {
   const r = await rdPost({ create: { date: $('#rdDate').value, program, start: $('#rdStart').value, end: $('#rdEnd').value, copyFrom: $('#rdCopy').value } });
   if (!r.error) { e.target.reset(); $('#rdNew').hidden = true; rdSelect(r.id); }
 });
-
-// ---------- Stream Deck via Companion (alleen hoofdaccount) ----------
-let cp = null;
-async function loadCompanion(body) {
-  let r; try { r = await api('/api/admin/companion', body ? 'POST' : 'GET', body); } catch { return; }
-  if (r.error) return alert(r.error);
-  cp = r; renderCompanion();
-}
-function renderCompanion() {
-  const on = !!cp.key;
-  $('#cpStatus').className = 'conn ' + (on ? 'ok' : ''); $('#cpStatus').textContent = on ? 'Aan' : 'Uit';
-  $('#cpNew').textContent = on ? 'Nieuwe sleutel maken' : 'Koppeling aanzetten'; $('#cpNew').className = on ? 'btn ghost sm' : 'btn sm';
-  $('#cpOff').hidden = $('#cpBody').hidden = !on;
-  $('#cpUrl').textContent = `${location.origin}/api/companion/${cp.key}/`;
-  const names = cp.names.slice(0, 8), slots = names.length ? names : ['eerste naam uit je lijst'];
-  const groups = [
-    ['Nieuws-headlines', [['Headlines starten of stoppen', 'nieuws/wissel', 'lampje/nieuws'], ['Volgende headline', 'nieuws/volgende', ''], ...cp.sources.map(s => [`Alleen ${s.name}`, `nieuws/wissel/${s.id}`, `lampje/nieuws/${s.id}`])]],
-    ['Tickertape en pop-ups', [['Tickertape aan of uit', 'tickertape/wissel', 'lampje/tickertape'], ['Laatste nieuws aan of uit', 'laatstenieuws/wissel', 'lampje/laatstenieuws'], ['Social pop-up aan of uit', 'social/wissel', 'lampje/social'], ['Now Playing nu tonen', 'nowplaying/toon', ''], ['Groet weghalen', 'groet/uit', 'lampje/groet']]],
-    ['Straks (uit je lijst of het draaiboek van vandaag)', [['Volgende onderwerp', 'straks/volgende', 'lampje/straks'], ['Overzicht van vier', 'straks/overzicht', 'lampje/straks'], ['Straks weghalen', 'straks/uit', '']]],
-    ['Naambalk (volgorde van je lijst in TV Vormgeving)', [...slots.map((n, i) => [`${i + 1}: ${n}, aan of uit`, `naambalk/${i + 1}`, `lampje/naambalk/${i + 1}`]), ['Naambalk weghalen', 'naambalk/uit', '']]],
-    ['Studioscherm', [['ON AIR aan', 'onair/aan', 'lampje/onair'], ['ON AIR uit', 'onair/uit', ''], ['ON AIR automatisch', 'onair/auto', '']]],
-    ['Alles', [['Alles weg, behalve de tickertape', 'alles/uit', '']]],
-  ];
-  const cell = v => v ? `<button type="button" class="cp-copy" data-cp="${esc(v)}" title="Kopiëren">${esc(v)}</button>` : '';
-  $('#cpList').innerHTML = groups.map(([g, rows]) => `<tr class="cp-grp"><td colspan="3">${esc(g)}</td></tr>` + rows.map(([n, a, l]) => `<tr><td>${esc(n)}</td><td>${cell(a)}</td><td>${cell(l)}</td></tr>`).join('')).join('');
-}
-$('#cpNew').onclick = () => { if (!cp || !cp.key || confirm('Een nieuwe sleutel maken? De knoppen op de Stream Deck werken pas weer als je de nieuwe Base URL in Companion hebt gezet.')) loadCompanion({ newKey: true }); };
-$('#cpOff').onclick = () => { if (confirm('De koppeling uitzetten? De knoppen op de Stream Deck werken dan niet meer.')) loadCompanion({ off: true }); };
-$('#cpList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-cp]'); if (!b) return;
-  try { await navigator.clipboard.writeText(b.dataset.cp); $('#cpMsg').textContent = `Gekopieerd: ${b.dataset.cp} ✓`; } catch { $('#cpMsg').textContent = 'Kopiëren lukte niet. Selecteer de tekst zelf.'; }
-  clearTimeout(renderCompanion.t); renderCompanion.t = setTimeout(() => $('#cpMsg').textContent = 'Klik om te kopiëren', 2500);
-});
-window.addEventListener('hashchange', () => { if (location.hash === '#instellingen' && isAdmin()) loadCompanion(); }); // nieuwe namen en bronnen meteen in de lijst
 
 // ---------- Back-ups (alleen hoofdaccount) ----------
 const BK_KIND = { nacht: 'Automatisch', hand: 'Zelf gemaakt', herstel: 'Vóór het terugzetten' };
