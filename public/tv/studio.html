@@ -178,6 +178,16 @@
   .w-min { font-size: 40px; font-weight: 700; color: rgba(255,255,255,.65); margin-left: 18px; min-width: 74px; text-align: right; }
   .w-src { font-size: 22px; font-weight: 600; color: rgba(255,255,255,.65); }
 
+  /* 5c. Crowdfunding */
+  .cfs { display: flex; align-items: center; width: 100%; }
+  .cfs-main { flex: 1; min-width: 0; }
+  .cfs h2 { margin: 14px 0 0; font-size: 66px; font-weight: 900; line-height: 1.1; }
+  .cfs-sum { font-size: 190px; font-weight: 900; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; }
+  .cfs-goal { display: flex; justify-content: space-between; font-size: 44px; font-weight: 700; }
+  .cfs-bar { height: 44px; margin-top: 18px; border-radius: 22px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .cfs-bar span { display: block; height: 100%; border-radius: 22px; background: #06a099; }
+  .cfs .qr-card { margin-left: 90px; }
+
   /* 6. Eigen dia */
   .custom { text-align: center; max-width: 1500px; }
   .custom .big { font-size: 112px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; }
@@ -312,6 +322,12 @@
   }
   function slideHtml(s, d) {
     if (s.type === 'weather') return weatherHtml(d.weather);
+    if (s.type === 'crowdfunding') {
+      var cf = d.crowdfunding;
+      return '<div class="cfs"><div class="cfs-main"><div class="kicker">Tussenstand crowdfunding</div><h2>' + esc(cf.title) + '</h2><div class="cfs-sum">' + esc(cf.sum) + '</div>' +
+        (cf.goal ? '<div class="cfs-goal"><span>' + (cf.pct >= 100 ? 'Doel van ' + esc(cf.goal) + ' gehaald!' : 'van ' + esc(cf.goal)) + '</span><span>' + cf.pct + '%</span></div><div class="cfs-bar"><span style="width:' + Math.min(100, cf.pct) + '%"></span></div>' : '<div class="cfs-goal"><span>opgehaald</span></div>') + '</div>' +
+        (cf.url ? '<div class="qr-card"><div class="qr-box">' + qrHtml(cf.url) + '</div><div class="qr-hint">Scan en doneer</div></div>' : '') + '</div>';
+    }
     if (s.type === 'program' && d.centerMode !== 'program') { // de omroep of een eigen tekst in plaats van het programma
       var own = d.centerMode === 'custom', c = d.center, title = own ? c.title : d.st.name, line = own ? c.line : (c.mode === 'station' && c.line) || d.st.line;
       var chip = d.onAir ? '<div class="chip live">&#9679; WE ZIJN NU LIVE</div>' : own && c.countdown && (!c.own || c.targetAt) ? '<div class="chip" data-countdown="1">' + esc(countdown(d)) + '</div>' : '';
@@ -395,6 +411,7 @@
       if (s.type === 'nowplaying' && !d.track) return;
       if (s.type === 'upnext' && !(d.upnext && d.upnext.length)) return;
       if (s.type === 'custom' && !(s.title || s.text)) return;
+      if (s.type === 'crowdfunding' && !d.crowdfunding) return;
       if (s.type === 'weather' && !(d.weather && d.weather.days.length)) return;
       if (s.type === 'schedule') {
         var days = scheduleDays(d);
@@ -419,6 +436,7 @@
     if (s.type === 'nowplaying') return s.id + '|' + d.track.title + '|' + d.track.artist + '|' + d.track.cover;
     if (s.type === 'program') return s.id + '|' + d.programName + '|' + d.onAir + '|' + JSON.stringify([d.schedule, d.center, d.centerMode, d.st]);
     if (s.type === 'upnext') return s.id + '|' + JSON.stringify(d.upnext);
+    if (s.type === 'crowdfunding') return s.id + '|' + JSON.stringify(d.crowdfunding);
     if (s.type === 'weather') return s.id + '|' + JSON.stringify(d.weather);
     if (s.type === 'schedule') return s.id + '|' + JSON.stringify(d.guide);
     if (s.type === 'scheduleday') { var dy = (d.guide || [])[s.day]; return s.id + '|' + s.day + '|' + JSON.stringify(dy) + '|' + (s.day === 0 && dy ? nowIndex(dy) : ''); }

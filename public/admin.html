@@ -909,6 +909,37 @@
             </div>
           </section>
 
+          <!-- Tussenstand crowdfunding -->
+          <section class="card" id="cfCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Tussenstand crowdfunding</h2>
+              <div class="recog-row"><span class="conn" id="cfStatus"></span><button class="btn sm" id="cfShow" type="button">📺 Op TV tonen</button><button class="btn ghost sm" id="cfStop" type="button" hidden>Weghalen</button></div>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">Het opgehaalde bedrag met een balk en een QR-code om te doneren.</p>
+            <div class="tv-grid" style="margin:0">
+              <div>
+                <p style="font-size:1.5rem;font-weight:800;margin:0" id="cfNow"></p>
+                <form id="cfAddForm" class="acc-head" style="margin-top:8px"><label for="cfAdd" style="margin:0">Erbij (€)</label><input id="cfAdd" type="number" step="1" inputmode="numeric" style="max-width:140px" required><button class="btn sm" type="submit">Optellen</button></form>
+                <p class="small muted" style="margin-top:4px">Vergist? Vul een bedrag met een min ervoor in.</p>
+                <form id="cfForm">
+                  <label for="cfTitle">Naam van de actie</label><input id="cfTitle" maxlength="60" placeholder="Bijv. Steun De Wherevogels">
+                  <div class="row">
+                    <div><label for="cfGoal">Doelbedrag (€)</label><input id="cfGoal" type="number" min="0" step="1" inputmode="numeric"></div>
+                    <div><label for="cfRaised">Opgehaald (€)</label><input id="cfRaised" type="number" min="0" step="1" inputmode="numeric"></div>
+                  </div>
+                  <label for="cfUrl">Link om te doneren <span class="opt">(wordt de QR-code)</span></label><input id="cfUrl" maxlength="500" inputmode="url" placeholder="https://">
+                  <div class="row">
+                    <div><label for="cfStudio">Dia op het studioscherm</label><select id="cfStudio"><option value="event">Alleen op een uitzenddag</option><option value="always">Altijd</option><option value="off">Niet tonen</option></select></div>
+                    <div><label for="cfSec">Op TV (seconden)</label><input id="cfSec" type="number" min="0" max="600"></div>
+                  </div>
+                  <p class="small muted" style="margin-top:4px">0 seconden = blijft staan tot je hem weghaalt. Scan de QR-code zelf een keer voordat je hem op TV zet.</p>
+                  <button class="btn sm" type="submit" style="margin-top:12px">Opslaan</button> <span class="small muted" id="cfMsg" role="status" style="margin-left:8px"></span>
+                </form>
+              </div>
+              <div><div class="tv-preview" aria-label="Voorbeeld crowdfunding"><iframe src="/tv/ticker?preview=crowdfunding" title="Voorbeeld crowdfunding" tabindex="-1"></iframe></div></div>
+            </div>
+          </section>
+
           <!-- Groetjes van luisteraars -->
           <section class="card" id="shCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
@@ -1839,7 +1870,7 @@ async function tvPost(what, body) {
   if (r.error) { alert(r.error); return r; }
   clockOffset = r.serverNow - Date.now();
   data.settings[what] = r[what];
-  what === 'breaking' ? renderBreaking() : what === 'namebar' ? renderNamebar() : renderUpcoming();
+  what === 'breaking' ? renderBreaking() : what === 'namebar' ? renderNamebar() : what === 'crowdfunding' ? renderCrowd() : renderUpcoming();
   if (data.rundowns) renderRdStatus();
   return r;
 }
@@ -1886,7 +1917,7 @@ $('#upAll').onclick = () => tvPost('upcoming', { show: upAhead().slice(0, 4).map
 $('#upClear').onclick = () => { if (confirm('De hele lijst leegmaken?')) tvPost('upcoming', { clear: true }); };
 $('#upStop').onclick = () => tvPost('upcoming', { show: false });
 $('#upSec').addEventListener('change', () => tvPost('upcoming', { seconds: Number($('#upSec').value) }));
-setInterval(() => { if (data?.settings?.breaking && !$('#app').hidden) { renderBreaking(); renderUpcoming(); renderNamebar(); if (data.rundowns) renderRundown(); } }, 1000);
+setInterval(() => { if (data?.settings?.breaking && !$('#app').hidden) { renderBreaking(); renderUpcoming(); renderNamebar(); renderCrowd(); if (data.rundowns) renderRundown(); } }, 1000);
 
 // ---------- Naambalk voor gasten ----------
 function renderNamebar() {
@@ -1909,6 +1940,28 @@ $('#nbList').addEventListener('click', e => {
 });
 $('#nbStop').onclick = () => tvPost('namebar', { show: false });
 $('#nbSec').addEventListener('change', () => tvPost('namebar', { seconds: Number($('#nbSec').value) }));
+
+// ---------- Tussenstand crowdfunding ----------
+function renderCrowd(force) {
+  const x = data.settings.crowdfunding; if (!x) return;
+  onScreen(x, '#cfStatus', '#cfStop');
+  const eur = n => '€ ' + n.toLocaleString('nl-NL');
+  $('#cfNow').textContent = x.goal ? `${eur(x.raised)} van ${eur(x.goal)} (${Math.floor(x.raised / x.goal * 100)}%)` : x.raised ? `${eur(x.raised)} opgehaald` : 'Nog niets ingevuld';
+  $('#cfShow').disabled = !x.goal && !x.raised;
+  if (!force && (renderCrowd.dirty || $('#cfForm').contains(document.activeElement))) return; // niet overschrijven wat je aan het invullen bent
+  $('#cfTitle').value = x.title; $('#cfGoal').value = x.goal || ''; $('#cfRaised').value = x.raised || ''; $('#cfUrl').value = x.url; $('#cfStudio').value = x.studio; $('#cfSec').value = x.seconds;
+}
+$('#cfForm').addEventListener('input', () => { renderCrowd.dirty = true; });
+$('#cfForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const x = data.settings.crowdfunding, body = { title: $('#cfTitle').value, goal: Number($('#cfGoal').value), url: $('#cfUrl').value, studio: $('#cfStudio').value, seconds: Number($('#cfSec').value) };
+  if (Number($('#cfRaised').value) !== x.raised) body.raised = Number($('#cfRaised').value); // anders telt een donatie van een collega gewoon door
+  const r = await tvPost('crowdfunding', body);
+  if (!r.error) { renderCrowd.dirty = false; document.activeElement.blur(); renderCrowd(true); $('#cfMsg').textContent = 'Opgeslagen ✓'; setTimeout(() => $('#cfMsg').textContent = '', 2000); }
+});
+$('#cfAddForm').addEventListener('submit', async e => { e.preventDefault(); const r = await tvPost('crowdfunding', { add: Number($('#cfAdd').value) }); if (!r.error) { $('#cfAdd').value = ''; if (!renderCrowd.dirty) renderCrowd(true); else $('#cfRaised').value = r.crowdfunding.raised; } });
+$('#cfShow').onclick = () => tvPost('crowdfunding', { show: true });
+$('#cfStop').onclick = () => tvPost('crowdfunding', { show: false });
 
 // ---------- Draaiboek ----------
 let rdId = null, rdEditId = null;
@@ -2251,6 +2304,7 @@ function render() {
   renderBreaking();
   renderUpcoming();
   renderNamebar();
+  renderCrowd();
   if (data.rundowns) renderRundown();
   renderLook();
   renderContact();
@@ -2727,6 +2781,7 @@ const SLIDE_INFO = {
   nowplaying: ['🎵', 'Nu op de radio', 'Hoes, titel, artiest en voortgang (alleen als er een nummer bekend is)'],
   request: ['📱', 'Vraag je plaat aan', 'Met QR-code naar de app'],
   schedule: ['📅', 'Programmering RTV Purmerend', 'Eén dia per dag, uit je eigen weekschema (Programmering)'],
+  crowdfunding: ['💚', 'Tussenstand crowdfunding', 'Bedrag, balk en QR-code. In te vullen bij TV Vormgeving'],
   weather: ['🌤️', 'Het weer in Purmerend', 'Temperatuur van nu en de verwachting voor vier dagen'],
   upnext: ['⏭️', 'Straks in de playlist', 'De volgende 3 nummers uit je playlist'],
 };

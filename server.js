@@ -76,6 +76,14 @@ db.settings.breaking = { text: '', seconds: 120, visible: false, until: 0, token
 db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token: 0, shown: [], ...(db.settings.upcoming || {}) };
 // Naambalk voor gasten: naam + functie linksonder in beeld
 db.settings.namebar = { items: [], seconds: 10, visible: false, until: 0, token: 0, shown: null, ...(db.settings.namebar || {}) };
+// Tussenstand van een crowdfunding: balk op TV en dia op het studioscherm. studio: 'event' = alleen op een uitzenddag, 'always' of 'off'
+db.settings.crowdfunding = { title: '', goal: 0, raised: 0, url: '', studio: 'event', seconds: 20, visible: false, until: 0, token: 0, ...(db.settings.crowdfunding || {}) };
+const euros = n => '€ ' + Math.round(n).toLocaleString('nl-NL');
+function crowdView() { // null = nog niets ingevuld
+  const c = db.settings.crowdfunding;
+  if (!c.goal && !c.raised) return null;
+  return { title: c.title || 'Crowdfunding', sum: euros(c.raised), goal: c.goal ? euros(c.goal) : '', pct: c.goal ? Math.floor(c.raised / c.goal * 100) : null, url: c.url };
+}
 // Contactknoppen in de luisterapp (leeg = knop verbergen)
 db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend.nl/radio/gemist', ...(db.settings.contact || {}) };
 // Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
@@ -173,6 +181,7 @@ const BUILTIN_SLIDES = [
   { id: 'schedule', type: 'schedule', on: true },
   { id: 'upnext', type: 'upnext', on: true },
   { id: 'weather', type: 'weather', on: true },
+  { id: 'crowdfunding', type: 'crowdfunding', on: true },
 ];
 if (!Array.isArray(db.settings.studio.slides)) db.settings.studio.slides = BUILTIN_SLIDES.map(s => ({ ...s }));
 for (const b of BUILTIN_SLIDES) if (!db.settings.studio.slides.some(s => s.id === b.id)) db.settings.studio.slides.push({ ...b });
@@ -522,7 +531,7 @@ function neededPerms(p) {
   if (p === '/api/admin/programming') return ['programmering'];
   if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
-  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar') return ['tv'];
+  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar' || p === '/api/admin/crowdfunding') return ['tv'];
   if (p === '/api/admin/rundown') return ['draaiboek'];
   if (p === '/api/admin/look') return ['themas'];
   if (p === '/api/admin/report') return ['verslag'];
@@ -713,6 +722,7 @@ function tickerPayload() {
     shoutout: { visible: !!sh.visible, name: sh.name, text: sh.text, song: sh.song, token: sh.token, label: sh.label || '' },
     breaking: { visible: !!db.settings.breaking.visible, text: db.settings.breaking.text, token: db.settings.breaking.token },
     upcoming: { visible: !!db.settings.upcoming.visible, items: db.settings.upcoming.shown, token: db.settings.upcoming.token },
+    crowdfunding: { visible: !!db.settings.crowdfunding.visible, token: db.settings.crowdfunding.token, ...(crowdView() || {}) },
     namebar: { visible: !!db.settings.namebar.visible, name: (db.settings.namebar.shown || {}).name || '', role: (db.settings.namebar.shown || {}).role || '', token: db.settings.namebar.token },
     look: lookFor('fxTv') };
 }
@@ -730,7 +740,7 @@ setInterval(() => {
   const so = db.settings.social;
   if (so.visible && so.until && Date.now() >= so.until) { so.visible = false; so.until = 0; save('settings', db.settings); broadcastTicker(true); }
   const sh = db.settings.shoutout;
-  for (const k of ['breaking', 'upcoming', 'namebar']) {
+  for (const k of ['breaking', 'upcoming', 'namebar', 'crowdfunding']) {
     const x = db.settings[k];
     if (x.visible && x.until && Date.now() >= x.until) { x.visible = false; x.until = 0; save('settings', db.settings); broadcastTicker(true); }
   }
@@ -1281,7 +1291,7 @@ function restoreBackup(d) {
   Object.assign(playlist, d.playlist, { currentId: null, startedAt: null }); save('playlist', playlist);
   const cur = db.settings, obj = x => x && typeof x === 'object' && !Array.isArray(x);
   for (const [k, v] of Object.entries(d.settings)) cur[k] = obj(v) && obj(cur[k]) ? { ...cur[k], ...v } : v; // nieuwere instellingen die niet in de back-up staan, blijven
-  for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar']) { cur[k].visible = false; cur[k].until = 0; } // niets onverwacht in beeld
+  for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar', 'crowdfunding']) { cur[k].visible = false; cur[k].until = 0; } // niets onverwacht in beeld
   for (const b of BUILTIN_SLIDES) if (!cur.studio.slides.some(x => x.id === b.id)) cur.studio.slides.push({ ...b });
   if ('selected' in cur.news) { cur.news.selections = Array.isArray(cur.news.selected) ? { ...cur.news.selections, rtv: cur.news.selected } : cur.news.selections; delete cur.news.selected; }
   if (!newsSource(cur.news.active)) cur.news.active = 'rtv';
@@ -1324,6 +1334,7 @@ function studioPayload() {
     slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
     track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
     upnext: playlistUpcomingList(3), weather: weatherPayload(),
+    crowdfunding: db.settings.crowdfunding.studio === 'always' || (db.settings.crowdfunding.studio === 'event' && eventLook()) ? crowdView() : null,
     guide: programmingDays(st.scheduleDays),
     scheduleMode: st.scheduleMode, skipEmptyDays: st.skipEmptyDays,
     greeting: g ? { id: g.id, name: g.name, text: g.text, song: g.song, until: g.until } : null,
@@ -1972,6 +1983,32 @@ const server = http.createServer(async (req, res) => {
         if (b.show === false) { x.visible = false; x.until = 0; }
         save('settings', db.settings); broadcastTicker(true);
         return send(res, 200, { ok: true, namebar: x, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/crowdfunding' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.crowdfunding, bad = error => send(res, 400, { error });
+        const amount = v => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 && n <= 99999999 ? n : null; };
+        const next = {};
+        for (const k of ['goal', 'raised']) if (b[k] !== undefined) { next[k] = amount(b[k] || 0); if (next[k] === null) return bad('Vul een bedrag in hele euro\'s in.'); }
+        if (b.add !== undefined) { // donatie erbij (of eraf, bij een vergissing)
+          const n = Math.round(Number(b.add)); if (!Number.isFinite(n) || !n) return bad('Vul een bedrag in hele euro\'s in.');
+          next.raised = amount(x.raised + n); if (next.raised === null) return bad('Dit bedrag kan niet.');
+        }
+        if (b.url !== undefined) {
+          let u = clean(b.url, 500); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+          if (u && !publicUrl(u)) return bad('De donatielink klopt niet.');
+          next.url = u;
+        }
+        if (b.title !== undefined) next.title = clean(b.title, 60);
+        if (b.seconds !== undefined) next.seconds = Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0)));
+        if (['event', 'always', 'off'].includes(b.studio)) next.studio = b.studio;
+        Object.assign(x, next);
+        if (b.show === true) {
+          if (!crowdView()) return bad('Vul eerst het doelbedrag of het opgehaalde bedrag in.');
+          x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1;
+        }
+        if (b.show === false || !crowdView()) { x.visible = false; x.until = 0; }
+        save('settings', db.settings); broadcastTicker(true); broadcastStudio(true);
+        return send(res, 200, { ok: true, crowdfunding: x, serverNow: Date.now() });
       }
       if (p === '/api/admin/rundown' && req.method === 'POST') {
         const b = await readBody(req), list = db.rundowns, bad = error => send(res, 400, { error });
