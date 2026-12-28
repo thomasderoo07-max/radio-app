@@ -939,6 +939,14 @@ function newsPlan() { // wat er bij "in beeld" komt: de open bron, of alle aange
   const n = db.settings.news, seen = new Set();
   return n.sources.filter(x => n.combine ? x.on : x.id === n.active).flatMap(x => newsSelection(x.id)).filter(x => !seen.has(x.id) && seen.add(x.id));
 }
+function startNews(srcId) { // met srcId: alleen die bron, zonder de keuze in de beheerpagina te veranderen
+  const n = db.settings.news, items = (srcId ? newsSelection(srcId) : newsPlan()).map(x => ({ title: x.title, img: x.img, credit: !x.img ? '' : x.credit || (x.source && x.photo === 'origineel' ? 'via ' + x.source : ''), src: x.source }));
+  if (!items.length) return false;
+  const w = n.weatherOn && weatherPayload(), wx = !!(w && w.days.length);
+  if (wx) items.push({ weather: w });
+  newsRun = { id: crypto.randomUUID(), items, index: 0, indexAt: Date.now(), seconds: n.secondsPerItem, lastSeconds: wx ? n.weatherSeconds : n.secondsPerItem, srcId: srcId || (n.combine ? '' : n.active) };
+  return true;
+}
 function newsIndexNow() { // het laatste onderdeel (het weer) mag langer duren dan de rest
   if (!newsRun) return -1;
   const { index, indexAt, seconds, lastSeconds, items } = newsRun, t = (Date.now() - indexAt) / 1000, last = items.length - 1;
@@ -1321,6 +1329,96 @@ function broadcastStudio(force) {
 setInterval(() => broadcastStudio(false), 2000);
 setInterval(() => { for (const res of studioClients) res.write(': ping\n\n'); }, 25000);
 
+// ---------- Stream Deck (Bitfocus Companion) ----------
+// Knoppen roepen /api/companion/<sleutel>/<opdracht> aan. Zonder sleutel (standaard) staat deze ingang dicht.
+// De sleutel kan alleen de vormgeving bedienen: geen inzendingen, instellingen of accounts.
+const sourceBySlug = v => db.settings.news.sources.find(x => x.id === v);
+function upcomingAhead() { // wat er nog komt: de lijst Straks, en als die leeg is het draaiboek van vandaag
+  const now = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }), today = amsterdamDate(0);
+  const list = db.settings.upcoming.items;
+  if (list.length) return list.filter(i => lastShowDate() !== today || !i.time || i.time > now).map(({ time, text }) => ({ time, text }));
+  const rds = db.rundowns.filter(r => r.date === today && r.items.length);
+  const rd = rds.find(r => r.start && r.end && r.start <= now && (now < r.end || r.end < r.start)) || rds.find(r => r.start > now) || rds[0];
+  return rd ? rd.items.filter(i => !i.done && (!i.time || i.time > now)).map(i => ({ time: i.time, text: i.title })) : [];
+}
+function deckLive(what, arg) { // staat dit nu in beeld? (voor het rode lampje op de knop)
+  const s = db.settings, nb = s.namebar;
+  switch (what) {
+    case 'nieuws': { const r = newsPayload(); return !!r && (!arg || newsRun.srcId === arg); }
+    case 'tickertape': return !!s.ticker.visible;
+    case 'social': return !!s.social.visible;
+    case 'laatstenieuws': return !!s.breaking.visible;
+    case 'straks': return !!s.upcoming.visible;
+    case 'groet': return !!s.shoutout.visible;
+    case 'naambalk': { const it = arg ? nb.items[Number(arg) - 1] : null; return !!nb.visible && (!arg || !!it && !!nb.shown && it.name === nb.shown.name && it.role === nb.shown.role); }
+    case 'onair': return isOnAir() || (s.studio.onAir === 'auto' && !!programLook());
+    default: return null;
+  }
+}
+function deckAction(what, arg, extra) { // geeft null als het gelukt is, anders een foutmelding
+  const s = db.settings, off = x => { x.visible = false; x.until = 0; };
+  const on = x => { x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1; };
+  const flip = live => arg === 'aan' ? true : arg === 'uit' ? false : arg === 'wissel' ? !live : null;
+  const unknown = 'Deze opdracht bestaat niet.';
+  if (what === 'nieuws') {
+    if (extra && !sourceBySlug(extra)) return 'Deze nieuwsbron bestaat niet.';
+    if (arg === 'volgende') { if (!newsPayload()) return 'Er staan geen headlines in beeld.'; newsRun.index = newsIndexNow() + 1; newsRun.indexAt = Date.now(); }
+    else if (arg === 'stop' || (arg === 'wissel' && deckLive('nieuws', extra))) newsRun = null;
+    else if (arg === 'start' || arg === 'wissel') { if (!startNews(extra)) return 'Er zijn geen headlines gekozen.'; }
+    else return unknown;
+  } else if (what === 'tickertape') { const v = flip(s.ticker.visible); if (v === null) return unknown; s.ticker.visible = v; }
+  else if (what === 'social') { const v = flip(s.social.visible); if (v === null) return unknown; if (v && !s.social.handle) return 'Vul eerst een naam in bij Social pop-up.'; v ? on(s.social) : off(s.social); }
+  else if (what === 'laatstenieuws') { const v = flip(s.breaking.visible); if (v === null) return unknown; if (v && !s.breaking.text) return 'Typ eerst het nieuwsbericht bij Laatste nieuws.'; v ? on(s.breaking) : off(s.breaking); }
+  else if (what === 'nowplaying' && arg === 'toon') s.tvNowPlaying.showToken = (s.tvNowPlaying.showToken || 0) + 1;
+  else if (what === 'groet' && arg === 'uit') off(s.shoutout);
+  else if (what === 'straks') {
+    if (arg === 'uit') off(s.upcoming);
+    else if (arg === 'volgende' || arg === 'overzicht') {
+      const next = upcomingAhead().slice(0, arg === 'volgende' ? 1 : 4);
+      if (!next.length) return 'Er staat niets meer klaar bij Straks of in het draaiboek van vandaag.';
+      s.upcoming.shown = next; on(s.upcoming);
+    } else return unknown;
+  } else if (what === 'naambalk') {
+    if (arg === 'uit') off(s.namebar);
+    else if (/^\d{1,2}$/.test(arg)) {
+      const it = s.namebar.items[Number(arg) - 1];
+      if (!it) return `Er staat geen naam op plek ${arg}.`;
+      if (deckLive('naambalk', arg)) off(s.namebar); else { s.namebar.shown = { name: it.name, role: it.role }; on(s.namebar); }
+    } else return unknown;
+  } else if (what === 'onair' && ['aan', 'uit', 'auto'].includes(arg)) s.studio.onAir = { aan: 'on', uit: 'off', auto: 'auto' }[arg];
+  else if (what === 'alles' && arg === 'uit') { newsRun = null; for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar']) off(s[k]); } // de tickertape blijft staan
+  else return unknown;
+  save('settings', s);
+  broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
+  return null;
+}
+const lampPng = (() => { // effen vlak van 72×72: rood als het in beeld staat, anders doorzichtig
+  const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = b => { let c = 0xffffffff; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const td = Buffer.concat([Buffer.from(type), data]), len = Buffer.alloc(4), c = Buffer.alloc(4); len.writeUInt32BE(data.length); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const make = rgba => {
+    const head = Buffer.alloc(13); head.writeUInt32BE(72, 0); head.writeUInt32BE(72, 4); head[8] = 8; head[9] = 6;
+    const row = Buffer.concat([Buffer.from([0]), ...Array(72).fill(Buffer.from(rgba))]);
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(72).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+  };
+  return { on: make([200, 21, 44, 255]), off: make([0, 0, 0, 0]) };
+})();
+function companionRoute(res, path) {
+  const [key = '', what = '', arg = '', extra = ''] = path.split('/').filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return ''; } });
+  const a = Buffer.from(key), e = Buffer.from(db.settings.companionKey || '');
+  if (!e.length || a.length !== e.length || !crypto.timingSafeEqual(a, e)) return send(res, 401, { error: 'Ongeldige sleutel.' });
+  const noStore = { 'Cache-Control': 'no-store' };
+  if (what === 'status' || !what) return send(res, 200, Object.fromEntries(['nieuws', 'tickertape', 'social', 'laatstenieuws', 'straks', 'naambalk', 'groet', 'onair'].map(k => [k, deckLive(k)])), noStore);
+  if (what === 'lampje') {
+    const live = deckLive(arg, extra);
+    if (live === null) return send(res, 404, { error: 'Dit lampje bestaat niet.' });
+    res.writeHead(200, { 'Content-Type': 'image/png', ...noStore });
+    return res.end(live ? lampPng.on : lampPng.off);
+  }
+  const error = deckAction(what, arg, extra);
+  return error ? send(res, 400, { error }, noStore) : send(res, 200, { ok: true }, noStore);
+}
+
 // ---------- Routes ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -1443,6 +1541,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // --- AerOn stuurt hier na elke trackwissel het exportbestand naartoe ---
+    if (p.startsWith('/api/companion/') && (req.method === 'GET' || req.method === 'POST')) return companionRoute(res, p.slice('/api/companion/'.length));
     if (p === '/api/aeron' && req.method === 'POST') {
       const key = req.headers['x-api-key'] || url.searchParams.get('key') || '';
       const a = Buffer.from(String(key)), e = Buffer.from(db.settings.aeronKey);
@@ -1542,7 +1641,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (p === '/api/admin/data' && req.method === 'GET') {
-        const { aeronKey, ...settings } = db.settings;
+        const { aeronKey, companionKey, ...settings } = db.settings;
         const maySpam = user.perms.includes('spamfilter');
         if (!user.perms.includes('tv')) delete settings.namebar;
         if (!maySpam) delete settings.spam; // ook niet te lezen zonder toegang
@@ -1846,11 +1945,7 @@ const server = http.createServer(async (req, res) => {
         if (b.refresh) await refreshNews();
         // Bediening tijdens de uitzending
         if (b.start) {
-          const items = newsPlan().map(x => ({ title: x.title, img: x.img, credit: !x.img ? '' : x.credit || (x.source && x.photo === 'origineel' ? 'via ' + x.source : ''), src: x.source }));
-          if (!items.length) return send(res, 400, { error: 'Er zijn geen headlines gekozen.' });
-          const w = n.weatherOn && weatherPayload();
-          if (w && w.days.length) items.push({ weather: w });
-          newsRun = { id: crypto.randomUUID(), items, index: 0, indexAt: Date.now(), seconds: n.secondsPerItem, lastSeconds: w && w.days.length ? n.weatherSeconds : n.secondsPerItem };
+          if (!startNews()) return send(res, 400, { error: 'Er zijn geen headlines gekozen.' });
         }
         if (b.next && newsRun) { newsRun.index = newsIndexNow() + 1; newsRun.indexAt = Date.now(); }
         if (b.stop) newsRun = null;
@@ -1981,6 +2076,15 @@ const server = http.createServer(async (req, res) => {
         }
         save('rundowns', db.rundowns);
         return send(res, 200, { ok: true, rundowns: db.rundowns, id: rd ? rd.id : null });
+      }
+      if (p === '/api/admin/companion') { // alleen het hoofdaccount
+        if (req.method === 'POST') {
+          const b = await readBody(req);
+          if (b.newKey) db.settings.companionKey = crypto.randomBytes(16).toString('hex');
+          if (b.off) db.settings.companionKey = '';
+          save('settings', db.settings);
+        }
+        return send(res, 200, { key: db.settings.companionKey || '', sources: db.settings.news.sources.map(x => ({ id: x.id, name: x.name })), names: db.settings.namebar.items.map(x => x.name) });
       }
       if (p === '/api/admin/backups' && req.method === 'GET') return send(res, 200, { backups: backupList() });
       if (p === '/api/admin/backups' && req.method === 'POST') {
