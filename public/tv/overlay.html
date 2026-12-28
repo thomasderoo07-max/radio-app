@@ -486,7 +486,7 @@
   }
   function labelApply(txt, shw) { // de vaste omroepnaam wordt bij WLD het logo; eigen tekst blijft eigen tekst
     var st = window.RadioThemes ? RadioThemes.station() : null, std = /^\s*rtv purmerend\s*$/i.test(txt || '');
-    var html = txt && shw ? esc(shw.name) : std && st && st.logo ? RadioThemes.logo('#0d3747') : esc(std && st ? st.name : txt || '');
+    var html = txt && shw ? shw.svg || esc(shw.name) : std && st && st.logo ? RadioThemes.logo('#0d3747') : esc(std && st ? st.name : txt || '');
     if (html !== T.labelHtml) { T.labelHtml = html; T.label.innerHTML = html; }
   }
 

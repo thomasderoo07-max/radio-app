@@ -83,7 +83,7 @@ db.settings.look = { mode: 'standaard', fxApp: true, fxStudio: true, fxTv: false
 db.settings.look.programs = { purmission: false, purmerendsport: false, koffielokaal: false, zaterdagochtend: false, ...(db.settings.look.programs || {}) };
 const LOOKS = ['standaard', 'wld', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission', 'purmerendsport', 'koffielokaal', 'zaterdagochtend'];
 // Programma's met een eigen look (zie themes.js): gaat vanzelf aan zolang het programma volgens de programmering bezig is.
-const PROGRAM_LOOKS = { purmission: { name: 'Purmission', match: /purmission/i }, purmerendsport: { name: 'Purmerend Sport', match: /purmerend\s*sport/i }, koffielokaal: { name: 'Koffie Lokaal', match: /koffie\s*lokaal/i }, zaterdagochtend: { name: 'De Zaterdagochtend', match: /zaterdag\s*ochtend/i } };
+const PROGRAM_LOOKS = { purmission: { name: 'Purmission', match: /purmission/i }, purmerendsport: { name: 'Purmerend Sport', match: /purmerend\s*sport/i }, koffielokaal: { name: 'Koffie Lokaal', match: /koffie\s*lokaal/i }, zaterdagochtend: { name: 'De ZaterdagOchtend', match: /zaterdag\s*ochtend/i } };
 const LOOK_DATES = [ // [van, t/m, thema] als maand-dag
   ['12-06', '12-26', 'kerst'], ['12-27', '12-31', 'oudennieuw'], ['01-01', '01-03', 'oudennieuw'],
   ['01-04', '02-29', 'winter'], ['03-01', '04-19', 'lente'], ['04-28', '06-20', 'lente'],
