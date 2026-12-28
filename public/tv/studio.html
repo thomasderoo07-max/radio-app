@@ -321,7 +321,7 @@
       var sc = d.schedule || { day: 6, start: 12, end: 14 };
       return '<div class="s-program"><div class="big">' + esc(d.programName) + '</div>' +
         '<div class="when">' + (d.special ? esc(d.special.tagline) : 'Elke ' + DAYS[sc.day] + ' van ' + two(sc.start) + ':00 tot ' + two(sc.end) + ':00') + '</div>' +
-        '<div class="where">op <span class="teal">' + esc(d.st.short) + '</span></div>' +
+        (d.special && d.special.extra ? '<div class="where">' + esc(d.special.extra) + '</div>' : '<div class="where">op <span class="teal">' + esc(d.st.short) + '</span></div>') +
         (d.special && !d.onAir ? '' : '<div class="chip' + (d.onAir ? ' live' : '') + '" data-countdown="1">' + (d.onAir ? '&#9679; WE ZIJN NU LIVE' : esc(countdown(d))) + '</div>') + '</div>';
     }
     if (s.type === 'nowplaying') {
@@ -368,7 +368,7 @@
       return '<div class="sched"><h2>Deze week op <span class="teal">' + esc(d.st.short) + '</span></h2>' + rows + '</div>';
     }
     if (s.type === 'upnext') {
-      return '<div class="up"><h2>Straks ' + (d.centerMode === 'program' ? 'in' : 'op') + ' <span class="teal">' + esc(d.centerMode === 'program' ? d.programName : d.st.short) + '</span></h2>' +
+      return '<div class="up"><h2>Straks ' + (d.centerMode === 'program' && !(d.special && d.special.event) ? 'in' : 'op') + ' <span class="teal">' + esc(d.centerMode === 'program' && !(d.special && d.special.event) ? d.programName : d.st.short) + '</span></h2>' +
         d.upnext.map(function (u, i) {
           return '<div class="up-row"><div class="up-num">' + (i + 1) + '</div><div class="up-cover"' + (u.cover ? ' style="background-image:url(&quot;' + esc(u.cover) + '&quot;)"' : '') + '></div>' +
             '<div style="min-width:0"><div class="up-title">' + esc(u.title) + '</div><div class="up-artist">' + esc(u.artist) + '</div></div></div>';
@@ -506,7 +506,7 @@
     d.center = d.center || { mode: 'program' };
     var mode = d.center.mode; // een programma met een eigen look gaat altijd voor
     d.centerMode = d.special ? 'program' : mode === 'auto' ? (d.st.logo ? 'station' : 'program') : mode === 'custom' && !d.center.title ? 'station' : mode;
-    $('prog').textContent = d.special ? d.programName : d.headText || (d.centerMode === 'program' ? d.programName : /^non-?stop/i.test(d.nowProgram || '') ? '' : d.nowProgram || '');
+    $('prog').textContent = d.special ? (d.special.event && !/^non-?stop/i.test(d.nowProgram || '') && d.nowProgram) || d.programName : d.headText || (d.centerMode === 'program' ? d.programName : /^non-?stop/i.test(d.nowProgram || '') ? '' : d.nowProgram || '');
     var stHtml = d.st.logo ? RadioThemes.logo('#fff') : esc(d.st.name);
     if (stHtml !== stationHtml) { stationHtml = stHtml; $('station').innerHTML = stHtml; $('station').className = 'station' + (d.st.logo ? ' logo' : ''); }
     $('onair').className = 'onair' + (d.onAir ? ' on' : '');

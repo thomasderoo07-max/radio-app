@@ -2060,11 +2060,11 @@ function renderLook() {
     }).join('');
     $('#lkShows').innerHTML = shows.map(p => {
       const t = RadioThemes.get(p.id), fixed = l.mode === p.id;
-      const when = p.times.length ? 'In de programmering: ' + p.times.map(x => `${x.day} ${x.time}${x.end ? '–' + x.end : ''}`).join(', ') + '.' : 'Staat de komende week niet in de programmering, dus de look gaat niet vanzelf aan.';
+      const when = p.date ? `Voor ${longDate(p.date)} ${p.date.slice(0, 4)}, de hele dag. Gaat voor op de thema's van programma's op die dag.` : p.times.length ? 'In de programmering: ' + p.times.map(x => `${x.day} ${x.time}${x.end ? '–' + x.end : ''}`).join(', ') + '.' : 'Staat de komende week niet in de programmering, dus de look gaat niet vanzelf aan.';
       return `<article class="lk-card ${p.live || fixed ? 'on' : ''} ${p.id === lkView ? 'view' : ''}">
         <button type="button" class="lk-thumb" data-lkview="${p.id}" aria-label="Voorbeeld van ${esc(t.name)}">${RadioThemes.thumb(p.id).ornament}${p.live || fixed ? '<span class="lk-now">✓ Nu in beeld</span>' : ''}</button>
         <div class="lk-body"><h2>${esc(t.name)}</h2><p class="small muted">${esc(t.desc)}</p><p class="small">${esc(when)}</p>
-        <label class="switch"><input type="checkbox" data-lkshow="${p.id}" ${p.on ? 'checked' : ''}> Vanzelf aan tijdens het programma</label>
+        <label class="switch"><input type="checkbox" data-lkshow="${p.id}" ${p.on ? 'checked' : ''}> ${p.date ? 'Vanzelf aan op die dag' : 'Vanzelf aan tijdens het programma'}</label>
         <div class="actions"><button type="button" class="btn ghost sm" data-lkview="${p.id}">Voorbeeld</button><button type="button" class="btn ghost sm" data-lkuse="${fixed ? 'standaard' : p.id}">${fixed ? 'Uitzetten' : 'Nu vast aanzetten'}</button></div></div></article>`;
     }).join('');
     document.querySelectorAll('.lk-thumb').forEach(b => b.style.background = RadioThemes.thumb(b.dataset.lkview).background);

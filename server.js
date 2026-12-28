@@ -80,8 +80,8 @@ db.settings.namebar = { items: [], seconds: 10, visible: false, until: 0, token:
 db.settings.contact = { whatsapp: '0644141415', missedUrl: 'https://rtvpurmerend.nl/radio/gemist', ...(db.settings.contact || {}) };
 // Thema (kerst, Koningsdag …). mode: 'standaard', een thema-id, of 'auto' = vanzelf op datum
 db.settings.look = { mode: 'standaard', fxApp: true, fxStudio: true, fxTv: false, ...(db.settings.look || {}) };
-db.settings.look.programs = { purmission: false, purmerendsport: false, koffielokaal: false, zaterdagochtend: false, ...(db.settings.look.programs || {}) };
-const LOOKS = ['standaard', 'wld', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission', 'purmerendsport', 'koffielokaal', 'zaterdagochtend'];
+db.settings.look.programs = { purmission: false, purmerendsport: false, koffielokaal: false, zaterdagochtend: false, wherevogels: true, ...(db.settings.look.programs || {}) };
+const LOOKS = ['standaard', 'wld', 'sinterklaas', 'kerst', 'oudennieuw', 'winter', 'lente', 'pasen', 'koningsdag', 'voetbal', 'zomer', 'herfst', 'purmission', 'purmerendsport', 'koffielokaal', 'zaterdagochtend', 'wherevogels'];
 // Programma's met een eigen look (zie themes.js): gaat vanzelf aan zolang het programma volgens de programmering bezig is.
 const PROGRAM_LOOKS = { purmission: { name: 'Purmission', match: /purmission/i }, purmerendsport: { name: 'Purmerend Sport', match: /purmerend\s*sport/i }, koffielokaal: { name: 'Koffie Lokaal', match: /koffie\s*lokaal/i }, zaterdagochtend: { name: 'De ZaterdagOchtend', match: /zaterdag\s*ochtend/i } };
 const LOOK_DATES = [ // [van, t/m, thema] als maand-dag
@@ -111,8 +111,12 @@ function currentLook(mode = db.settings.look.mode) {
   const md = amsterdamDate(0).slice(5), hit = LOOK_DATES.find(([a, b]) => md >= a && md <= b);
   return hit ? hit[2] : 'standaard';
 }
+// Uitzenddagen op locatie: het thema gaat die hele dag vanzelf aan en gaat voor op de programma's.
+const EVENT_LOOKS = { wherevogels: { date: '2027-03-13' } };
+const eventLook = () => Object.keys(EVENT_LOOKS).find(id => EVENT_LOOKS[id].date === amsterdamDate(0) && db.settings.look.programs[id]) || null;
 let liveLook = { at: 0, id: null };
 function programLook() { // het programma met een eigen look dat nu bezig is, of null
+  const ev = eventLook(); if (ev) return ev;
   if (Date.now() - liveLook.at > 2000) {
     const cur = currentProgram().current, hit = cur && Object.keys(PROGRAM_LOOKS).find(id => PROGRAM_LOOKS[id].match.test(cur.title));
     liveLook = { at: Date.now(), id: hit || null };
@@ -122,8 +126,9 @@ function programLook() { // het programma met een eigen look dat nu bezig is, of
 const activeLook = () => programLook() || currentLook();
 function programLookInfo() { // voor de beheerpagina: wanneer staat het in de programmering?
   const days = programmingDays(7);
-  return Object.entries(PROGRAM_LOOKS).map(([id, p]) => ({ id, on: !!db.settings.look.programs[id], live: programLook() === id,
-    times: days.flatMap(d => d.items.map((x, i) => ({ x, end: x.end || d.items[i + 1]?.time || '' })).filter(({ x }) => p.match.test(x.title)).map(({ x, end }) => ({ day: d.label.split(' ')[0], time: x.time, end }))) }));
+  const events = Object.entries(EVENT_LOOKS).filter(([, e]) => e.date >= amsterdamDate(0)).map(([id, e]) => ({ id, date: e.date, on: !!db.settings.look.programs[id], live: programLook() === id, times: [] }));
+  return [...events, ...Object.entries(PROGRAM_LOOKS).map(([id, p]) => ({ id, on: !!db.settings.look.programs[id], live: programLook() === id,
+    times: days.flatMap(d => d.items.map((x, i) => ({ x, end: x.end || d.items[i + 1]?.time || '' })).filter(({ x }) => p.match.test(x.title)).map(({ x, end }) => ({ day: d.label.split(' ')[0], time: x.time, end }))) }))];
 }
 const STATIONS = { wld: { name: 'Streekomroep WLD', site: 'https://wld.nl' } }; // thema's waarmee ook de naam van de omroep verandert (zie themes.js)
 const stationNow = () => STATIONS[currentLook()] ? currentLook() : '';
@@ -1313,7 +1318,7 @@ function studioPayload() {
   const today = amsterdamDate(0);
   return {
     programName: db.settings.programName, tagline: db.settings.tagline, schedule: db.settings.schedule,
-    onAir: isOnAir() || (st.onAir === 'auto' && !!programLook()), onAirMode: st.onAir, look: lookFor('fxStudio'),
+    onAir: isOnAir() || (st.onAir === 'auto' && (eventLook() ? !!currentProgram().current && !/^non-?stop/i.test(currentProgram().current.title) : !!programLook())), onAirMode: st.onAir, look: lookFor('fxStudio'),
     show: { clock: st.showClock }, center: { ...st.center, targetAt: centerTarget(st.center) }, headText: st.headText, nowProgram: (currentProgram().current || {}).title || '',
     slideSeconds: st.slideSeconds, jumpToNowPlaying: st.jumpToNowPlaying, qrUrl: st.qrUrl.trim(),
     slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
@@ -2032,7 +2037,7 @@ const server = http.createServer(async (req, res) => {
           if (b.mode !== 'auto' && !LOOKS.includes(b.mode)) return send(res, 400, { error: 'Onbekend thema.' });
           l.mode = b.mode;
         }
-        if (b.programs && typeof b.programs === 'object') for (const id of Object.keys(PROGRAM_LOOKS)) if (b.programs[id] !== undefined) l.programs[id] = !!b.programs[id];
+        if (b.programs && typeof b.programs === 'object') for (const id of [...Object.keys(PROGRAM_LOOKS), ...Object.keys(EVENT_LOOKS)]) if (b.programs[id] !== undefined) l.programs[id] = !!b.programs[id];
         for (const k of ['fxApp', 'fxStudio', 'fxTv']) if (b[k] !== undefined) l[k] = !!b[k];
         save('settings', db.settings);
         broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
