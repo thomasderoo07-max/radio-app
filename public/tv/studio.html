@@ -273,6 +273,10 @@
   // ---------- Dia's opbouwen ----------
   var DAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
   function countdown(d) {
+    if (d.centerMode === 'custom' && d.center.own) { // eigen tijd; het laatste uur in minuten en seconden
+      var left = Math.max(0, Math.ceil(((d.center.targetAt || 0) - now()) / 1000)), h = Math.floor(left / 3600), days = Math.floor(h / 24), min = Math.floor(left % 3600 / 60);
+      return (d.center.label || 'Live over') + ' ' + (days ? days + (days === 1 ? ' dag' : ' dagen') + (h % 24 ? ' en ' + h % 24 + ' uur' : '') : h ? h + ' uur' + (min ? ' en ' + min + ' min' : '') : mmss(left));
+    }
     var s = d.schedule || { day: 6, start: 12, end: 14 }, t = amsterdam(), nowMin = t.day * 1440 + t.h * 60 + t.m;
     var until = (s.day * 1440 + s.start * 60 - nowMin + 7 * 1440) % (7 * 1440);
     var dd = Math.floor(until / 1440), hh = Math.floor(until % 1440 / 60), mm = until % 60;
@@ -310,7 +314,7 @@
     if (s.type === 'weather') return weatherHtml(d.weather);
     if (s.type === 'program' && d.centerMode !== 'program') { // de omroep of een eigen tekst in plaats van het programma
       var own = d.centerMode === 'custom', c = d.center, title = own ? c.title : d.st.name, line = own ? c.line : (c.mode === 'station' && c.line) || d.st.line;
-      var chip = d.onAir ? '<div class="chip live">&#9679; WE ZIJN NU LIVE</div>' : own && c.countdown ? '<div class="chip" data-countdown="1">' + esc(countdown(d)) + '</div>' : '';
+      var chip = d.onAir ? '<div class="chip live">&#9679; WE ZIJN NU LIVE</div>' : own && c.countdown && (!c.own || c.targetAt) ? '<div class="chip" data-countdown="1">' + esc(countdown(d)) + '</div>' : '';
       return '<div class="s-program">' + (d.st.logo && !own ? '<div class="s-logo">' + RadioThemes.logo('#fff') + '</div>' : '<div class="big' + (title.length > 22 ? ' long' : '') + '">' + esc(title) + '</div>') + (line ? '<div class="when">' + esc(line) + '</div>' : '') + chip + '</div>';
     }
     if (s.type === 'program') {

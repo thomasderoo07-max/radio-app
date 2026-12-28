@@ -1061,7 +1061,21 @@
               <div id="ceLineWrap"><label for="ceLine">Regel eronder <span class="opt">(optioneel)</span></label><input id="ceLine" maxlength="120"></div>
               <div><label for="ceHead">Linksboven <span class="opt">(leeg = automatisch)</span></label><input id="ceHead" maxlength="50"></div>
             </div>
-            <label class="switch" id="ceCountWrap"><input type="checkbox" id="ceCount"> Aftellen tot de volgende uitzending</label>
+            <label class="switch" id="ceCountWrap"><input type="checkbox" id="ceCount"> Aftellen</label>
+            <div id="ceCd" hidden>
+              <div class="seg" role="radiogroup" aria-label="Aftellen naar" style="margin-top:8px">
+                <input type="radio" name="ceCdTo" id="cd-show" value="show"><label for="cd-show">Mijn volgende uitzending</label>
+                <input type="radio" name="ceCdTo" id="cd-own" value="own"><label for="cd-own">Eigen tijd</label>
+              </div>
+              <div id="ceOwn" hidden>
+                <div class="row">
+                  <div><label for="ceTime">Tijd</label><input id="ceTime" type="time"></div>
+                  <div><label for="ceDate">Datum <span class="opt">(leeg = elke dag)</span></label><input id="ceDate" type="date"></div>
+                  <div><label for="ceLabel">Tekst ervoor</label><input id="ceLabel" maxlength="30" placeholder="Live over"></div>
+                </div>
+                <p class="small muted" style="margin-top:6px" id="ceCdInfo"></p>
+              </div>
+            </div>
           </section>
 
           <div class="tv-grid">
@@ -2689,13 +2703,19 @@ function renderCenter() {
   if ($('#ceCard').contains(document.activeElement) && document.activeElement.type !== 'radio') return; // niet tijdens het typen
   $('#ce-' + c.mode).checked = true;
   $('#ceTitle').value = c.title; $('#ceLine').value = c.line; $('#ceHead').value = s.headText || ''; $('#ceCount').checked = c.countdown;
+  $(c.own ? '#cd-own' : '#cd-show').checked = true; $('#ceTime').value = c.time || ''; $('#ceDate').value = c.date || ''; $('#ceLabel').value = c.label || '';
   showCenter(c.mode);
 }
-function showCenter(mode) { $('#ceHelp').textContent = CE_HELP[mode]; $('#ceTitleWrap').hidden = $('#ceCountWrap').hidden = mode !== 'custom'; $('#ceLineWrap').hidden = mode === 'program' || mode === 'auto'; }
+function showCenter(mode) { $('#ceHelp').textContent = CE_HELP[mode]; $('#ceTitleWrap').hidden = $('#ceCountWrap').hidden = mode !== 'custom'; $('#ceLineWrap').hidden = mode === 'program' || mode === 'auto'; showCountdown(mode); }
+function showCountdown(mode) {
+  const own = $('#cd-own').checked, time = $('#ceTime').value, date = $('#ceDate').value;
+  $('#ceCd').hidden = mode !== 'custom' || !$('#ceCount').checked; $('#ceOwn').hidden = !own;
+  $('#ceCdInfo').textContent = !time ? 'Vul een tijd in.' : !date ? `Telt elke dag af naar ${time}. Daarna verdwijnt het aftellen een uur.` : new Date(date + 'T' + time) < new Date() ? 'Deze tijd is al geweest, dus er staat geen aftelklok in beeld.' : `Telt af naar ${longDate(date)} om ${time}. Daarna verdwijnt het aftellen.`;
+}
 async function saveCenter() {
   const mode = document.querySelector('[name=ceMode]:checked').value; showCenter(mode);
   if (mode === 'custom' && !$('#ceTitle').value.trim()) { $('#ceSaved').textContent = 'Typ eerst de grote tekst'; $('#ceTitle').focus(); return; }
-  const r = await api('/api/admin/studio', 'POST', { center: { mode, title: $('#ceTitle').value, line: $('#ceLine').value, countdown: $('#ceCount').checked }, headText: $('#ceHead').value });
+  const r = await api('/api/admin/studio', 'POST', { center: { mode, title: $('#ceTitle').value, line: $('#ceLine').value, countdown: $('#ceCount').checked, own: $('#cd-own').checked, time: $('#ceTime').value, date: $('#ceDate').value, label: $('#ceLabel').value }, headText: $('#ceHead').value });
   if (r.error) return alert(r.error);
   data.settings.studio = r.studio; $('#ceSaved').textContent = 'Opgeslagen ✓'; clearTimeout(saveCenter.t); saveCenter.t = setTimeout(() => $('#ceSaved').textContent = '', 2000);
 }

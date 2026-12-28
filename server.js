@@ -1298,6 +1298,14 @@ function playlistUpcomingList(n) { // de eerstvolgende n nummers na het huidige 
   const idx = playlist.items.findIndex(i => i.id === playlist.currentId);
   return playlist.items.slice(idx + 1).filter(i => !i.played).slice(0, n).map(i => ({ title: i.title, artist: i.artist, cover: i.cover }));
 }
+// Aftellen naar een eigen tijd. Met datum: eenmalig. Zonder datum: elke dag, en na afloop een uur niets in beeld.
+function centerTarget(c) { // tijdstip in ms, of null
+  if (!c.own || !HHMM.test(c.time || '')) return null;
+  const now = Date.now();
+  if (c.date) { const t = amsterdamMs(c.date, c.time); return t > now ? t : null; }
+  if ([-1, 0].some(d => { const t = amsterdamMs(amsterdamDate(d), c.time); return now >= t && now - t < 60 * 60 * 1000; })) return null;
+  return [0, 1].map(d => amsterdamMs(amsterdamDate(d), c.time)).find(t => t > now) || null;
+}
 function studioPayload() {
   const st = db.settings.studio, np = nowPlaying();
   const g = st.greeting && st.greeting.until > Date.now() ? st.greeting : null;
@@ -1306,7 +1314,7 @@ function studioPayload() {
   return {
     programName: db.settings.programName, tagline: db.settings.tagline, schedule: db.settings.schedule,
     onAir: isOnAir() || (st.onAir === 'auto' && !!programLook()), onAirMode: st.onAir, look: lookFor('fxStudio'),
-    show: { clock: st.showClock }, center: st.center, headText: st.headText, nowProgram: (currentProgram().current || {}).title || '',
+    show: { clock: st.showClock }, center: { ...st.center, targetAt: centerTarget(st.center) }, headText: st.headText, nowProgram: (currentProgram().current || {}).title || '',
     slideSeconds: st.slideSeconds, jumpToNowPlaying: st.jumpToNowPlaying, qrUrl: st.qrUrl.trim(),
     slides: st.slides.filter(s => s.on).map(s => s.type === 'custom' ? { id: s.id, type: 'custom', title: s.title, text: s.text } : { id: s.id, type: s.type }),
     track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
@@ -1739,7 +1747,10 @@ const server = http.createServer(async (req, res) => {
         if (b.center && typeof b.center === 'object') {
           const c = b.center;
           st.center = { mode: ['auto', 'program', 'station', 'custom'].includes(c.mode) ? c.mode : st.center.mode, title: c.title === undefined ? st.center.title : clean(c.title, 60),
-            line: c.line === undefined ? st.center.line : clean(c.line, 120), countdown: c.countdown === undefined ? st.center.countdown : !!c.countdown };
+            line: c.line === undefined ? st.center.line : clean(c.line, 120), countdown: c.countdown === undefined ? st.center.countdown : !!c.countdown,
+            own: c.own === undefined ? !!st.center.own : !!c.own, time: c.time === undefined ? st.center.time || '' : HHMM.test(c.time) ? c.time : '',
+            date: c.date === undefined ? st.center.date || '' : /^\d{4}-\d{2}-\d{2}$/.test(c.date) && !isNaN(Date.parse(c.date)) ? c.date : '',
+            label: c.label === undefined ? st.center.label || '' : clean(c.label, 30) };
         }
         if (b.headText !== undefined) st.headText = clean(b.headText, 50);
         if (b.qrUrl !== undefined) st.qrUrl = /^https?:\/\//i.test(String(b.qrUrl).trim()) || !String(b.qrUrl).trim() ? clean(b.qrUrl, 300) : st.qrUrl;
