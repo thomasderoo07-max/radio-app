@@ -234,6 +234,13 @@
     #whoDialog .actions { margin-top: 18px; }
     .tabs.four { grid-template-columns: repeat(4, 1fr); } .tabs.four .tab { white-space: nowrap; padding-left: 6px; padding-right: 6px; font-size: .92rem; }
     @media (max-width: 620px) { .tabs.four { grid-template-columns: 1fr 1fr; } }
+    .vtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; padding: 5px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line, rgba(127,127,160,.2)); }
+    .vtab { flex: 1 1 auto; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .94rem; padding: 10px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+    .vtab:hover { color: var(--text); } .vtab[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+    .vtab.live::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; background: #06a099; vertical-align: 1px; }
+    .pane-off { display: none !important; }
+    .onscreen { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; min-height: 34px; font-size: .92rem; } .onscreen span { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); }
+    .onscreen button { border: 0; font: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: #06746f; color: #fff; }
     .tab-n { font-size: .74rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); } .tab-n:empty { display: none; }
     .dn-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; } .dn-bar input { flex: 1 1 200px; width: auto; padding: 9px 13px; }
     .dn-chips { display: flex; flex-wrap: wrap; gap: 6px; } .dn-chips button { border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
@@ -478,9 +485,22 @@
         <li><a href="#luisteraars" data-view="luisteraars" title="Input Luisteraars">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
           <span class="label">Input Luisteraars</span> <span class="count" id="navCount" hidden></span></a></li>
-        <li><a href="#spamfilter" data-view="spamfilter" title="Spamfilter">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-          <span class="label">Spamfilter</span></a></li>
+        <li class="nav-group" data-group="uitzending">
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="grp-uitzending" title="Uitzending">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M6 8 17 3"/><circle cx="16" cy="14.5" r="2.5"/><path d="M6 13h4M6 16h4"/></svg>
+            <span class="label">Uitzending</span> <span class="gdot" aria-hidden="true"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <ul class="nav sub" id="grp-uitzending" hidden>
+            <li><a href="#draaiboek" data-view="draaiboek" title="Draaiboek">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1 1 2-2M9 15l1 1 2-2M14 10.5h2M14 15.5h2"/></svg>
+              <span class="label">Draaiboek</span></a></li>
+            <li><a href="#playlist" data-view="playlist" title="Playlist">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 12h12M3 18h8"/><path d="M17 18V8l4-1v9"/><circle cx="15.5" cy="18" r="1.5"/><circle cx="19.5" cy="16" r="1.5"/></svg>
+              <span class="label">Playlist</span> <span class="dot" id="navPlDot"></span></a></li>
+            <li><a href="#verslag" data-view="verslag" title="Uitzendverslag">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+              <span class="label">Uitzendverslag</span></a></li>
+          </ul>
+        </li>
         <li class="nav-group" data-group="vormgeving">
           <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="grp-vormgeving" title="Vormgeving">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.3"/><circle cx="17.5" cy="10.5" r="1.3"/><circle cx="8.5" cy="7.5" r="1.3"/><circle cx="6.5" cy="12.5" r="1.3"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.6 5.6 0 0 0 22 11c0-5-4.5-9-10-9z"/></svg>
@@ -497,29 +517,23 @@
               <span class="label">Thema's</span></a></li>
           </ul>
         </li>
-        <li class="nav-group" data-group="radio">
-          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="grp-radio" title="Radio">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M6 8 17 3"/><circle cx="16" cy="14.5" r="2.5"/><path d="M6 13h4M6 16h4"/></svg>
-            <span class="label">Radio</span> <span class="gdot" aria-hidden="true"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <ul class="nav sub" id="grp-radio" hidden>
-            <li><a href="#draaiboek" data-view="draaiboek" title="Draaiboek">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10l1 1 2-2M9 15l1 1 2-2M14 10.5h2M14 15.5h2"/></svg>
-              <span class="label">Draaiboek</span></a></li>
-            <li><a href="#playlist" data-view="playlist" title="Playlist">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 12h12M3 18h8"/><path d="M17 18V8l4-1v9"/><circle cx="15.5" cy="18" r="1.5"/><circle cx="19.5" cy="16" r="1.5"/></svg>
-              <span class="label">Playlist</span> <span class="dot" id="navPlDot"></span></a></li>
-            <li><a href="#verslag" data-view="verslag" title="Uitzendverslag">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-              <span class="label">Uitzendverslag</span></a></li>
+        <li class="nav-group" data-group="instellingen">
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="grp-instellingen" title="Instellingen">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            <span class="label">Instellingen</span> <span class="gdot" aria-hidden="true"></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <ul class="nav sub" id="grp-instellingen" hidden>
             <li><a href="#programmering" data-view="programmering" title="Programmering">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h6"/></svg>
               <span class="label">Programmering</span></a></li>
-            <li><a href="#instellingen" data-view="instellingen" title="Instellingen Website">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-              <span class="label">Instellingen Website</span></a></li>
             <li><a href="#aeron" data-view="aeron" title="AerOn Connectie">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>
               <span class="label">AerOn Connectie</span> <span class="dot" id="navDot"></span></a></li>
+            <li><a href="#instellingen" data-view="instellingen" title="Instellingen Website">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+              <span class="label">Instellingen Website</span></a></li>
+                <li><a href="#spamfilter" data-view="spamfilter" title="Spamfilter">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+              <span class="label">Spamfilter</span></a></li>
           </ul>
         </li>
       </ul>
@@ -724,11 +738,13 @@
         <!-- ===== TV Vormgeving ===== -->
         <section class="view" data-view="tv" aria-labelledby="h-tv" hidden>
           <div class="page-head">
-            <div><h1 id="h-tv">TV Vormgeving</h1><p>Graphics voor de visual radio via CasparCG.</p></div>
+            <div><h1 id="h-tv">TV Vormgeving</h1><p>Alles wat je tijdens de uitzending in beeld brengt.</p></div>
           </div>
+          <div class="onscreen" id="onScreenBar"><b>Nu in beeld</b><span id="onScreenList"></span></div>
+          <div class="vtabs" role="group" aria-label="Onderdelen van TV Vormgeving" data-for="tv"><button type="button" class="vtab" data-pane-open="uitzending">Uitzending</button><button type="button" class="vtab" data-pane-open="nieuws">Nieuws</button><button type="button" class="vtab" data-pane-open="popups">Pop-ups</button><button type="button" class="vtab" data-pane-open="ticker">Tickertape</button><button type="button" class="vtab" data-pane-open="caspar">CasparCG</button></div>
 
           <!-- Presets per programma -->
-          <section class="card" id="psCard">
+          <section data-pane="uitzending" class="card" id="psCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Programma-presets</h2>
               <div class="recog-row"><button class="btn ghost sm" id="psUndo" type="button" hidden>↩ Vorige opzet terugzetten</button><button class="btn sm" id="psNew" type="button">+ Nieuwe preset</button></div>
@@ -759,7 +775,7 @@
           </section>
 
           <!-- Nieuws-headlines -->
-          <section class="card" id="newsCard">
+          <section data-pane="nieuws" class="card" id="newsCard">
             <div class="card-head">
               <h2>Nieuws-headlines</h2>
               <span class="conn" id="nwStatus"></span>
@@ -810,7 +826,7 @@
           </section>
 
           <!-- Now Playing rechtsboven -->
-          <section class="card">
+          <section data-pane="popups" class="card">
             <div class="card-head">
               <h2>Now Playing <span class="small muted" style="font-weight:500">rechtsboven</span></h2>
               <div class="recog-row">
@@ -838,7 +854,7 @@
           </section>
 
           <!-- Social pop-up -->
-          <section class="card" id="soCard">
+          <section data-pane="popups" class="card" id="soCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Social pop-up</h2>
               <div class="recog-row">
@@ -872,7 +888,7 @@
           </section>
 
           <!-- Laatste nieuws -->
-          <section class="card" id="brCard">
+          <section data-pane="nieuws" class="card" id="brCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Laatste nieuws</h2>
               <div class="recog-row"><span class="conn" id="brStatus"></span><button class="btn ghost sm" id="brStop" hidden>Weghalen</button></div>
@@ -892,7 +908,7 @@
           </section>
 
           <!-- Straks in de uitzending -->
-          <section class="card" id="upCard">
+          <section data-pane="uitzending" class="card" id="upCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Straks in de uitzending</h2>
               <div class="recog-row"><span class="conn" id="upStatus"></span><button class="btn ghost sm" id="upStop" hidden>Weghalen</button></div>
@@ -918,7 +934,7 @@
           </section>
 
           <!-- Naambalk voor gasten -->
-          <section class="card" id="nbCard">
+          <section data-pane="uitzending" class="card" id="nbCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Naambalk voor gasten</h2>
               <div class="recog-row"><span class="conn" id="nbStatus"></span><button class="btn ghost sm" id="nbStop" hidden>Weghalen</button></div>
@@ -943,7 +959,7 @@
           </section>
 
           <!-- Tussenstand crowdfunding -->
-          <section class="card" id="cfCard">
+          <section data-pane="popups" class="card" id="cfCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Tussenstand crowdfunding</h2>
               <div class="recog-row"><span class="conn" id="cfStatus"></span><button class="btn sm" id="cfShow" type="button">📺 Op TV tonen</button><button class="btn ghost sm" id="cfStop" type="button" hidden>Weghalen</button></div>
@@ -974,7 +990,7 @@
           </section>
 
           <!-- Groetjes van luisteraars -->
-          <section class="card" id="shCard">
+          <section data-pane="uitzending" class="card" id="shCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Groetjes op TV</h2>
               <div class="recog-row">
@@ -1003,7 +1019,7 @@
           </section>
 
           <!-- Tickertape -->
-          <section class="card">
+          <section data-pane="ticker" class="card">
             <div class="card-head">
               <h2>Tickertape</h2>
               <div class="recog-row">
@@ -1017,7 +1033,7 @@
             <p class="small muted" style="margin-top:8px">Voorbeeld van het tv-beeld (1920×1080). Wijzigingen staan binnen een paar seconden ook in CasparCG.</p>
           </section>
 
-          <div class="tv-grid">
+          <div data-pane="ticker" class="tv-grid">
             <section class="card">
               <div class="card-head"><h2>Berichten</h2><span class="small muted" id="tkSaved" role="status"></span></div>
               <ul class="tk-list" id="tkList"></ul>
@@ -1036,7 +1052,7 @@
           </div>
 
           <!-- Nieuwsfeeds in de tickertape -->
-          <section class="card" id="fdCard">
+          <section data-pane="ticker" class="card" id="fdCard">
             <div class="card-head" style="flex-wrap:wrap; gap:10px">
               <h2>Nieuwsfeeds</h2>
               <label class="switch" style="margin:0"><input type="checkbox" id="tkNewsOn"> Nieuws in de tickertape</label>
@@ -1067,9 +1083,9 @@
           </section>
 
           <!-- CasparCG -->
-          <section class="card">
+          <section data-pane="caspar" class="card">
             <div class="card-head"><h2>In CasparCG gebruiken</h2></div>
-            <p class="small muted">Eén HTML-pagina met beide graphics (doorzichtige achtergrond). De tickertape en de Now Playing bedien je hierboven elk apart.</p>
+            <p class="small muted">Eén HTML-pagina met beide graphics (doorzichtige achtergrond). De tickertape en de Now Playing bedien je in de andere tabbladen elk apart.</p>
             <p class="small" style="margin-top:12px"><b>Overlay: tickertape + Now Playing</b> (aanbevolen, laag 20)</p>
             <div class="copy-row">
               <code id="ovUrl"></code>
@@ -1097,20 +1113,21 @@
           <div class="page-head">
             <div><h1 id="h-studio">Studio Vormgeving</h1><p>De tv-schermen achter de DJ-plek (CasparCG Channel 2).</p></div>
           </div>
+          <div class="vtabs" role="group" aria-label="Onderdelen van Studio Vormgeving" data-for="studio"><button type="button" class="vtab" data-pane-open="dias">Dia's en tekst</button><button type="button" class="vtab" data-pane-open="groet">Groet en ON AIR</button><button type="button" class="vtab" data-pane-open="weergave">Weergave</button></div>
 
           <section class="card">
             <div class="card-head"><h2>Voorbeeld</h2><span class="conn" id="stOnAirStatus"></span></div>
             <div class="tv-preview studio-preview"><iframe id="stPreview" src="/tv/studio" title="Voorbeeld studioscherm" tabindex="-1"></iframe></div>
           </section>
 
-          <section class="card">
+          <section data-pane="dias" class="card">
             <div class="card-head"><h2>Dia's</h2><span class="small muted" id="stSlidesSaved" role="status"></span></div>
             <p class="small muted">Dia's draaien in deze volgorde rond. Een dia zonder inhoud (bijv. geen nummer bekend) wordt vanzelf overgeslagen. Klik op 👁 om een dia vast in het voorbeeld te zien.</p>
             <ul class="sl-list" id="stSlides"></ul>
             <button class="btn ghost sm" id="stAddSlide" style="margin-top:10px">+ Eigen dia</button>
           </section>
 
-          <section class="card" id="ceCard">
+          <section data-pane="dias" class="card" id="ceCard">
             <div class="card-head"><h2>Tekst midden in beeld</h2><span class="small muted" id="ceSaved" role="status"></span></div>
             <p class="small muted" style="margin:0 0 10px">Dit staat groot op de dia "Programma of omroep". Tijdens een programma met een eigen thema staat daar altijd dat programma.</p>
             <div class="seg" role="radiogroup" aria-label="Wat staat er midden in beeld">
@@ -1142,7 +1159,7 @@
             </div>
           </section>
 
-          <div class="tv-grid">
+          <div data-pane="groet" class="tv-grid">
             <section class="card">
               <div class="card-head"><h2>Groet op het scherm</h2><span class="small muted" id="stGreetStatus" role="status"></span></div>
               <div id="stGreetNow"></div>
@@ -1163,8 +1180,6 @@
               <h3 class="tk-sub">Opdrachten van luisteraars</h3>
               <div id="stReqList"></div>
             </section>
-
-            <div>
               <section class="card">
                 <div class="card-head"><h2>ON AIR-lamp</h2></div>
                 <div class="seg" role="radiogroup" aria-label="ON AIR">
@@ -1174,7 +1189,9 @@
                 </div>
                 <p class="small muted" style="margin-top:10px" id="stOnAirHelp"></p>
               </section>
-              <section class="card">
+          </div>
+
+              <section data-pane="weergave" class="card">
                 <div class="card-head"><h2>Weergave</h2><span class="small muted" id="stSaved" role="status"></span></div>
                 <div class="row">
                   <div><label for="stSec" style="margin-top:0">Elke dia (seconden)</label><input id="stSec" type="number" min="5" max="120"></div>
@@ -1196,15 +1213,13 @@
                 <input id="stQr" maxlength="300" placeholder="Leeg = het adres van deze app">
                 <p class="small muted" style="margin-top:6px" id="stGuideInfo"></p>
               </section>
-              <section class="card">
+              <section data-pane="weergave" class="card">
                 <div class="card-head"><h2>In CasparCG</h2></div>
                 <p class="small muted">Speel het studioscherm vol beeld af op Channel 2:</p>
                 <div class="copy-row"><code id="stUrl"></code><button class="btn ghost sm" data-copy="stUrl">Kopiëren</button></div>
                 <div style="margin-top:8px"><code id="stCmd"></code></div>
                 <p class="small muted" style="margin-top:8px">Laat het item gewoon doorlopen: alles wat je hier wijzigt, staat binnen een paar seconden op de schermen. Lukt iets niet? Zet <code>?debug=1</code> achter het adres.</p>
               </section>
-            </div>
-          </div>
         </section>
 
         <!-- ===== Programmering ===== -->
@@ -1419,9 +1434,10 @@
         <!-- ===== Instellingen Website ===== -->
         <section class="view" data-view="instellingen" aria-labelledby="h-instellingen" hidden>
           <div class="page-head">
-            <div><h1 id="h-instellingen">Instellingen Website</h1><p>Wat luisteraars zien in de app.</p></div>
+            <div><h1 id="h-instellingen">Instellingen Website</h1><p>De luisterapp, wie erin mag en de back-ups.</p></div>
           </div>
-          <section class="card">
+          <div class="vtabs" role="group" aria-label="Onderdelen van Instellingen Website" data-for="instellingen"><button type="button" class="vtab" data-pane-open="app">App</button><button type="button" class="vtab" data-pane-open="toegang">Wachtwoord en accounts</button><button type="button" class="vtab" data-pane-open="backups">Back-ups</button></div>
+          <section data-pane="app" class="card">
             <form id="settingsForm">
               <div class="row">
                 <div><label for="setName">Naam programma</label><input id="setName" maxlength="80"></div>
@@ -1434,7 +1450,7 @@
             </form>
           </section>
 
-          <section class="card" id="ctCard">
+          <section data-pane="app" class="card" id="ctCard">
             <h2>Knoppen in de app</h2>
             <form id="ctForm">
               <div class="row">
@@ -1447,7 +1463,7 @@
           </section>
 
           <!-- Wachtwoord op de luisterapp -->
-          <section class="card" id="slCard">
+          <section data-pane="toegang" class="card" id="slCard">
             <div class="card-head"><h2>Wachtwoord op de app</h2><span class="small muted" id="slMsg" role="status"></span></div>
             <p class="small muted" style="margin:0 0 6px">Scherm de luisterapp af met één gedeeld wachtwoord, bijvoorbeeld zolang hij nog niet officieel live is. De TV-graphics, AerOn en deze beheerpagina blijven gewoon werken. Wie hier is ingelogd, komt er altijd in.</p>
             <p class="small" id="slState" style="margin:0 0 4px"></p>
@@ -1461,7 +1477,7 @@
           </section>
 
           <!-- Back-ups (alleen het hoofdaccount) -->
-          <section class="card" id="bkCard" hidden>
+          <section data-pane="backups" class="card" id="bkCard" hidden>
             <div class="card-head"><h2>Back-ups</h2><span class="small muted" id="bkMsg" role="status"></span></div>
             <p class="small muted" style="margin:0 0 6px">Elke nacht maakt de app een kopie van je instellingen, accounts, inzendingen, draaiboeken, playlist en draailijst. Eigen nieuwsfoto's zitten er niet in. De laatste 14 nachten blijven bewaard.</p>
             <p class="small muted" style="margin:0 0 14px">De kopieën staan op dezelfde server als de app. Download er dus af en toe een naar je eigen computer. Er staan persoonsgegevens in: deel het bestand niet.</p>
@@ -1470,7 +1486,7 @@
           </section>
 
           <!-- Accounts (alleen het hoofdaccount) -->
-          <section class="card" id="accCard" hidden>
+          <section data-pane="toegang" class="card" id="accCard" hidden>
             <div class="card-head"><h2>Accounts</h2><span class="small muted" id="accMsg" role="status"></span></div>
             <p class="small muted" style="margin:0 0 14px">Extra inlogs voor de beheerpagina. Per account kies je welke onderdelen het mag gebruiken. Onderdelen zonder toegang blijven in het menu staan, maar donker met een slotje.</p>
             <h3 class="tk-sub" style="margin:0 0 8px">Hoofdaccount (jij)</h3>
@@ -1562,7 +1578,7 @@ function setGroup(g, open, remember = true) {
 (function () {
   let s = {}; try { s = JSON.parse(localStorage.getItem('navGroups') || '{}'); } catch {}
   document.querySelectorAll('.nav-group').forEach(g => {
-    setGroup(g, !!s[g.dataset.group], false);
+    setGroup(g, s[g.dataset.group] ?? g.dataset.group !== 'instellingen', false); // instellingen heb je tijdens een uitzending niet nodig: standaard dicht
     g.querySelector('.nav-toggle').addEventListener('click', () => setGroup(g, !g.classList.contains('open')));
   });
 })();
@@ -1592,6 +1608,7 @@ function applyPerms(me) {
   $('#accCard').hidden = $('#bkCard').hidden = !(me && me.admin);
   // Snelknoppen op Home die bij andere onderdelen horen
   document.body.classList.toggle('no-tv', !allowed('tv'));
+  refreshPanes();
   showView();
 }
 function showView() {
@@ -1615,6 +1632,33 @@ function closeNav() {
 $('#menuBtn').onclick = openNav;
 $('#scrim').onclick = closeNav;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
+// ---------- Tabbladen binnen een pagina (onthouden per apparaat) ----------
+const paneNow = {}; try { Object.assign(paneNow, JSON.parse(localStorage.getItem('panes') || '{}')); } catch {}
+const busyIn = box => box.contains(document.activeElement) && !document.activeElement.closest('.vtabs, .onscreen'); // op een tabblad klikken telt niet als "bezig met invullen"
+function showPane(bar, want) {
+  const view = bar.closest('.view'), panes = [...view.querySelectorAll('[data-pane]')], tabs = [...bar.querySelectorAll('.vtab')];
+  for (const t of tabs) t.hidden = !panes.some(p => p.dataset.pane === t.dataset.paneOpen && !p.hidden); // niets te zien zonder rechten: geen tabblad
+  const cur = (tabs.find(t => t.dataset.paneOpen === want && !t.hidden) || tabs.find(t => !t.hidden) || tabs[0]).dataset.paneOpen;
+  for (const t of tabs) t.setAttribute('aria-pressed', String(t.dataset.paneOpen === cur));
+  for (const p of panes) p.classList.toggle('pane-off', p.dataset.pane !== cur);
+}
+function openPane(view, pane) {
+  paneNow[view] = pane; try { localStorage.setItem('panes', JSON.stringify(paneNow)); } catch {}
+  showPane(document.querySelector('.vtabs[data-for="' + view + '"]'), pane);
+}
+const refreshPanes = () => document.querySelectorAll('.vtabs').forEach(b => showPane(b, paneNow[b.dataset.for]));
+document.querySelectorAll('.vtabs').forEach(b => b.addEventListener('click', e => { const t = e.target.closest('.vtab'); if (t) openPane(b.dataset.for, t.dataset.paneOpen); }));
+refreshPanes();
+// Bovenaan TV Vormgeving: wat staat er nu in beeld? Leest de statuslampjes van de onderdelen zelf.
+const ON_SCREEN = [['brStatus', 'Laatste nieuws'], ['nwStatus', 'Headlines'], ['upStatus', 'Straks'], ['nbStatus', 'Naambalk'], ['shStatus', 'Groet'], ['soStatus', 'Social'], ['cfStatus', 'Crowdfunding'], ['tkStatus', 'Tickertape']];
+function renderOnScreen() {
+  const live = ON_SCREEN.map(([id, name]) => ({ name, el: document.getElementById(id) })).filter(x => x.el && x.el.classList.contains('ok')).map(x => ({ ...x, pane: x.el.closest('[data-pane]').dataset.pane }));
+  const html = live.length ? live.map(x => '<button type="button" data-goto="' + x.pane + '">' + x.name + '</button>').join('') : 'Niets';
+  if (html !== renderOnScreen.html) { renderOnScreen.html = html; $('#onScreenList').innerHTML = html; }
+  document.querySelectorAll('.vtabs[data-for="tv"] .vtab').forEach(t => t.classList.toggle('live', live.some(x => x.pane === t.dataset.paneOpen)));
+}
+$('#onScreenBar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openPane('tv', b.dataset.goto); });
+setInterval(renderOnScreen, 500);
 window.addEventListener('hashchange', () => { showView(); $('#content').scrollTo?.(0, 0); window.scrollTo(0, 0); });
 showView();
 
@@ -2667,8 +2711,8 @@ $('#plResults').addEventListener('click', async e => {
 // ---------- TV Vormgeving: tickertape ----------
 let tk = null, tkItems = [], tkTimer = null, tkEditing = false;
 const tkBox = $('section.view[data-view="tv"]'); // de pagina zelf, niet de menulink met hetzelfde data-view
-tkBox.addEventListener('focusin', () => tkEditing = true);
-tkBox.addEventListener('focusout', () => setTimeout(() => tkEditing = tkBox.contains(document.activeElement), 0));
+tkBox.addEventListener('focusin', () => tkEditing = busyIn(tkBox));
+tkBox.addEventListener('focusout', () => setTimeout(() => tkEditing = busyIn(tkBox), 0));
 
 function renderTicker(t) {
   if (!t) return;
@@ -2684,7 +2728,7 @@ function renderTicker(t) {
   $('#ovCmd').textContent = `PLAY 1-20 [HTML] "${ov}"`;
   $('#ovCmd2').textContent = `CG 1-20 ADD 1 "${ov}" 1`;
   // Niet overschrijven terwijl je in dit onderdeel bezig bent, of terwijl er nog een opslag in de wachtrij staat
-  if (tkEditing || tkBox.contains(document.activeElement) || tkTimer) return;
+  if (tkEditing || busyIn(tkBox) || tkTimer) return;
   tkItems = t.items.map(i => ({ ...i }));
   drawTkList();
   drawFeeds();
@@ -2851,7 +2895,7 @@ function renderStudio() {
     ? `Programmering van rtvpurmerend.nl: ${info.guidePrograms} programma's deze week, bijgewerkt ${time(new Date(info.guideFetchedAt).toISOString())}.`
     : 'De programmering is nog niet opgehaald van rtvpurmerend.nl.';
 
-  if (stBox.contains(document.activeElement) || stSlidesTimer) return; // niet overschrijven terwijl je typt
+  if (busyIn(stBox) || stSlidesTimer) return; // niet overschrijven terwijl je typt
   document.querySelectorAll('[name=stOnAir]').forEach(r => r.checked = r.value === s.onAir);
   $('#stClock').checked = s.showClock; $('#stJump').checked = s.jumpToNowPlaying; $('#stNonStop').checked = s.hideNonStop;
   $('#stSec').value = s.slideSeconds; $('#stQr').value = s.qrUrl || '';
@@ -3333,7 +3377,7 @@ function renderNpTv() {
   $('#npTvNow').innerHTML = np && np.title && np.source !== 'stream'
     ? `Wordt getoond: <b>${esc(np.artist ? np.artist + ' – ' : '')}${esc(np.title)}</b>`
     : 'Er is nu geen nummer bekend, dus de kaart blijft uit beeld. Het voorbeeld laat zien hoe hij eruitziet.';
-  if (!tkBox.contains(document.activeElement)) {
+  if (!busyIn(tkBox)) {
     $('#npTvEnabled').checked = s.enabled;
     $('#npTvShowSec').value = s.showSeconds;
     $('#npTvInterval').value = s.intervalSeconds;
