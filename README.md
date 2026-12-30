@@ -157,6 +157,7 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 
 - **Net gedraaid:** de luisterapp toont de laatste platen (maximaal 10, van de afgelopen 12 uur) uit de bijgehouden draailijst.
 - **Weer in Purmerend:** een dia op het studioscherm (Studio Vormgeving → Dia's) en een bericht in de tickertape (TV Vormgeving → Tickertape). De meting komt van het weerstation van [MeteoPurmerend](https://meteopurmerend.nl/weer/), de verwachting van Open-Meteo. Elke 10 minuten ververst. Zonder verse gegevens (90 minuten) blijven dia en bericht weg.
+- **Programma-presets:** per programma de onderwerpen voor Straks, de gasten, de tickertape en de social-naam bewaren en met één klik klaarzetten (TV Vormgeving). Er komt niets vanzelf in beeld; de opzet van daarvoor is één stap terug te zetten.
 - **Naambalk voor gasten:** naam en functie linksonder in de overlay (`/tv/overlay` en `/tv/ticker`), te bedienen in TV Vormgeving.
 - **Draaiboek:** per uitzending onderwerpen, gasten, tijden en notities. Wie ook toegang heeft tot TV Vormgeving, zet van daaruit "Straks" en de naambalk in beeld. Het is een eigen onderdeel in de accountrechten.
 

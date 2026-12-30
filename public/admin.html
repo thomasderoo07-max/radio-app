@@ -245,6 +245,8 @@
     .btn.danger { background: #c8152c; color: #fff; }
     .up-add { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: end; }
     @media (max-width: 560px) { .up-add { grid-template-columns: 1fr; } }
+    .ps-social { display: grid; grid-template-columns: 160px 1fr; gap: 10px; }
+    #psList li { flex-wrap: wrap; } #psList li.on { box-shadow: inset 0 0 0 2px var(--accent); } #psList .grow { flex: 1 1 200px; }
     .up-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
     .up-list li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); }
     .up-list b { min-width: 48px; } .up-list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -724,6 +726,37 @@
           <div class="page-head">
             <div><h1 id="h-tv">TV Vormgeving</h1><p>Graphics voor de visual radio via CasparCG.</p></div>
           </div>
+
+          <!-- Presets per programma -->
+          <section class="card" id="psCard">
+            <div class="card-head" style="flex-wrap:wrap; gap:10px">
+              <h2>Programma-presets</h2>
+              <div class="recog-row"><button class="btn ghost sm" id="psUndo" type="button" hidden>↩ Vorige opzet terugzetten</button><button class="btn sm" id="psNew" type="button">+ Nieuwe preset</button></div>
+            </div>
+            <p class="small muted" style="margin:0 0 12px">Zet met één klik alles voor een programma klaar: Straks in de uitzending, de gasten, de tickertape en de social pop-up. Er komt niets vanzelf in beeld. Staat de tickertape al aan, dan verandert de tekst wel meteen.</p>
+            <ul class="up-list" id="psList"></ul>
+            <p class="small muted" id="psMsg" role="status" style="margin:10px 0 0"></p>
+            <form id="psForm" hidden style="margin-top:18px">
+              <h3 id="psFormTitle" style="margin:0 0 4px"></h3>
+              <label for="psName">Programma</label>
+              <input id="psName" list="psNames" maxlength="80" autocomplete="off" required><datalist id="psNames"></datalist>
+              <div class="actions" style="margin-top:10px"><button class="btn ghost sm" id="psGrab" type="button">Overnemen wat er nu klaarstaat</button></div>
+              <label for="psUp">Straks in de uitzending</label>
+              <textarea id="psUp" rows="6" placeholder="12:15 Interview met de burgemeester&#10;12:45 Agenda van het weekend"></textarea>
+              <p class="small muted" style="margin-top:4px">Eén onderwerp per regel, met de tijd vooraan. Zonder tijd mag ook.</p>
+              <label for="psGuests">Gasten en presentatoren</label>
+              <textarea id="psGuests" rows="4" placeholder="Jan de Vries, voorzitter van de ijsclub"></textarea>
+              <p class="small muted" style="margin-top:4px">Eén naam per regel, met de functie achter een komma.</p>
+              <label for="psLabel">Tekst voor de tickertape <span class="opt">(optioneel)</span></label>
+              <input id="psLabel" maxlength="40" autocomplete="off">
+              <label for="psTicker">Berichten in de tickertape <span class="opt">(optioneel)</span></label>
+              <textarea id="psTicker" rows="4"></textarea>
+              <p class="small muted" style="margin-top:4px">Eén bericht per regel.</p>
+              <div class="ps-social"><div><label for="psPlatform">Social</label><select id="psPlatform"></select></div><div><label for="psHandle">Naam <span class="opt">(optioneel)</span></label><input id="psHandle" maxlength="60" autocomplete="off" placeholder="@rtvpurmerend"></div></div>
+              <p class="small muted" style="margin-top:8px">Laat je de tickertape of social leeg, dan blijft dat zoals het is. Straks en de gasten worden altijd vervangen.</p>
+              <div class="actions" style="margin-top:14px"><button class="btn" type="submit">Preset opslaan</button><button class="btn ghost" id="psCancel" type="button">Annuleren</button></div>
+            </form>
+          </section>
 
           <!-- Nieuws-headlines -->
           <section class="card" id="newsCard">
@@ -1895,6 +1928,76 @@ $('#brForm').addEventListener('submit', async e => {
 });
 $('#brStop').onclick = () => tvPost('breaking', { show: false });
 
+// ---------- Programma-presets ----------
+let psId = null; // null = nieuwe preset, anders de preset die je bewerkt
+const psLines = v => v.split('\n').map(s => s.trim()).filter(Boolean);
+function renderPresets() {
+  const x = data.settings.presets; if (!x) return;
+  const n = (c, one, more) => c ? c + ' ' + (c === 1 ? one : more) : '';
+  const html = x.list.length ? x.list.map(p => {
+    const on = x.active && x.active.id === p.id;
+    const parts = [n(p.upcoming.length, 'onderwerp', 'onderwerpen'), n(p.guests.length, 'gast', 'gasten'), n(p.ticker.length, 'bericht', 'berichten'), p.handle && esc(p.handle)].filter(Boolean).join(' · ') || 'Nog leeg';
+    return `<li class="${on ? 'on' : ''}"><span class="grow"><b>${esc(p.name)}</b><small>${on ? '✓ Klaargezet: ' + time(new Date(x.active.at).toISOString()) + ' · ' : ''}${parts}</small></span>
+      <button type="button" class="btn sm" data-psuse="${p.id}">${on ? 'Opnieuw klaarzetten' : 'Klaarzetten'}</button><button type="button" class="btn ghost sm" data-psedit="${p.id}">Bewerken</button><button type="button" class="btn ghost sm" data-psdel="${p.id}" aria-label="${esc(p.name)} verwijderen" title="Verwijderen">✕</button></li>`;
+  }).join('') : '<li><span class="grow small muted">Nog geen presets. Maak er een met + Nieuwe preset.</span></li>';
+  if (html !== renderPresets.html) { renderPresets.html = html; $('#psList').innerHTML = html; }
+  $('#psUndo').hidden = !x.previous;
+}
+function psSay(t) { $('#psMsg').textContent = t; clearTimeout(psSay.t); psSay.t = setTimeout(() => $('#psMsg').textContent = '', 5000); }
+async function psPost(body) {
+  if (body.apply || body.undo) { // wat je net typte eerst opslaan, anders schrijft dat straks over de preset heen
+    if (tkTimer) { clearTimeout(tkTimer); tkTimer = null; await saveTicker({ items: tkItems }, true); }
+    if (soTimer) { clearTimeout(soTimer); soTimer = null; await socialPost({ platform: $('#soPlatform').value, handle: $('#soHandle').value.trim() }); }
+  }
+  const r = await api('/api/admin/presets', 'POST', body);
+  if (r.error) { alert(r.error); return r; }
+  clockOffset = r.serverNow - Date.now();
+  for (const k of ['presets', 'upcoming', 'namebar', 'ticker', 'social']) data.settings[k] = r[k];
+  if (body.apply || body.undo) { document.activeElement.blur(); tkEditing = false; renderTicker(r.ticker); renderSocial(); renderUpcoming(); renderNamebar(); }
+  renderPresets();
+  return r;
+}
+function psFill(p) {
+  $('#psUp').value = p.upcoming.map(i => (i.time ? i.time + ' ' : '') + i.text).join('\n');
+  $('#psGuests').value = p.guests.map(g => g.name + (g.role ? ', ' + g.role : '')).join('\n');
+  $('#psLabel').value = p.label; $('#psTicker').value = p.ticker.join('\n');
+  $('#psPlatform').value = p.platform || 'instagram'; $('#psHandle').value = p.handle;
+}
+function psOpen(p) {
+  psId = p ? p.id : null;
+  if (!$('#psPlatform').options.length) $('#psPlatform').innerHTML = $('#soPlatform').innerHTML;
+  $('#psNames').innerHTML = (data.programs || []).map(v => `<option value="${esc(typeof v === 'string' ? v : v.title || v.name)}">`).join('');
+  $('#psFormTitle').textContent = p ? 'Preset bewerken' : 'Nieuwe preset';
+  $('#psName').value = p ? p.name : '';
+  psFill(p || { upcoming: [], guests: [], label: '', ticker: [], platform: 'instagram', handle: '' });
+  $('#psForm').hidden = false; $('#psForm').scrollIntoView({ block: 'nearest' }); $('#psName').focus();
+}
+$('#psNew').onclick = () => psOpen(null);
+$('#psCancel').onclick = () => { $('#psForm').hidden = true; };
+$('#psGrab').onclick = () => {
+  if (['#psUp', '#psGuests', '#psLabel', '#psTicker', '#psHandle'].some(id => $(id).value.trim()) && !confirm('Wat je hier hebt ingevuld vervangen door wat er nu klaarstaat?')) return;
+  const s = data.settings;
+  psFill({ upcoming: s.upcoming.items, guests: s.namebar.items, label: s.ticker.label, ticker: s.ticker.items.filter(i => i.on && i.text).map(i => i.text), platform: s.social.platform, handle: s.social.handle });
+};
+$('#psForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await psPost({ save: {
+    ...(psId ? { id: psId } : {}), name: $('#psName').value,
+    upcoming: psLines($('#psUp').value).map(l => { const m = l.match(/^(\d{1,2})[:.](\d{2})(?:\s*uur)?(?:\s*[-–:]\s*|\s+)(.+)$/); return m ? { time: m[1].padStart(2, '0') + ':' + m[2], text: m[3] } : { time: '', text: l }; }),
+    guests: psLines($('#psGuests').value).map(l => { const i = l.indexOf(','); return i < 0 ? { name: l, role: '' } : { name: l.slice(0, i).trim(), role: l.slice(i + 1).trim() }; }),
+    label: $('#psLabel').value, ticker: psLines($('#psTicker').value), platform: $('#psPlatform').value, handle: $('#psHandle').value,
+  } });
+  if (r.error) return;
+  $('#psForm').hidden = true; psSay('Preset opgeslagen ✓ Klik op Klaarzetten om hem te gebruiken.');
+});
+$('#psList').addEventListener('click', async e => {
+  const d = (e.target.closest('button') || { dataset: {} }).dataset, find = id => data.settings.presets.list.find(p => p.id === id);
+  if (d.psedit) return psOpen(find(d.psedit));
+  if (d.psdel) { if (confirm(`Preset "${find(d.psdel).name}" verwijderen?`)) { const r = await psPost({ remove: d.psdel }); if (!r.error && psId === d.psdel) $('#psForm').hidden = true; } return; }
+  if (d.psuse) { const p = find(d.psuse), r = await psPost({ apply: d.psuse }); if (!r.error) psSay(p.name + ' staat klaar ✓'); }
+});
+$('#psUndo').onclick = async () => { if (confirm('De opzet van vóór de laatste preset terugzetten? Wat je daarna hebt aangepast, vervalt.')) { const r = await psPost({ undo: true }); if (!r.error) psSay('Vorige opzet staat weer klaar ✓'); } };
+
 // ---------- Straks in de uitzending ----------
 const nowHm = () => new Date(Date.now() + clockOffset).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
 function upAhead() { // op de uitzenddag zelf: wat al geweest is overslaan
@@ -2314,6 +2417,7 @@ function render() {
   renderUpcoming();
   renderNamebar();
   renderCrowd();
+  renderPresets();
   if (data.rundowns) renderRundown();
   renderLook();
   renderContact();

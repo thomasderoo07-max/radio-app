@@ -77,6 +77,8 @@ db.settings.breaking = { text: '', seconds: 120, visible: false, until: 0, token
 db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token: 0, shown: [], ...(db.settings.upcoming || {}) };
 // Naambalk voor gasten: naam + functie linksonder in beeld
 db.settings.namebar = { items: [], seconds: 10, visible: false, until: 0, token: 0, shown: null, ...(db.settings.namebar || {}) };
+// Presets per programma: alles voor TV in één keer klaarzetten. list: { id, name, upcoming, guests, label, ticker, platform, handle }
+db.settings.presets = { list: [], active: null, previous: null, ...(db.settings.presets || {}) };
 // Tussenstand van een crowdfunding: balk op TV en dia op het studioscherm. studio: 'event' = alleen op een uitzenddag, 'always' of 'off'
 db.settings.crowdfunding = { title: '', goal: 0, raised: 0, url: '', studio: 'event', seconds: 20, visible: false, until: 0, token: 0, ...(db.settings.crowdfunding || {}) };
 const euros = n => '€ ' + Math.round(n).toLocaleString('nl-NL');
@@ -536,7 +538,7 @@ function neededPerms(p) {
   if (p === '/api/admin/programming') return ['programmering'];
   if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
-  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar' || p === '/api/admin/crowdfunding') return ['tv'];
+  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar' || p === '/api/admin/presets' || p === '/api/admin/crowdfunding') return ['tv'];
   if (p === '/api/admin/rundown') return ['draaiboek'];
   if (p === '/api/admin/look') return ['themas'];
   if (p === '/api/admin/report') return ['verslag'];
@@ -1580,7 +1582,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/data' && req.method === 'GET') {
         const { aeronKey, ...settings } = db.settings;
         const maySpam = user.perms.includes('spamfilter');
-        if (!user.perms.includes('tv')) delete settings.namebar;
+        if (!user.perms.includes('tv')) { delete settings.namebar; delete settings.presets; }
         if (!maySpam) delete settings.spam; // ook niet te lezen zonder toegang
         return send(res, 200, {
           programs: programNames(),
@@ -1974,6 +1976,50 @@ const server = http.createServer(async (req, res) => {
         if (b.show === false) { x.visible = false; x.until = 0; }
         save('settings', db.settings); broadcastTicker(true);
         return send(res, 200, { ok: true, upcoming: x, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/presets' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.presets, s = db.settings;
+        const line = (v, n) => clean(v, n).replace(/\s+/g, ' ');
+        if (b.save) {
+          const v = b.save, name = line(v.name, 80), old = v.id ? x.list.find(i => i.id === v.id) : null;
+          if (v.id && !old) return send(res, 404, { error: 'Deze preset bestaat niet meer.' });
+          if (!name) return send(res, 400, { error: 'Geef de preset een naam, bijvoorbeeld de naam van het programma.' });
+          if (x.list.some(i => i !== old && i.name.toLowerCase() === name.toLowerCase())) return send(res, 400, { error: 'Er is al een preset met deze naam.' });
+          if (!old && x.list.length >= 40) return send(res, 400, { error: 'Er zijn al 40 presets. Verwijder er eerst een.' });
+          const arr = a => Array.isArray(a) ? a : [];
+          if (arr(v.upcoming).length > 30 || arr(v.guests).length > 40 || arr(v.ticker).length > 50) return send(res, 400, { error: 'Te veel regels: maximaal 30 onderwerpen, 40 gasten en 50 berichten.' });
+          const bad = arr(v.upcoming).find(i => i && i.time && !HHMM.test(i.time));
+          if (bad) return send(res, 400, { error: 'De tijd ' + line(bad.time, 10) + ' klopt niet. Gebruik bijvoorbeeld 13:15.' });
+          const next = {
+            id: old ? old.id : crypto.randomUUID(), name,
+            upcoming: arr(v.upcoming).map(i => ({ time: (i && i.time) || '', text: line(i && i.text, 90) })).filter(i => i.text).sort((a, c) => (a.time || '99').localeCompare(c.time || '99')),
+            guests: arr(v.guests).map(i => ({ name: line(i && i.name, 50), role: line(i && i.role, 70) })).filter(i => i.name),
+            label: line(v.label, 40), ticker: arr(v.ticker).map(t => line(t, 300)).filter(Boolean),
+            platform: SOCIAL_PLATFORMS.includes(v.platform) ? v.platform : 'instagram', handle: line(v.handle, 60),
+          };
+          if (old) x.list[x.list.indexOf(old)] = next; else x.list.push(next);
+          x.list.sort((a, c) => a.name.localeCompare(c.name, 'nl'));
+        }
+        if (b.remove) { x.list = x.list.filter(i => i.id !== b.remove); if (x.active && x.active.id === b.remove) x.active = null; }
+        const withId = a => a.map(i => ({ id: crypto.randomUUID(), ...i }));
+        if (b.apply) { // zet alles klaar, maar brengt zelf niets in beeld
+          const v = x.list.find(i => i.id === b.apply);
+          if (!v) return send(res, 404, { error: 'Deze preset bestaat niet meer.' });
+          x.previous = JSON.parse(JSON.stringify({ active: x.active, upcoming: s.upcoming.items, namebar: s.namebar.items, label: s.ticker.label, ticker: s.ticker.items, platform: s.social.platform, handle: s.social.handle }));
+          s.upcoming.items = withId(v.upcoming); s.namebar.items = withId(v.guests); // horen bij één programma: altijd vervangen
+          if (v.label) s.ticker.label = v.label; // leeg in de preset = laten zoals het is
+          if (v.ticker.length) s.ticker.items = v.ticker.map(text => ({ id: crypto.randomUUID(), text, on: true }));
+          if (v.handle) { s.social.platform = v.platform; s.social.handle = v.handle; }
+          x.active = { id: v.id, at: Date.now() };
+        }
+        if (b.undo) {
+          const o = x.previous;
+          if (!o) return send(res, 400, { error: 'Er is geen vorige opzet om terug te zetten.' });
+          s.upcoming.items = o.upcoming; s.namebar.items = o.namebar; s.ticker.label = o.label; s.ticker.items = o.ticker; s.social.platform = o.platform; s.social.handle = o.handle;
+          x.active = o.active; x.previous = null;
+        }
+        save('settings', db.settings); if (b.apply || b.undo) broadcastTicker(true);
+        return send(res, 200, { ok: true, presets: x, upcoming: s.upcoming, namebar: s.namebar, ticker: s.ticker, social: s.social, serverNow: Date.now() });
       }
       if (p === '/api/admin/namebar' && req.method === 'POST') {
         const b = await readBody(req), x = db.settings.namebar;
