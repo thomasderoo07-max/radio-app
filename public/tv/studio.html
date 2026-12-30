@@ -407,6 +407,7 @@
     if (FIXED && /^schedule(-\d+)?$/.test(FIXED)) { // voorbeeld van één dag (beheerpagina)
       return [{ id: FIXED, type: 'scheduleday', day: FIXED === 'schedule' ? 0 : +FIXED.split('-')[1] }];
     }
+    if (!FIXED && d.special && d.special.solo) return [{ id: 'program', type: 'program' }]; // rustig beeld: de hele dag alleen deze dia
     (d.slides || []).forEach(function (s) {
       if (s.type === 'nowplaying' && !d.track) return;
       if (s.type === 'upnext' && !(d.upnext && d.upnext.length)) return;
@@ -524,7 +525,7 @@
     d.center = d.center || { mode: 'program' };
     var mode = d.center.mode; // een programma met een eigen look gaat altijd voor
     d.centerMode = d.special ? 'program' : mode === 'auto' ? (d.st.logo ? 'station' : 'program') : mode === 'custom' && !d.center.title ? 'station' : mode;
-    $('prog').textContent = d.special ? (d.special.event && !/^non-?stop/i.test(d.nowProgram || '') && d.nowProgram) || d.programName : d.headText || (d.centerMode === 'program' ? d.programName : /^non-?stop/i.test(d.nowProgram || '') ? '' : d.nowProgram || '');
+    $('prog').textContent = d.special ? (d.special.event && !/^non-?stop/i.test(d.nowProgram || '') && d.nowProgram) || (d.special.event ? '' : d.programName) : d.headText || (d.centerMode === 'program' ? d.programName : /^non-?stop/i.test(d.nowProgram || '') ? '' : d.nowProgram || '');
     var stHtml = d.st.logo ? RadioThemes.logo('#fff') : esc(d.st.name);
     if (stHtml !== stationHtml) { stationHtml = stHtml; $('station').innerHTML = stHtml; $('station').className = 'station' + (d.st.logo ? ' logo' : ''); }
     $('onair').className = 'onair' + (d.onAir ? ' on' : '');
