@@ -161,6 +161,11 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 - **Programma-presets:** per programma de onderwerpen voor Straks, de gasten, de tickertape en de social-naam bewaren en met één klik klaarzetten (TV Vormgeving). Er komt niets vanzelf in beeld; de opzet van daarvoor is één stap terug te zetten.
 - **Live:** alles voor tijdens de uitzending op één pagina met grote knoppen, met "Pop-ups weg" en "Alles uit beeld". Volledig scherm is handig op een tablet. Werkt voor accounts met TV Vormgeving.
 - **Presets vanzelf klaarzetten:** per preset aan te zetten, 0 tot 30 minuten voor het programma begint volgens de programmering. De naam van de preset moet gelijk zijn aan die van het programma. Een programma dat nog bezig is met zijn eigen preset wordt niet onderbroken.
+- **Pauzescherm:** schermvullend op TV met aftelklok, achter de tickertape. Verdwijnt vanzelf op nul.
+- **Quote in beeld:** uitspraak van een gast; staat op de plek van de naambalk en de crowdfunding, dus die gaan dan weg.
+- **Draaiboek klaarzetten:** onderwerpen naar Straks en gasten naar de naambalk (recht TV Vormgeving nodig). Terug te draaien bij Programma-presets.
+- **Berichten plannen:** een bericht in de tickertape kan een begin- en einddatum hebben.
+- **Agenda in de luisterapp:** luisteraars kunnen evenementen doorgeven. Die komen eerst bij de redactie; inzendingen met naam verdwijnen na de datum.
 - **Agenda Purmerend:** evenementen als dia op het studioscherm en in de tickertape. Na de laatste dag worden ze vanzelf verwijderd.
 - **Foto's:** albums voor de dia Foto's op het studioscherm. Opgeslagen in `data/photos`, niet in de back-up.
 - **Programma's:** per programma een pagina in de luisterapp (presentatoren, tekst, foto, tijden, Uitzending gemist), te openen met `/#programma=naam`.

@@ -322,3 +322,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .pp-hosts { margin-top: 6px; color: var(--accent); font-weight: 600; } .pp-about { margin-top: 12px; white-space: pre-line; line-height: 1.55; }
 .pp-times { list-style: none; margin: 0; padding: 0; } .pp-times li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 #ppBellMsg { margin-top: 8px; } #ppMissed { text-align: center; text-decoration: none; margin-top: 12px; box-sizing: border-box; }
+
+/* ---------- Agenda ---------- */
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.agenda li { display: flex; gap: 14px; align-items: center; }
+.ag-day { width: 52px; flex: none; padding: 6px 0 7px; border-radius: 12px; background: var(--brand-light); color: var(--accent); text-align: center; font-size: .78rem; font-weight: 700; line-height: 1.2; }
+.ag-day b { display: block; font-family: "Montserrat", sans-serif; font-size: 1.25rem; font-weight: 800; }
+.ag-info { min-width: 0; } .ag-info b { display: block; overflow-wrap: anywhere; } .ag-info span { color: var(--muted); font-size: .9rem; }

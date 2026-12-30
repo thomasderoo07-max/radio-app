@@ -80,10 +80,14 @@ db.settings.breaking = { text: '', seconds: 120, visible: false, until: 0, token
 db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token: 0, shown: [], ...(db.settings.upcoming || {}) };
 // Naambalk voor gasten: naam + functie linksonder in beeld
 db.settings.namebar = { items: [], seconds: 10, visible: false, until: 0, token: 0, shown: null, ...(db.settings.namebar || {}) };
+// Pauzescherm: schermvullend, met aftelklok. target = tijdstip in ms waarop het verdergaat
+db.settings.pause = { title: 'We zijn zo terug', line: '', minutes: 5, visible: false, until: 0, target: 0, token: 0, ...(db.settings.pause || {}) };
+// Quote: een uitspraak van een gast groot onderin beeld
+db.settings.quote = { text: '', name: '', seconds: 12, visible: false, until: 0, token: 0, ...(db.settings.quote || {}) };
 // Presets per programma: alles voor TV in één keer klaarzetten. list: { id, name, upcoming, guests, label, ticker, platform, handle }
 db.settings.presets = { list: [], active: null, previous: null, ...(db.settings.presets || {}) };
 // Agenda van Purmerend: dia op het studioscherm en berichten in de tickertape. items: { id, title, date, end, time, place }
-db.settings.agenda = { items: [], ticker: true, ...(db.settings.agenda || {}) };
+db.settings.agenda = { items: [], inbox: [], ticker: true, app: true, submit: true, ...(db.settings.agenda || {}) };
 // Fotoalbums voor het studioscherm. active = album dat in beeld komt ('' = geen); event = ook op een uitzenddag met één vaste dia
 db.settings.photos = { albums: [], active: '', seconds: 8, event: false, ...(db.settings.photos || {}) };
 // Programmapagina's in de luisterapp: { id, name, hosts, about, photo, missed, hide }. push = luisteraars mogen een melding kiezen
@@ -154,7 +158,7 @@ const STATIONS = { wld: { name: 'Streekomroep WLD', site: 'https://wld.nl' } }; 
 const stationNow = () => STATIONS[currentLook()] ? currentLook() : '';
 const lookFor = where => ({ id: activeLook(), fx: !!db.settings.look[where], station: stationNow() });
 // Spamfilter voor aanvragen en tips. 0 = geen limiet.
-db.settings.spam = { requestsPerHour: 3, tipsPerHour: 3, birthdaysPerHour: 3, words: [], ...(db.settings.spam || {}) };
+db.settings.spam = { requestsPerHour: 3, tipsPerHour: 3, birthdaysPerHour: 3, eventsPerHour: 3, words: [], ...(db.settings.spam || {}) };
 delete db.settings.companionKey; // Stream Deck-koppeling is verwijderd (zie commit ce258e6)
 delete db.settings.ticker.autoNowPlaying; delete db.settings.ticker.autoRequestCta; delete db.settings.ticker.ctaText; // vervangen door de Now Playing-graphic
 
@@ -614,7 +618,7 @@ function neededPerms(p) {
   if (p === '/api/admin/programming') return ['programmering'];
   if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
-  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar' || p === '/api/admin/presets' || p === '/api/admin/tv-clear' || p === '/api/admin/crowdfunding') return ['tv'];
+  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar' || p === '/api/admin/presets' || p === '/api/admin/tv-clear' || p === '/api/admin/pause' || p === '/api/admin/quote' || p === '/api/admin/crowdfunding') return ['tv'];
   if (p === '/api/admin/rundown') return ['draaiboek'];
   if (p === '/api/admin/look') return ['themas'];
   if (p === '/api/admin/agenda') return ['agenda'];
@@ -632,7 +636,7 @@ function neededPerms(p) {
 // Alleen een scrypt-hash wordt bewaard. Het cookie hangt af van die hash, dus een nieuw wachtwoord logt iedereen uit.
 const siteLock = { enabled: false, salt: '', hash: '', secret: '', ...load('site-lock', {}) };
 if (!siteLock.secret) { siteLock.secret = crypto.randomBytes(24).toString('hex'); save('site-lock', siteLock); }
-const SITE_LOCKED = new Set(['/', '/index.html', '/api/info', '/api/search', '/api/requests', '/api/tips', '/api/birthdays', '/api/programs', '/api/push']);
+const SITE_LOCKED = new Set(['/', '/index.html', '/api/info', '/api/search', '/api/requests', '/api/tips', '/api/birthdays', '/api/programs', '/api/push', '/api/agenda']);
 const siteToken = () => crypto.createHmac('sha256', siteLock.secret).update('site:' + siteLock.hash).digest('hex');
 const siteLockStatus = () => ({ enabled: !!(siteLock.enabled && siteLock.hash), hasPassword: !!siteLock.hash });
 function siteUnlocked(req) {
@@ -786,7 +790,8 @@ function feedStatus() {
 let tickerHost = '';
 function tickerPayload() {
   const t = db.settings.ticker;
-  const msgs = t.items.filter(it => it.on && it.text.trim()).map(it => ({ kind: 'msg', text: it.text.trim() }));
+  const today = amsterdamDate(0);
+  const msgs = t.items.filter(it => it.on && it.text.trim() && !(it.from && today < it.from) && !(it.to && today > it.to)).map(it => ({ kind: 'msg', text: it.text.trim() }));
   // Nieuws: de feeds om en om (NOS, Sport, NOS, Sport …)
   const perFeed = !t.newsOn ? [] : t.feeds.filter(f => f.on)
     .map(f => ((feedCache[f.id] || {}).items || []).slice(0, t.newsPerFeed).map(n => ({ kind: 'news', src: f.name, text: n.title })));
@@ -810,6 +815,8 @@ function tickerPayload() {
     breaking: { visible: !!db.settings.breaking.visible, text: db.settings.breaking.text, token: db.settings.breaking.token },
     upcoming: { visible: !!db.settings.upcoming.visible, items: db.settings.upcoming.shown, token: db.settings.upcoming.token },
     crowdfunding: { visible: !!db.settings.crowdfunding.visible, token: db.settings.crowdfunding.token, ...(crowdView() || {}) },
+    pause: { visible: !!db.settings.pause.visible, title: db.settings.pause.title, line: db.settings.pause.line, target: db.settings.pause.target, token: db.settings.pause.token },
+    quote: { visible: !!db.settings.quote.visible, text: db.settings.quote.text, name: db.settings.quote.name, token: db.settings.quote.token },
     namebar: { visible: !!db.settings.namebar.visible, name: (db.settings.namebar.shown || {}).name || '', role: (db.settings.namebar.shown || {}).role || '', token: db.settings.namebar.token },
     look: lookFor('fxTv') };
 }
@@ -827,7 +834,7 @@ setInterval(() => {
   const so = db.settings.social;
   if (so.visible && so.until && Date.now() >= so.until) { so.visible = false; so.until = 0; save('settings', db.settings); broadcastTicker(true); }
   const sh = db.settings.shoutout;
-  for (const k of ['breaking', 'upcoming', 'namebar', 'crowdfunding']) {
+  for (const k of ['breaking', 'upcoming', 'namebar', 'crowdfunding', 'pause', 'quote']) {
     const x = db.settings[k];
     if (x.visible && x.until && Date.now() >= x.until) { x.visible = false; x.until = 0; save('settings', db.settings); broadcastTicker(true); }
   }
@@ -1419,7 +1426,7 @@ function restoreBackup(d) {
   Object.assign(playlist, d.playlist, { currentId: null, startedAt: null }); save('playlist', playlist);
   const cur = db.settings, obj = x => x && typeof x === 'object' && !Array.isArray(x);
   for (const [k, v] of Object.entries(d.settings)) cur[k] = obj(v) && obj(cur[k]) ? { ...cur[k], ...v } : v; // nieuwere instellingen die niet in de back-up staan, blijven
-  for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar', 'crowdfunding']) { cur[k].visible = false; cur[k].until = 0; } // niets onverwacht in beeld
+  for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar', 'crowdfunding', 'pause', 'quote']) { cur[k].visible = false; cur[k].until = 0; } // niets onverwacht in beeld
   for (const b of BUILTIN_SLIDES) if (!cur.studio.slides.some(x => x.id === b.id)) cur.studio.slides.push({ ...b });
   if ('selected' in cur.news) { cur.news.selections = Array.isArray(cur.news.selected) ? { ...cur.news.selections, rtv: cur.news.selected } : cur.news.selections; delete cur.news.selected; }
   if (!newsSource(cur.news.active)) cur.news.active = 'rtv';
@@ -1445,9 +1452,18 @@ function agendaAhead(n) { // wat nog komt of nu bezig is, eerst het dichtstbij
       return { id: i.id, title: i.title, place: i.place, when: when.charAt(0).toUpperCase() + when.slice(1), day: longDay(shown, { day: 'numeric' }), month: longDay(shown, { month: 'short' }).replace('.', '') };
     });
 }
+function agendaItem(v) { // controleert een evenement: { item } of { error }
+  const title = clean(v.title, 90).replace(/\s+/g, ' ');
+  if (!title) return { error: 'Vul in wat er te doen is.' };
+  if (!DATE_OK(v.date)) return { error: 'Kies een datum.' };
+  if (v.end && (!DATE_OK(v.end) || v.end < v.date)) return { error: 'De einddatum ligt voor de begindatum.' };
+  if ((v.end || v.date) < amsterdamDate(0)) return { error: 'Deze datum is al geweest.' };
+  if (v.time && !HHMM.test(v.time)) return { error: 'Vul een geldige tijd in, bijvoorbeeld 13:15.' };
+  return { item: { title, date: v.date, end: v.end && v.end > v.date ? v.end : '', time: v.time || '', place: clean(v.place, 60).replace(/\s+/g, ' ') } };
+}
 function cleanAgenda() { // na afloop vanzelf weg
-  const a = db.settings.agenda, keep = a.items.filter(i => (i.end || i.date) >= amsterdamDate(0));
-  if (keep.length !== a.items.length) { a.items = keep; save('settings', db.settings); }
+  const a = db.settings.agenda, soon = i => (i.end || i.date) >= amsterdamDate(0), keep = a.items.filter(soon), inbox = a.inbox.filter(soon); // inzendingen (met naam) gaan ook weg
+  if (keep.length !== a.items.length || inbox.length !== a.inbox.length) { a.items = keep; a.inbox = inbox; save('settings', db.settings); }
 }
 setTimeout(cleanAgenda, 15000); setInterval(cleanAgenda, 60 * 60 * 1000);
 
@@ -1652,6 +1668,26 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/programs' && req.method === 'GET') return send(res, 200, { programs: programList(), missedUrl: db.settings.contact.missedUrl, pushKey: db.settings.programPages.push ? pushKeys.pub : '' });
+    if (p === '/api/agenda' && req.method === 'GET') { const a = db.settings.agenda; return send(res, 200, { items: a.app ? agendaAhead(30).map(({ id, ...i }) => i) : [], show: a.app, submit: a.app && a.submit }); }
+    if (p === '/api/agenda' && req.method === 'POST') { // evenement van een luisteraar: komt eerst bij de redactie
+      const a = db.settings.agenda;
+      if (!a.app || !a.submit) return send(res, 403, { error: 'Je kunt nu geen evenementen doorgeven.' });
+      if (rateLimited(req)) return send(res, 429, { error: 'Even rustig aan! Probeer het over een paar minuten opnieuw.' });
+      const b = await readBody(req);
+      if (b.website) return send(res, 200, { ok: true });
+      const e = agendaItem(b), from = clean(b.from, 60);
+      if (e.error) return send(res, 400, { error: e.error });
+      if (!e.item.place) return send(res, 400, { error: 'Vul in waar het is.' });
+      if (!from) return send(res, 400, { error: 'Vul je naam in.' });
+      if (e.item.date > amsterdamDate(365)) return send(res, 400, { error: 'Kies een datum binnen een jaar.' });
+      if (blockedWord(e.item.title, e.item.place, from)) { spamStats.words++; return send(res, 400, { error: 'Je bericht bevat woorden die we niet willen laten zien. Pas het aan en probeer het opnieuw.' }); }
+      if (overLimit('events', req, from)) { spamStats.limit++; return send(res, 429, { error: 'Je hebt het afgelopen uur al genoeg evenementen doorgegeven. Probeer het later nog eens!' }); }
+      if (a.inbox.length >= 200) return send(res, 503, { error: 'Er kunnen er nu even geen meer bij. Probeer het later nog eens.' });
+      countSent('events', req, from);
+      a.inbox.push({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), from, ...e.item });
+      save('settings', db.settings);
+      return send(res, 201, { ok: true });
+    }
     if (p === '/api/push' && req.method === 'POST') { // meldingen kiezen; een lege lijst = afmelden
       if (rateLimited(req)) return send(res, 429, { error: 'Even rustig aan! Probeer het over een paar minuten opnieuw.' });
       const b = await readBody(req), t = b.subscription && pushTarget(b.subscription);
@@ -1832,6 +1868,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/data' && req.method === 'GET') {
         const { aeronKey, ...settings } = db.settings;
         const maySpam = user.perms.includes('spamfilter');
+        if (!user.perms.includes('agenda')) settings.agenda = { ...settings.agenda, inbox: [] }; // namen van inzenders
         if (!user.perms.includes('tv')) { delete settings.namebar; delete settings.presets; }
         if (!maySpam) delete settings.spam; // ook niet te lezen zonder toegang
         return send(res, 200, {
@@ -2235,12 +2272,12 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/api/admin/tv-clear' && req.method === 'POST') { // in één keer alles weg. ticker: ook de tickertape; studio: ook de groet op het studioscherm
         const b = await readBody(req), s = db.settings;
-        for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar', 'crowdfunding']) { s[k].visible = false; s[k].until = 0; }
+        for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar', 'crowdfunding', 'pause', 'quote']) { s[k].visible = false; s[k].until = 0; }
         if (b.ticker) s.ticker.visible = false;
         s.studio.greeting = null; newsRun = null;
         save('settings', s); broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
-        const { social, shoutout, breaking, upcoming, namebar, crowdfunding, ticker } = s;
-        return send(res, 200, { ok: true, settings: { social, shoutout, breaking, upcoming, namebar, crowdfunding, ticker }, serverNow: Date.now() });
+        const { social, shoutout, breaking, upcoming, namebar, crowdfunding, pause, quote, ticker } = s;
+        return send(res, 200, { ok: true, settings: { social, shoutout, breaking, upcoming, namebar, crowdfunding, pause, quote, ticker }, serverNow: Date.now() });
       }
       if (p === '/api/admin/presets' && req.method === 'POST') {
         const b = await readBody(req), x = db.settings.presets, s = db.settings;
@@ -2283,6 +2320,31 @@ const server = http.createServer(async (req, res) => {
         save('settings', db.settings); if (b.apply || b.undo) broadcastTicker(true);
         return send(res, 200, { ok: true, presets: x, upcoming: s.upcoming, namebar: s.namebar, ticker: s.ticker, social: s.social, serverNow: Date.now() });
       }
+      if (p === '/api/admin/pause' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.pause;
+        if (b.title !== undefined) x.title = clean(b.title, 60).replace(/\s+/g, ' ') || 'We zijn zo terug';
+        if (b.line !== undefined) x.line = clean(b.line, 120).replace(/\s+/g, ' ');
+        if (b.minutes !== undefined) x.minutes = Math.max(0, Math.min(180, Math.round(Number(b.minutes) || 0)));
+        if (b.show === true) { x.visible = true; x.target = x.minutes ? Date.now() + x.minutes * 60000 : 0; x.until = x.target; x.token = (x.token || 0) + 1; } // op nul gaat het scherm vanzelf weg
+        if (b.addMinutes && x.visible && x.target) { const m = Math.max(-60, Math.min(60, Math.round(Number(b.addMinutes) || 0))); x.target = x.until = Math.max(Date.now() + 5000, x.target + m * 60000); }
+        if (b.show === false) { x.visible = false; x.until = 0; }
+        save('settings', db.settings); broadcastTicker(true);
+        return send(res, 200, { ok: true, pause: x, serverNow: Date.now() });
+      }
+      if (p === '/api/admin/quote' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.quote;
+        if (b.text !== undefined) x.text = clean(b.text, 180).replace(/\s+/g, ' ').replace(/^["“”'‘’]+|["“”'‘’]+$/g, '');
+        if (b.name !== undefined) x.name = clean(b.name, 90).replace(/\s+/g, ' ');
+        if (b.seconds !== undefined) x.seconds = Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0)));
+        if (b.show === true) {
+          if (!x.text) return send(res, 400, { error: 'Typ eerst de uitspraak.' });
+          for (const k of ['namebar', 'crowdfunding']) { db.settings[k].visible = false; db.settings[k].until = 0; } // staan op dezelfde plek
+          x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1;
+        }
+        if (b.show === false) { x.visible = false; x.until = 0; }
+        save('settings', db.settings); broadcastTicker(true);
+        return send(res, 200, { ok: true, quote: x, namebar: db.settings.namebar, crowdfunding: db.settings.crowdfunding, serverNow: Date.now() });
+      }
       if (p === '/api/admin/namebar' && req.method === 'POST') {
         const b = await readBody(req), x = db.settings.namebar;
         const person = v => ({ name: clean(v && v.name, 50).replace(/\s+/g, ' '), role: clean(v && v.role, 70).replace(/\s+/g, ' ') });
@@ -2295,6 +2357,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (b.remove) x.items = x.items.filter(i => i.id !== b.remove);
         if (b.show) { // een id uit de lijst, of direct { name, role }
+          db.settings.quote.visible = false; // staan op dezelfde plek
           const g = person(typeof b.show === 'string' ? x.items.find(i => i.id === b.show) : b.show);
           if (!g.name) return send(res, 400, { error: 'Vul een naam in.' });
           x.shown = g; x.visible = true; x.until = x.seconds ? Date.now() + x.seconds * 1000 : 0; x.token = (x.token || 0) + 1;
@@ -2346,6 +2409,18 @@ const server = http.createServer(async (req, res) => {
         } else {
           rd = list.find(x => x.id === b.id);
           if (!rd) return send(res, 404, { error: 'Dit draaiboek bestaat niet meer.' });
+          if (b.prepare) { // Straks en de gasten in één keer klaarzetten voor TV; terug te draaien bij Programma-presets
+            if (!user.perms.includes('tv')) return send(res, 403, { error: 'Je hebt geen toegang tot TV Vormgeving.' });
+            if (!rd.items.length) return bad('Dit draaiboek is nog leeg.');
+            const guests = [];
+            for (const i of rd.items) if (i.guest && !guests.some(g => sameText(g.name, i.guest))) guests.push({ name: i.guest, role: i.role });
+            const upcoming = rd.items.slice(0, 30).map(i => ({ time: i.time, text: i.title }));
+            applyPreset({ id: null, upcoming, guests: guests.slice(0, 40), label: '', ticker: [], handle: '' });
+            db.settings.presets.active = null;
+            save('settings', db.settings); broadcastTicker(true);
+            const { presets, upcoming: up, namebar } = db.settings;
+            return send(res, 200, { ok: true, counts: [upcoming.length, Math.min(40, guests.length)], settings: { presets, upcoming: up, namebar }, serverNow: Date.now() });
+          }
           if (b.remove) {
             if (!user.admin && !sameText(rd.createdBy, user.username)) return send(res, 403, { error: 'Alleen de maker of de beheerder kan een draaiboek verwijderen.' });
             db.rundowns = list.filter(x => x !== rd); rd = null;
@@ -2391,19 +2466,22 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req), a = db.settings.agenda;
         if (b.ticker !== undefined) a.ticker = !!b.ticker;
         if (b.save) {
-          const v = b.save, old = v.id ? a.items.find(i => i.id === v.id) : null, title = clean(v.title, 90).replace(/\s+/g, ' ');
+          const v = b.save, old = v.id ? a.items.find(i => i.id === v.id) : null, e = agendaItem(v);
           if (v.id && !old) return send(res, 404, { error: 'Dit evenement bestaat niet meer.' });
-          if (!title) return send(res, 400, { error: 'Vul in wat er te doen is.' });
-          if (!DATE_OK(v.date)) return send(res, 400, { error: 'Kies een datum.' });
-          if (v.end && (!DATE_OK(v.end) || v.end < v.date)) return send(res, 400, { error: 'De einddatum ligt voor de begindatum.' });
-          if ((v.end || v.date) < amsterdamDate(0)) return send(res, 400, { error: 'Deze datum is al geweest.' });
-          if (v.time && !HHMM.test(v.time)) return send(res, 400, { error: 'Vul een geldige tijd in, bijvoorbeeld 13:15.' });
+          if (e.error) return send(res, 400, { error: e.error });
           if (!old && a.items.length >= 100) return send(res, 400, { error: 'De agenda is vol (max. 100).' });
-          const next = { id: old ? old.id : crypto.randomUUID(), title, date: v.date, end: v.end && v.end > v.date ? v.end : '', time: v.time || '', place: clean(v.place, 60).replace(/\s+/g, ' ') };
+          const next = { id: old ? old.id : crypto.randomUUID(), ...e.item };
+          if (v.inbox) a.inbox = a.inbox.filter(i => i.id !== v.inbox); // inzending overgenomen: de naam van de inzender bewaren we niet
           if (old) a.items[a.items.indexOf(old)] = next; else a.items.push(next);
           a.items.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
         }
         if (b.remove) a.items = a.items.filter(i => i.id !== b.remove);
+        for (const k of ['app', 'submit']) if (b[k] !== undefined) a[k] = !!b[k];
+        if (b.reject) { const i = a.inbox.find(x => x.id === b.reject.id); if (i) i.rejected = b.reject.on !== false; } // blijft terug te halen tot de datum voorbij is
+        if (b.removeInbox) {
+          if (!user.admin) return send(res, 403, { error: 'Alleen de beheerder kan inzendingen verwijderen.' });
+          a.inbox = a.inbox.filter(x => x.id !== b.removeInbox);
+        }
         save('settings', db.settings); broadcastTicker(true); broadcastStudio(true);
         return send(res, 200, { ok: true, agenda: a });
       }
@@ -2553,6 +2631,7 @@ const server = http.createServer(async (req, res) => {
           t.items = b.items.slice(0, 50).map(it => ({
             id: /^[\w-]{1,40}$/.test(it.id) ? it.id : crypto.randomUUID(),
             text: clean(it.text, 300), on: it.on !== false,
+            ...(DATE_OK(it.from) ? { from: it.from } : {}), ...(DATE_OK(it.to) && !(DATE_OK(it.from) && it.to < it.from) ? { to: it.to } : {}),
           }));
         }
         save('settings', db.settings);
