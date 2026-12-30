@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { Worker } = require('worker_threads');
 const zlib = require('zlib');
 
 // ---------- Instellingen ----------
@@ -46,6 +47,8 @@ const db = {
     requestsOpen: true,
     manualNowPlaying: null, // { title, artist, cover, setAt }
     recognizeLimit: 0,     // hoogste aantal herkenningen per maand (0 = geen limiet)
+    recognizeService: 'audd', // 'audd' (betaald, officieel) of 'shazam' (gratis, niet officieel)
+    recognizeFallback: true,  // geeft Shazam een fout, dan AudD gebruiken
     recognizeMode: 'show', // muziekherkenning: 'show' = alleen tijdens je uitzending, 'always' = altijd, 'off' = uit
     ...load('settings', {}),
   },
@@ -365,9 +368,12 @@ function amsterdamNow() {
 }
 const recogMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
 const recogUsed = () => recogStats.month === recogMonth() ? recogStats.count || 0 : 0;
-const recogLimited = () => db.settings.recognizeLimit > 0 && recogUsed() >= db.settings.recognizeLimit;
+const auddFull = () => db.settings.recognizeLimit > 0 && recogUsed() >= db.settings.recognizeLimit;
+const recogService = () => db.settings.recognizeService === 'shazam' ? 'shazam' : 'audd';
+const recogReady = () => recogService() === 'shazam' || !!AUDD_TOKEN;
+const recogLimited = () => recogService() === 'audd' && auddFull(); // de limiet telt alleen AudD; Shazam kost niets
 function recognitionActive() {
-  if (!AUDD_TOKEN) return false;
+  if (!recogReady()) return false;
   if (recogLimited()) return false; // maandlimiet bereikt: ook "altijd" en "tijdelijk aan" stoppen
   if (aeronLastSignal && Date.now() - Date.parse(aeronLastSignal) < 15 * 60 * 1000) return false; // AerOn levert al: niet dubbel betalen
   if (playlistCurrent()) return false; // de playlist loopt: herkenning niet nodig
@@ -395,8 +401,43 @@ async function captureStream(seconds = 10) {
     return Buffer.concat(chunks).subarray(0, want);
   } finally { clearTimeout(timer); ctrl.abort(); }
 }
-async function recognizeOnce() {
-  const audio = await captureStream(10);
+// Beide diensten geven hetzelfde terug: { title, artist, cover, durMs, posMs } of null. posMs = waar in het nummer het fragment begon.
+function shazamSignature(audio) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(path.join(__dirname, 'shazam-worker.js'), { workerData: audio, resourceLimits: { maxOldGenerationSizeMb: 128 } });
+    const timer = setTimeout(() => { w.terminate(); reject(new Error('Fout bij Shazam: fragment verwerken duurde te lang')); }, 15000);
+    w.once('message', m => { clearTimeout(timer); resolve(m); });
+    w.once('error', e => { clearTimeout(timer); reject(new Error('Fout bij Shazam: fragment niet te verwerken')); });
+    w.once('exit', () => { clearTimeout(timer); reject(new Error('Fout bij Shazam: fragment niet te verwerken')); }); // telt alleen als er geen bericht was
+  });
+}
+async function recognizeShazam(audio) {
+  const sig = await shazamSignature(audio);
+  if (!sig) return null;
+  const id = () => crypto.randomUUID().toUpperCase();
+  let j;
+  try {
+    const r = await fetch(`https://amp.shazam.com/discovery/v5/nl-NL/NL/iphone/-/tag/${id()}/${id()}?sync=true&webv3=true&sampling=true&connected=&shazamapiversion=v3&sharehub=true&hubv5minorversion=v5.1&hidelb=true&video=v3`, {
+      method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { 'Content-Type': 'application/json', 'X-Shazam-Platform': 'IPHONE', 'X-Shazam-AppVersion': '14.1.0', 'Accept-Language': 'nl-NL', 'User-Agent': 'radio-app' },
+      body: JSON.stringify({ timezone: 'Europe/Amsterdam', signature: { uri: sig.uri, samplems: sig.samplems }, timestamp: Date.now(), context: {}, geolocation: {} }),
+    });
+    if (!r.ok) throw new Error('antwoord ' + r.status);
+    j = await r.json();
+    if (!j || !Array.isArray(j.matches)) throw new Error('onbekend antwoord');
+  } catch (e) { throw new Error('Fout bij Shazam: ' + (e.name === 'TimeoutError' ? 'geen reactie' : e instanceof SyntaxError ? 'onbekend antwoord' : e.message === 'fetch failed' ? 'niet bereikbaar' : e.message)); }
+  const m = j.matches[0], t = j.track;
+  if (!m || !t || !t.title) return null;
+  if (Math.abs(m.timeskew) > 1e-3 || Math.abs(m.frequencyskew) > 1e-3) return null; // twijfelachtige match: liever niets dan het verkeerde nummer
+  let durMs = 0, cover = t.images?.coverart || '';
+  if (/^[A-Z0-9]{12}$/i.test(t.isrc || '')) try { // Shazam geeft geen lengte; Deezer wel
+    const d = await (await fetch('https://api.deezer.com/track/isrc:' + t.isrc, { signal: AbortSignal.timeout(6000) })).json();
+    durMs = (Number(d.duration) || 0) * 1000; cover = cover || d.album?.cover_medium || '';
+  } catch {}
+  const posMs = Math.max(0, Number(m.offset) || 0) * 1000;
+  return { title: t.title, artist: t.subtitle || '', cover, durMs: durMs > posMs ? durMs : 0, posMs };
+}
+async function recognizeAudd(audio) {
   const form = new FormData();
   if (AUDD_TOKEN !== 'test') form.append('api_token', AUDD_TOKEN); // 'test' = AudD's paar gratis proefherkenningen zonder sleutel
   form.append('return', 'spotify,apple_music,deezer');
@@ -409,9 +450,32 @@ async function recognizeOnce() {
   const r = await fetch('https://api.audd.io/', { method: 'POST', body: form });
   const j = await r.json();
   if (j.status !== 'success') throw new Error('Fout bij AudD: ' + (j.error?.error_message || 'onbekend'));
-  return j.result || null;
+  const res = j.result;
+  if (!res || !res.title) return null;
+  // AudD's eigen artiest is soms een compilatie of zender ("Easy 97.2"); Spotify/Apple/Deezer zijn betrouwbaarder.
+  return {
+    artist: res.spotify?.artists?.[0]?.name || res.apple_music?.artistName || res.deezer?.artist?.name || res.artist,
+    title: res.spotify?.name || res.apple_music?.name || res.deezer?.title || res.title,
+    cover: res.spotify?.album?.images?.[1]?.url || res.apple_music?.artwork?.url?.replace('{w}', '300').replace('{h}', '300') || res.deezer?.album?.cover_medium || '',
+    durMs: res.spotify?.duration_ms || res.apple_music?.durationInMillis || (res.deezer?.duration ? res.deezer.duration * 1000 : 0),
+    posMs: parseDuration(res.timecode) * 1000, // waar in het nummer het fragment zat
+  };
 }
-let recogRunning = false;
+async function recognizeOnce() {
+  const audio = await captureStream(10);
+  recogStats.lastService = recogService(); recogStats.lastNote = '';
+  if (recogStats.lastService === 'audd') return recognizeAudd(audio);
+  try {
+    const r = await recognizeShazam(audio);
+    recogStats.lastCheck = new Date().toISOString();
+    return r;
+  } catch (e) {
+    if (!db.settings.recognizeFallback || !AUDD_TOKEN || auddFull()) throw e;
+    recogStats.lastService = 'audd'; recogStats.lastNote = e.message;
+    return recognizeAudd(audio);
+  }
+}
+let recogRunning = false, recogAgain = false;
 async function recognitionTick() {
   if (recogRunning) return; // er loopt al een herkenning; die plant zelf de volgende
   clearTimeout(recogTimer);
@@ -422,17 +486,10 @@ async function recognitionTick() {
     const res = await recognizeOnce();
     const now = Date.now();
     if (res && res.title) {
-      // AudD's eigen artiest is soms een compilatie of zender ("Easy 97.2"); Spotify/Apple/Deezer zijn betrouwbaarder.
-      res.artist = res.spotify?.artists?.[0]?.name || res.apple_music?.artistName || res.deezer?.artist?.name || res.artist;
-      res.title = res.spotify?.name || res.apple_music?.name || res.deezer?.title || res.title;
-      const durMs = res.spotify?.duration_ms || res.apple_music?.durationInMillis || (res.deezer?.duration ? res.deezer.duration * 1000 : 0);
-      const posMs = parseDuration(res.timecode) * 1000; // waar in het nummer het fragment zat
+      const { durMs, posMs } = res;
       const remaining = durMs ? Math.max(0, durMs - posMs - 10000) : 0;
       const same = recognized && recognized.title === res.title && recognized.artist === res.artist;
-      const cover = res.spotify?.album?.images?.[1]?.url
-        || res.apple_music?.artwork?.url?.replace('{w}', '300').replace('{h}', '300')
-        || res.deezer?.album?.cover_medium
-        || await lookupCover(res.artist, res.title);
+      const cover = res.cover || await lookupCover(res.artist, res.title);
       recognized = {
         title: clean(res.title, 200), artist: clean(res.artist, 200), cover: clean(cover, 500),
         firstSeenAt: same ? recognized.firstSeenAt : new Date(now).toISOString(),
@@ -450,15 +507,17 @@ async function recognitionTick() {
     save('recognized', recognized);
     save('recog-stats', recogStats);
   } catch (err) {
-    recogStats.lastResult = err.message?.startsWith('Fout bij AudD') ? err.message : 'Stream of AudD niet bereikbaar';
+    const known = /^Fout bij (AudD|Shazam)/.test(err.message || '');
+    recogStats.lastResult = known ? err.message : 'Stream of herkenning niet bereikbaar';
     recogStats.lastCheck = new Date().toISOString();
     save('recog-stats', recogStats);
-    next = err.message?.startsWith('Fout bij AudD') ? 300 : 60; // bij een AudD-fout (bijv. tegoed op) rustiger aan
+    next = known ? 300 : 60; // bij een fout van de dienst (bijv. tegoed op) rustiger aan
   }
   recogRunning = false;
+  if (recogAgain) { recogAgain = false; next = 1; }
   recogTimer = setTimeout(recognitionTick, next * 1000);
 }
-if (AUDD_TOKEN) setTimeout(recognitionTick, 3000);
+setTimeout(recognitionTick, 3000);
 
 function nowPlaying() { return decorateNowPlaying(rawNowPlaying()); }
 function rawNowPlaying() {
@@ -1593,7 +1652,7 @@ const server = http.createServer(async (req, res) => {
           weather: weatherPayload(), weatherAt: weather ? weather.at : 0,
           look: activeLook(), autoLook: currentLook('auto'), programLooks: programLookInfo(), today: amsterdamDate(0), lastShow: lastShowDate(), nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), ...(maySpam ? { spamStats } : {}),
           aeron: { lastSignal: aeronLastSignal, current: aeron },
-          recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats, count: recogUsed(), limit: db.settings.recognizeLimit || 0, limited: recogLimited() },
+          recognition: { hasToken: recogReady(), hasAudd: !!AUDD_TOKEN, service: recogService(), fallback: !!db.settings.recognizeFallback, active: recognitionActive(), ...recogStats, count: recogUsed(), limit: db.settings.recognizeLimit || 0, limited: recogLimited() },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
           studio: { onAir: isOnAir(), greetingActive: !!(db.settings.studio.greeting && db.settings.studio.greeting.until > Date.now()),
             guideFetchedAt: guide.fetchedAt, guidePrograms: guide.days.reduce((n, d) => n + d.items.filter(i => !/^non-?stop$/i.test(i.title)).length, 0) },
@@ -1666,7 +1725,7 @@ const server = http.createServer(async (req, res) => {
         const fieldsNeed = [
           [b.programName !== undefined || b.tagline !== undefined || b.contact !== undefined, ['instellingen']],
           [b.requestsOpen !== undefined, ['home', 'luisteraars', 'instellingen']],
-          [b.recognizeForMinutes !== undefined || b.recognizeMode !== undefined || b.recognizeLimit !== undefined, ['aeron']],
+          [b.recognizeForMinutes !== undefined || b.recognizeMode !== undefined || b.recognizeLimit !== undefined || b.recognizeService !== undefined || b.recognizeFallback !== undefined, ['aeron']],
         ];
         if (fieldsNeed.some(([used, list]) => used && !can(...list))) return send(res, 403, { error: 'Je hebt geen toegang tot deze instelling.' });
         if (b.contact) {
@@ -1681,18 +1740,24 @@ const server = http.createServer(async (req, res) => {
         if (b.recognizeForMinutes !== undefined) { // tijdelijk aanzetten (0 = stoppen)
           const min = Math.max(0, Math.min(24 * 60, Number(b.recognizeForMinutes) || 0));
           db.settings.recognizeUntil = min ? Date.now() + min * 60000 : 0;
-          if (AUDD_TOKEN) setTimeout(recognitionTick, 500);
+          setTimeout(recognitionTick, 500);
         }
+        if (['audd', 'shazam'].includes(b.recognizeService) && b.recognizeService !== db.settings.recognizeService) {
+          db.settings.recognizeService = b.recognizeService;
+          if (recogRunning) recogAgain = true; else setTimeout(recognitionTick, 200); // meteen met de nieuwe dienst kijken
+        }
+        if (b.recognizeFallback !== undefined) db.settings.recognizeFallback = !!b.recognizeFallback;
         if (b.recognizeLimit !== undefined) { // maandlimiet (0 = geen limiet)
           const n = Number(b.recognizeLimit);
           if (!Number.isInteger(n) || n < 0 || n > 1000000) return send(res, 400, { error: 'Vul een heel getal in, of 0 voor geen limiet.' });
+          const was = recogLimited();
           db.settings.recognizeLimit = n;
-          if (AUDD_TOKEN) setTimeout(recognitionTick, 500);
+          if (was) setTimeout(recognitionTick, 500); // stond stil door de limiet: weer beginnen
         }
         if (['show', 'always', 'off'].includes(b.recognizeMode)) {
           const changed = db.settings.recognizeMode !== b.recognizeMode;
           db.settings.recognizeMode = b.recognizeMode;
-          if (changed && AUDD_TOKEN) setTimeout(recognitionTick, 500); // direct toepassen
+          if (changed) setTimeout(recognitionTick, 500); // direct toepassen
         }
         save('settings', db.settings);
         return send(res, 200, { ok: true });

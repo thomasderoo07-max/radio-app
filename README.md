@@ -47,6 +47,7 @@ De overige bronnen:
    - Tijdens praatjes kijkt hij elke 45 seconden.
    - Is AerOn verbonden, dan staat de herkenning stil, zodat je niet dubbel betaalt.
 
+   - Je kiest per moment de dienst: **AudD** (betaald, officieel) of **Shazam** (gratis, via `vendor/shazamio-core`, een niet-officiële toegang die zomaar kan stoppen). Kiezen kan op Home en onder AerOn Connectie. Geeft Shazam een fout, dan neemt AudD het over (uit te zetten). Alleen AudD telt mee voor de maandlimiet.
    - Met een **maandlimiet** (Beheer → AerOn Connectie → Muziekherkenning) stopt hij vanzelf als het ingestelde aantal bereikt is, tot de eerste van de volgende maand. 0 = geen limiet.
 
    Je zet hem aan met de variabele `AUDD_API_TOKEN` (een sleutel uit je AudD-dashboard). In **Beheer → Instellingen** kies je daarna "alleen tijdens mijn uitzending" (standaard), "altijd" of "uit". De beheerpagina toont het aantal herkenningen deze maand. Met `AUDD_API_TOKEN=test` gebruik je lokaal AudD's paar gratis proefherkenningen zonder sleutel.
