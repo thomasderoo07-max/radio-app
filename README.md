@@ -164,7 +164,7 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 - **Agenda Purmerend:** evenementen als dia op het studioscherm en in de tickertape. Na de laatste dag worden ze vanzelf verwijderd.
 - **Foto's:** albums voor de dia Foto's op het studioscherm. Opgeslagen in `data/photos`, niet in de back-up.
 - **Programma's:** per programma een pagina in de luisterapp (presentatoren, tekst, foto, tijden, Uitzending gemist), te openen met `/#programma=naam`.
-- **Seintje als een programma begint:** web push zonder extra pakketten. Sleutels in `data/push-keys.json` (niet verwijderen of delen: dan moeten alle luisteraars zich opnieuw aanmelden), aanmeldingen in `data/push-subs.json`. Beide zitten niet in de back-up. Werkt in Chrome, Edge en Firefox, en op iPhone als de app op het beginscherm staat.
+- **Seintje als een programma begint:** web push zonder extra pakketten. Sleutels in `data/push-keys.json` (niet verwijderen of delen: dan moeten alle luisteraars zich opnieuw aanmelden), aanmeldingen in `data/push-subs.json`. Beide zitten niet in de back-up. Werkt in Chrome, Edge en Firefox, en op iPhone als de app op het beginscherm staat. De Android-app (versie 1.1 en hoger) zet zelf een wekker op de telefoon en telt niet mee bij het aantal aanmeldingen.
 - **Naambalk voor gasten:** naam en functie linksonder in de overlay (`/tv/overlay` en `/tv/ticker`), te bedienen in TV Vormgeving.
 - **Draaiboek:** per uitzending onderwerpen, gasten, tijden en notities. Wie ook toegang heeft tot TV Vormgeving, zet van daaruit "Straks" en de naambalk in beeld. Het is een eigen onderdeel in de accountrechten.
 

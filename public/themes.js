@@ -73,7 +73,7 @@
       show: { name: 'De Wherevogels', tagline: 'RTV Purmerend live bij de club', extra: 'Steun de crowdfunding!', event: true, solo: true },
       tv: { deep: '#06140b', a: '#0a2212', b: '#0e351b', c: '#144d28', soft: '#cdebd6', accent: '#2fc45a', ink: '#04170a', glow: '#7df09a' },
       light: { accent: '#17713a', brandLight: '#e4f6ea', bg: '#f6faf7', surface2: '#ecf4ee', line: '#dbe9df', teal: '#17713a' },
-      dark: { accent: '#1f8a48', brandLight: '#123c22', bg: '#050f08', surface: '#0c2014', surface2: '#142f1e', line: '#21472f', muted: '#a5c4af', teal: '#7df09a' } }
+      dark: { accent: '#23874a', brandLight: '#1d4a30', bg: '#0c2417', surface: '#143422', surface2: '#1c432d', line: '#2b5a3e', muted: '#b4d1be', teal: '#8fe6ab' } }
     ,{ id: 'zaterdagochtend', name: 'De ZaterdagOchtend', desc: 'De eigen stijl van DZO: het logo in paars en turquoise, voor een licht en wazig beeld van de Koemarkt', lite: true, dzo: true, shade: '40,31,84',
       show: { name: 'De ZaterdagOchtend', tagline: 'Met Wesley Dekker en Björn Hekke' },
       tv: { deep: '#f6f6fc', a: '#ffffff', b: '#fbfbfe', c: '#f1f0f9', soft: '#5b4f92', accent: '#12a399', ink: '#0d2b2a', glow: '#08776f', text: '#40327d' },
@@ -141,6 +141,16 @@
   function clouds() {
     function c(x, y, k) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><path d="M0 60Q-6 26 34 26Q46 -8 92 0Q128 -22 158 12Q206 6 204 44Q222 60 200 60Z"/></g>'; }
     return uri(svg(1920, 640, '<g fill="#fff" opacity=".07">' + c(110, 250, 1.5) + c(560, 110, .9) + c(1330, 190, 1.2) + c(1520, 400, 1.7) + c(300, 500, .9) + '</g>'));
+  }
+  // Luisterapp: dezelfde rustige, lichte kleuren als het studioscherm
+  function clubApp(id, fx) {
+    return '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;overflow:hidden;background:linear-gradient(to bottom,#1f7a44 0%,#2f8c52 100%);pointer-events:none}.look-wall:before{content:"";position:absolute;left:0;top:8px;width:1920px;height:320px;background:' + clouds() + ' 0 0 / 960px 320px repeat-x}' +
+      (fx ? '@keyframes wvApp{to{transform:translateX(-960px)}}@media (prefers-reduced-motion:no-preference){.look-wall:before{animation:wvApp 110s linear infinite}}' : '') +
+      '.look-scene{height:76px;background-image:' + uri(calm(svg(1920, 220, SCENE.wherevogels(), ' preserveAspectRatio="xMidYMax slice"'))) + ';background-size:auto 76px}.look-scene:after{background:rgb(70,148,101)}.look-top{opacity:.75;z-index:1!important}' +
+      '.hero h1{font-size:clamp(2rem,9.4vw,3rem);line-height:1.04;text-transform:none}.hero .when,.hero-desc{color:rgba(255,255,255,.94)}.hero-next{background:rgba(6,40,20,.28)}.hero-eyebrow,.hero-next span{color:#e2f5e8}' +
+      // dit is een dag, geen programma: de programmanaam blijft staan, met de uitzenddag erboven
+      '.hero-eyebrow:before{content:"Uitzenddag De Wherevogels";display:table;margin-bottom:12px;padding:5px 12px;border:1.5px solid rgba(255,255,255,.45);border-radius:999px;color:#fff;letter-spacing:.02em;text-transform:none;font-size:.82rem}' +
+      '.look-orn{left:auto;right:12px;top:-30px;width:68px;height:68px}.now-card .card-head{padding-right:74px}';
   }
   function clubStudio(id, fx) {
     var move = fx ? '@-webkit-keyframes wvCl{from{-webkit-transform:translateX(0)}to{-webkit-transform:translateX(-1920px)}}@keyframes wvCl{from{transform:translateX(0)}to{transform:translateX(-1920px)}}@-webkit-keyframes wvLt{0%,100%{opacity:.45}50%{opacity:1}}@keyframes wvLt{0%,100%{opacity:.45}50%{opacity:1}}' +
@@ -863,6 +873,7 @@
     return '--brand:' + c.c + ';--brand-dark:' + c.a + ';--brand-light:' + v.brandLight + ';--teal:' + c.accent + ';--teal-ink:' + v.teal + ';--bg:' + v.bg + ';--surface-2:' + v.surface2 + ';--line:' + v.line + ';--accent:' + v.accent + ';' +
       (dark ? '--surface:' + v.surface + ';--muted:' + v.muted + ';' : '') +
       '--hero:linear-gradient(135deg,' + (dark ? c.deep : c.a) + ' 0%,' + c.b + ' 55%,' + (dark ? c.b : c.c) + ' 100%);' +
+      (t.club ? '--brand:#2a8a4d;--brand-dark:#1c6b3a;--hero:linear-gradient(to bottom,#1f7a44 0%,#2f8c52 100%);' : '') +
       // licht thema: overdag een crème kop met donkere letters, in de donkere weergave andersom
       (t.dzo ? '--brand:#40327d;--brand-dark:' + (dark ? '#1d153f' : '#2e2360') + ';--ht:' + (dark ? '#ffffff' : '#2e2360') + ';--hg:' + (dark ? '#5fe0d6' : '#08776f') + ';--hb:' + (dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.75)') + ';' + (dark ? '--hero:#1d153f;' : '') +
         '--emb:' + uri(dark ? dzo('#fff', '#3fd0c5', true) : dzo(DZO.p, '#0f978e', true)) + ';--wall:' + (dark ? veil(.86, .74, .8, '29,21,63') : veil(.8, .58, .66, '255,255,255')) + ';' :
@@ -873,8 +884,8 @@
     clear(); var t = get(id), root = document.documentElement;
     root.setAttribute('data-look', t.id);
     if (!t.tv) { root.removeAttribute('data-bar'); return; }
-    var c = t.tv; root.setAttribute('data-bar', c.a);
-    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', c.a);
+    var c = t.tv; var bar = t.club ? '#1f7a44' : c.a; root.setAttribute('data-bar', bar);
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', bar);
     function g(ph) { return garland(id, { w: 220, h: 52, n: 6 + (id === 'koningsdag' || id === 'voetbal' ? 2 : 0), sag: 8, scale: .68, top: 1, phase: ph }); }
     var r = ':root[data-look="' + id + '"]';
     style(r + '{' + appVars(t, 'light') + '}@media (prefers-color-scheme:dark){' + r + ':not([data-theme="light"]){' + appVars(t, 'dark') + '}}' + r + '[data-theme="dark"]{' + appVars(t, 'dark') + '}' +
@@ -889,9 +900,7 @@
         '.hero h1{display:inline-block;position:relative;font-size:clamp(1.7rem,8.4vw,2.5rem);line-height:1.3;margin:20px 0 12px 32px;padding:3px 18px 4px 46px;border-radius:13px;box-shadow:' + neonBox(3, 18) + '}' +
         '.hero h1:before{content:"";position:absolute;left:-40px;top:50%;width:92px;height:102px;margin-top:-53px;background:' + uri(ornament(id)) + ' center / contain no-repeat}' : '') +
       (t.wld ? wldType('.hero h1,.lock-hero h1') + '.hero h1{font-size:clamp(2rem,9vw,2.9rem);line-height:1.08}.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + wldWall() + ' center / cover no-repeat;pointer-events:none}.station{font-size:0;gap:0}.station-dot{display:none}.station:before{content:"";width:92px;height:50px;background:' + uri(logo('#fff')) + ' center / contain no-repeat}' : '') +
-      (t.club ? clubType('.hero h1') + '.look-orn{left:auto;right:12px;top:-30px;width:68px;height:68px}.now-card .card-head{padding-right:74px}.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + clubWall() + ' center / 100% 100% no-repeat;pointer-events:none}.look-scene{height:76px}.hero h1{font-size:clamp(2rem,9vw,2.9rem);line-height:1.04}' +
-        // dit is een dag, geen programma: de programmanaam blijft staan, met de uitzenddag erboven
-        '.hero-eyebrow:before{content:"Uitzenddag De Wherevogels";display:table;margin-bottom:10px;padding:4px 10px;border-radius:4px;background:' + c.accent + ';color:' + c.ink + '}' : '') +
+      (t.club ? clubType('.hero h1') + clubApp(id, fx) : '') +
       (t.dzo ? '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:var(--wall) center / cover no-repeat;pointer-events:none}.hero h1{font-size:0;line-height:0;margin:14px 0 14px}.hero h1:before{content:"";display:block;width:min(292px,82vw);height:106px;background:var(--emb) left center / contain no-repeat}.hero .when,.hero-desc{opacity:1!important;font-weight:600}' : '') +
       (t.sport ? sportType('.hero h1') + '.look-wall{position:absolute!important;left:0;top:0;right:0;bottom:0;z-index:0!important;background:' + slants() + ' center / cover no-repeat;pointer-events:none}' + plate('.hero h1', c, 4) +
         '.hero h1{display:inline-block;font-size:clamp(1.9rem,9vw,2.9rem);line-height:1;max-width:calc(100% - 34px);margin:20px 0 18px 16px;padding:12px 20px 16px 78px;color:#fff}' +
@@ -903,7 +912,7 @@
     function mount() {
       var hero = document.querySelector('.hero, .lock-hero'); if (!hero || root.getAttribute('data-look') !== id) return;
       keep(el('look-scene', hero, true)); if (t.neon || t.sport || t.cafe || t.wld || t.dzo || t.club) keep(el('look-wall', hero, true));
-      if (fx && t.fx && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      if (fx && t.fx && !t.club && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         var w = Math.max(320, hero.offsetWidth || 390), h = hero.offsetHeight || 260;
         canvasIn(hero, w, h, t.fx, Math.round(Math.min(70, w / (t.fx === 'sun' ? 22 : 11))), 'look-fx', t.fxColors);
       }
@@ -920,6 +929,7 @@
     if (!t.tv) bg = scene(id) + ' center bottom / auto 46px repeat-x,' + bg;
     if (t.tv) bg = garland(id, { w: 150, h: 40, n: 4, sag: 6, scale: .62, top: 1, phase: null, tile: 150 }) + ' top center / 150px 40px repeat-x,' + scene(id) + ' center bottom / auto 46px repeat-x,' + bg;
     if (t.dzo) bg = scene(id) + ' center bottom / auto 60px repeat-x,' + veil(.35, .2, .3, '255,255,255').replace(DZO.photo, DZO.photo + ' center / cover');
+    if (t.club) bg = garland(id, { w: 150, h: 40, n: 4, sag: 6, scale: .62, top: 1, phase: null, tile: 150 }) + ' top center / 150px 40px repeat-x,' + uri(calm(svg(1920, 220, SCENE.wherevogels(), ' preserveAspectRatio="xMidYMax slice"'))) + ' center bottom / auto 46px repeat-x,linear-gradient(#1f7a44,#3a9a5c)';
     return { background: bg, ornament: ornament(id), accent: c.accent, ink: c.ink, glow: c.glow };
   }
 

@@ -276,7 +276,8 @@ $('#recentMore').onclick = () => { recentOpen = !recentOpen; renderRecent(); };
 
 // ---------- Programma's: overzicht, eigen pagina en een seintje als het begint ----------
 let progs = [], progsOpen = false, missedAll = '', pushKey = '', ppSlug = '';
-let bells = []; try { bells = JSON.parse(localStorage.getItem('seintjes') || '[]'); } catch {}
+const inApp = !!window.RadioApp, appBells = inApp && typeof RadioApp.setBells === 'function'; // de Android-app zet zelf een wekker op de telefoon (vanaf versie 1.1)
+let bells = []; try { bells = JSON.parse(appBells ? RadioApp.getBells() : localStorage.getItem('seintjes') || '[]'); } catch {}
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const dayNow = n => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + n * 86400000));
 const dayName = t => t.date === dayNow(0) ? 'vandaag' : t.date === dayNow(1) ? 'morgen' : t.day;
@@ -343,6 +344,16 @@ async function savePush(list) { // stuurt de keuze van dit toestel naar de serve
 }
 $('#ppBell').onclick = async () => {
   const msg = $('#ppBellMsg'), on = bells.includes(ppSlug), slug = ppSlug;
+  if (appBells) {
+    const list = on ? bells.filter(x => x !== slug) : [...bells, slug];
+    window.__bells = ok => { // antwoord van de app
+      if (ok) bells = list;
+      msg.textContent = !ok ? 'Je telefoon blokkeert meldingen. Zet ze aan bij Instellingen, Apps, RTV Purmerend, Meldingen.' : on ? 'Je krijgt hier geen seintje meer van.' : 'Gelukt! Je krijgt een melding zodra het programma begint.';
+      renderBell(); renderPrograms();
+    };
+    RadioApp.setBells(JSON.stringify(list)); return;
+  }
+  if (inApp) { msg.textContent = 'Hiervoor heb je de nieuwste versie van de app nodig. Vraag ernaar bij RTV Purmerend.'; return; }
   if (!canPush()) { msg.textContent = isApple ? 'Zet de app eerst op je beginscherm: tik in Safari op Deel en kies "Zet op beginscherm". Open hem daar en probeer het opnieuw.' : 'Meldingen werken hier niet. Open de website in Chrome, Edge of Firefox.'; return; }
   $('#ppBell').disabled = true; msg.textContent = 'Even geduld, je telefoon wordt aangemeld…';
   try {
@@ -355,7 +366,7 @@ $('#ppBell').onclick = async () => {
   finally { $('#ppBell').disabled = false; renderBell(); renderPrograms(); }
 };
 async function renewBells() { // één keer per dag controleren of het toestel nog goed bekend is
-  if (!bells.length || !pushKey || !canPush() || Notification.permission !== 'granted' || localStorage.getItem('seintjesDag') === dayNow(0)) return;
+  if (inApp || !bells.length || !pushKey || !canPush() || Notification.permission !== 'granted' || localStorage.getItem('seintjesDag') === dayNow(0)) return;
   try { bells = await savePush(bells); localStorage.setItem('seintjes', JSON.stringify(bells)); localStorage.setItem('seintjesDag', dayNow(0)); renderPrograms(); } catch {}
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && /^#programma=[a-z0-9-]+$/.test(e.data.open || '')) { location.hash = e.data.open; openFromHash(); } });
