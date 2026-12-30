@@ -45,6 +45,7 @@ const db = {
     schedule: { day: 6, start: 12, end: 14 }, // dag 0 = zondag … 6 = zaterdag; uren in Nederlandse tijd
     requestsOpen: true,
     manualNowPlaying: null, // { title, artist, cover, setAt }
+    recognizeLimit: 0,     // hoogste aantal herkenningen per maand (0 = geen limiet)
     recognizeMode: 'show', // muziekherkenning: 'show' = alleen tijdens je uitzending, 'always' = altijd, 'off' = uit
     ...load('settings', {}),
   },
@@ -360,8 +361,12 @@ function amsterdamNow() {
   }).formatToParts(new Date()).map(x => [x.type, x.value]));
   return { day: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), hour: Number(p.hour) + Number(p.minute) / 60 };
 }
+const recogMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
+const recogUsed = () => recogStats.month === recogMonth() ? recogStats.count || 0 : 0;
+const recogLimited = () => db.settings.recognizeLimit > 0 && recogUsed() >= db.settings.recognizeLimit;
 function recognitionActive() {
   if (!AUDD_TOKEN) return false;
+  if (recogLimited()) return false; // maandlimiet bereikt: ook "altijd" en "tijdelijk aan" stoppen
   if (aeronLastSignal && Date.now() - Date.parse(aeronLastSignal) < 15 * 60 * 1000) return false; // AerOn levert al: niet dubbel betalen
   if (playlistCurrent()) return false; // de playlist loopt: herkenning niet nodig
   if (db.settings.recognizeUntil && Date.now() < db.settings.recognizeUntil) return true; // tijdelijk aangezet in de beheerpagina
@@ -394,13 +399,13 @@ async function recognizeOnce() {
   if (AUDD_TOKEN !== 'test') form.append('api_token', AUDD_TOKEN); // 'test' = AudD's paar gratis proefherkenningen zonder sleutel
   form.append('return', 'spotify,apple_music,deezer');
   form.append('file', new Blob([audio], { type: 'audio/mpeg' }), 'fragment.mp3');
-  const r = await fetch('https://api.audd.io/', { method: 'POST', body: form });
-  const j = await r.json();
-  const month = new Date().toISOString().slice(0, 7);
-  if (recogStats.month !== month) { recogStats.month = month; recogStats.count = 0; }
-  recogStats.count++;
+  // Tellen vóór het versturen: ook een verzoek dat onderweg mislukt kan bij AudD meetellen.
+  recogStats.count = recogUsed() + 1;
+  recogStats.month = recogMonth();
   recogStats.lastCheck = new Date().toISOString();
   save('recog-stats', recogStats);
+  const r = await fetch('https://api.audd.io/', { method: 'POST', body: form });
+  const j = await r.json();
   if (j.status !== 'success') throw new Error('Fout bij AudD: ' + (j.error?.error_message || 'onbekend'));
   return j.result || null;
 }
@@ -1586,7 +1591,7 @@ const server = http.createServer(async (req, res) => {
           weather: weatherPayload(), weatherAt: weather ? weather.at : 0,
           look: activeLook(), autoLook: currentLook('auto'), programLooks: programLookInfo(), today: amsterdamDate(0), lastShow: lastShowDate(), nowPlaying: nowPlaying(), streamTitle, feedStatus: feedStatus(), siteLock: siteLockStatus(), ...(maySpam ? { spamStats } : {}),
           aeron: { lastSignal: aeronLastSignal, current: aeron },
-          recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats },
+          recognition: { hasToken: !!AUDD_TOKEN, active: recognitionActive(), ...recogStats, count: recogUsed(), limit: db.settings.recognizeLimit || 0, limited: recogLimited() },
           playlist: { ...playlist, playing: !!playlistCurrent(), serverNow: Date.now() },
           studio: { onAir: isOnAir(), greetingActive: !!(db.settings.studio.greeting && db.settings.studio.greeting.until > Date.now()),
             guideFetchedAt: guide.fetchedAt, guidePrograms: guide.days.reduce((n, d) => n + d.items.filter(i => !/^non-?stop$/i.test(i.title)).length, 0) },
@@ -1659,7 +1664,7 @@ const server = http.createServer(async (req, res) => {
         const fieldsNeed = [
           [b.programName !== undefined || b.tagline !== undefined || b.contact !== undefined, ['instellingen']],
           [b.requestsOpen !== undefined, ['home', 'luisteraars', 'instellingen']],
-          [b.recognizeForMinutes !== undefined || b.recognizeMode !== undefined, ['aeron']],
+          [b.recognizeForMinutes !== undefined || b.recognizeMode !== undefined || b.recognizeLimit !== undefined, ['aeron']],
         ];
         if (fieldsNeed.some(([used, list]) => used && !can(...list))) return send(res, 403, { error: 'Je hebt geen toegang tot deze instelling.' });
         if (b.contact) {
@@ -1674,6 +1679,12 @@ const server = http.createServer(async (req, res) => {
         if (b.recognizeForMinutes !== undefined) { // tijdelijk aanzetten (0 = stoppen)
           const min = Math.max(0, Math.min(24 * 60, Number(b.recognizeForMinutes) || 0));
           db.settings.recognizeUntil = min ? Date.now() + min * 60000 : 0;
+          if (AUDD_TOKEN) setTimeout(recognitionTick, 500);
+        }
+        if (b.recognizeLimit !== undefined) { // maandlimiet (0 = geen limiet)
+          const n = Number(b.recognizeLimit);
+          if (!Number.isInteger(n) || n < 0 || n > 1000000) return send(res, 400, { error: 'Vul een heel getal in, of 0 voor geen limiet.' });
+          db.settings.recognizeLimit = n;
           if (AUDD_TOKEN) setTimeout(recognitionTick, 500);
         }
         if (['show', 'always', 'off'].includes(b.recognizeMode)) {

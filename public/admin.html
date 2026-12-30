@@ -1373,6 +1373,13 @@
               <option value="off">Uit</option>
             </select>
             <span id="recogMsg" class="small muted" role="status"></span>
+            <label for="setRecogLimit">Maandlimiet</label>
+            <div class="recog-row">
+              <input id="setRecogLimit" type="number" min="0" max="1000000" step="1" inputmode="numeric" style="width:140px" aria-describedby="recogLimitHelp">
+              <button class="btn sm" id="recogLimitSave">Opslaan</button>
+              <span id="recogLimitMsg" class="small muted" role="status"></span>
+            </div>
+            <p class="small muted" id="recogLimitHelp" style="margin-top:6px">Hoeveel herkenningen er per maand mogen. Is het aantal bereikt, dan stopt de herkenning vanzelf tot de eerste van de volgende maand. Vul 0 in voor geen limiet.</p>
           </section>
         </section>
 
@@ -1487,6 +1494,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
+let recogLimitDirty = false; // maandlimiet wordt net ingetypt: niet overschrijven bij het verversen
 const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', spamfilter: 'Spamfilter', draaiboek: 'Draaiboek', playlist: 'Playlist', verslag: 'Uitzendverslag', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', themas: "Thema's", programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
 
@@ -2239,13 +2247,14 @@ function render() {
   const rc = data.recognition || {};
   $('#recogInfo').textContent = !rc.hasToken
     ? 'Niet ingesteld: voeg AUDD_API_TOKEN toe in Railway (Variables).'
-    : `Status: ${rc.active ? 'actief' : settings.recognizeMode === 'off' ? 'uit' : 'wacht (buiten uitzendtijd of AerOn is verbonden)'}`
+    : `Status: ${rc.limited ? 'gestopt, de maandlimiet is bereikt' : rc.active ? 'actief' : settings.recognizeMode === 'off' ? 'uit' : 'wacht (buiten uitzendtijd of AerOn is verbonden)'}`
       + (rc.lastCheck ? ` · laatste controle ${time(rc.lastCheck).split(' ').pop()}: ${rc.lastResult}` : '')
-      + (rc.count ? ` · ${rc.count} herkenningen deze maand` : '');
+      + (rc.limit ? ` · ${rc.count} van ${rc.limit} herkenningen deze maand` : rc.count ? ` · ${rc.count} herkenningen deze maand` : '');
   const tempOn = settings.recognizeUntil && settings.recognizeUntil > Date.now();
-  $('#recogNow').hidden = !rc.hasToken;
+  $('#recogNow').hidden = !rc.hasToken || !!rc.limited;
   $('#recogOff').hidden = !!tempOn;
   $('#recogOn').hidden = !tempOn;
+  if (!recogLimitDirty) $('#setRecogLimit').value = rc.limit || 0;
   if (tempOn) $('#recogUntil').textContent = 'Herkenning aan tot ' + new Date(settings.recognizeUntil).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
   if (document.activeElement !== $('#setRecog')) $('#setRecog').value = settings.recognizeMode || 'show';
 
@@ -2365,7 +2374,7 @@ function renderHome(newReq, newTip, aeronCls, rc) {
   const last = data.aeron?.lastSignal;
   $('#tAeron').textContent = aeronCls === 'ok' ? 'Verbonden' : last ? 'Geen signaal' : 'Niet gekoppeld';
   $('#tAeron').className = aeronCls;
-  $('#tRecog').textContent = !rc.hasToken ? 'Niet ingesteld' : rc.active ? 'Actief' : settings.recognizeMode === 'off' ? 'Uit' : 'Wacht';
+  $('#tRecog').textContent = !rc.hasToken ? 'Niet ingesteld' : rc.limited ? 'Limiet bereikt' : rc.active ? 'Actief' : settings.recognizeMode === 'off' ? 'Uit' : 'Wacht';
   $('#tRecog').className = rc.active ? 'ok' : '';
   [$('#tAeron'), $('#tRecog')].forEach(el => el.style.fontSize = '1.05rem');
 
@@ -3285,6 +3294,16 @@ document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', (
 }));
 
 // Muziekherkenning
+$('#setRecogLimit').oninput = () => { recogLimitDirty = true; };
+$('#recogLimitSave').onclick = async () => {
+  const v = $('#setRecogLimit').value.trim(), n = Number(v), msg = $('#recogLimitMsg');
+  if (!v || !Number.isInteger(n) || n < 0 || n > 1000000) { msg.textContent = 'Vul een heel getal in, of 0 voor geen limiet.'; return; }
+  await api('/api/admin/settings', 'POST', { recognizeLimit: n });
+  recogLimitDirty = false;
+  msg.textContent = 'Opgeslagen ✓';
+  setTimeout(() => msg.textContent = '', 2000);
+  load();
+};
 $('#recogStart').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: Number($('#recogMinutes').value) }); load(); };
 $('#recogStop').onclick = async () => { await api('/api/admin/settings', 'POST', { recognizeForMinutes: 0 }); load(); };
 $('#setRecog').onchange = async () => {
