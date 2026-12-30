@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#22155f">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/lockscreen.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
@@ -75,6 +76,13 @@
     <div class="card-head"><span class="eyebrow" id="recent-h">Net gedraaid</span>
       <button class="recent-more" id="recentMore" type="button" aria-expanded="false" aria-controls="recentList" hidden>Toon meer</button></div>
     <ol class="recent" id="recentList"></ol>
+  </section>
+
+  <!-- Programma's -->
+  <section class="card" id="progsCard" aria-labelledby="progs-h" hidden>
+    <div class="card-head"><span class="eyebrow" id="progs-h">Programma's</span>
+      <button class="recent-more" id="progsMore" type="button" aria-expanded="false" aria-controls="progsList" hidden>Toon alles</button></div>
+    <ul class="progs" id="progsList"></ul>
   </section>
 
   <div class="tabs three" role="tablist">
@@ -176,6 +184,24 @@
   <p class="footer">Een programma van <a href="https://rtvpurmerend.nl" target="_blank" rel="noopener">RTV Purmerend</a></p>
 </main>
 
+<!-- Programmapagina -->
+<dialog class="prog-page" id="progPage" aria-labelledby="ppName">
+  <div class="pp-photo" id="ppPhoto" hidden></div>
+  <button class="pp-close" id="ppClose" type="button" aria-label="Sluiten">✕</button>
+  <div class="pp-body">
+    <h2 id="ppName"></h2>
+    <p class="pp-hosts" id="ppHosts"></p>
+    <p class="pp-about" id="ppAbout"></p>
+    <h3 id="ppTimesH">Te horen op</h3>
+    <ul class="pp-times" id="ppTimes"></ul>
+    <div id="ppBellWrap">
+      <button class="btn block" id="ppBell" type="button"></button>
+      <p class="small muted" id="ppBellMsg" role="status"></p>
+    </div>
+    <a class="btn ghost block" id="ppMissed" target="_blank" rel="noopener">Uitzending gemist</a>
+  </div>
+</dialog>
+
 <!-- Live-speler -->
 <div class="player">
   <div class="player-inner">
@@ -247,6 +273,93 @@ function renderRecent() {
   if (html !== recentHtml) { recentHtml = html; $('#recentList').innerHTML = html; }
 }
 $('#recentMore').onclick = () => { recentOpen = !recentOpen; renderRecent(); };
+
+// ---------- Programma's: overzicht, eigen pagina en een seintje als het begint ----------
+let progs = [], progsOpen = false, missedAll = '', pushKey = '', ppSlug = '';
+let bells = []; try { bells = JSON.parse(localStorage.getItem('seintjes') || '[]'); } catch {}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const dayNow = n => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + n * 86400000));
+const dayName = t => t.date === dayNow(0) ? 'vandaag' : t.date === dayNow(1) ? 'morgen' : t.day;
+const hmNow = () => new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+function nextTime(p) { return p.times.find(t => !t.repeat && (t.date > dayNow(0) || t.time > hmNow())); } // eerstvolgende keer
+function renderPrograms() {
+  $('#progsCard').hidden = !progs.length;
+  const key = p => { const t = nextTime(p); return t ? t.date + t.time : 'z' + p.name; };
+  const list = progs.slice().sort((a, b) => key(a).localeCompare(key(b)));
+  $('#progsMore').hidden = list.length <= 4; $('#progsMore').textContent = progsOpen ? 'Toon minder' : 'Toon alles'; $('#progsMore').setAttribute('aria-expanded', progsOpen);
+  const html = list.slice(0, progsOpen ? 99 : 4).map(p => { const t = nextTime(p); return `<li><button type="button" data-prog="${esc(p.slug)}">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : `<span class="prog-ico" aria-hidden="true">${esc(p.name.charAt(0).toUpperCase())}</span>`}
+    <span class="prog-text"><b>${esc(p.name)}</b><span>${t ? esc(cap(dayName(t)) + ' om ' + t.time) : esc(p.hosts || 'Bekijk het programma')}</span></span>${bells.includes(p.slug) && pushKey ? '<span class="prog-bell" title="Je krijgt een seintje">🔔</span>' : ''}</button></li>`; }).join('');
+  if (html !== renderPrograms.html) { renderPrograms.html = html; $('#progsList').innerHTML = html; }
+}
+async function loadPrograms() {
+  try {
+    const r = await fetch('/api/programs'); if (!r.ok) return;
+    const j = await r.json(); progs = j.programs; missedAll = j.missedUrl; pushKey = j.pushKey;
+    renderPrograms(); openFromHash(); renewBells();
+  } catch {}
+}
+$('#progsMore').onclick = () => { progsOpen = !progsOpen; renderPrograms(); };
+$('#progsList').addEventListener('click', e => { const b = e.target.closest('[data-prog]'); if (b) location.hash = 'programma=' + b.dataset.prog; });
+function openFromHash() {
+  const m = /^#programma=([a-z0-9-]+)$/.exec(location.hash), p = m && progs.find(x => x.slug === m[1]), dlg = $('#progPage');
+  if (!p) { if (dlg.open) dlg.close(); return; }
+  ppSlug = p.slug;
+  $('#ppPhoto').hidden = !p.photo; $('#ppPhoto').style.backgroundImage = p.photo ? `url("${p.photo}")` : '';
+  $('#ppName').textContent = p.name; $('#ppHosts').textContent = p.hosts ? 'Met ' + p.hosts : ''; $('#ppHosts').hidden = !p.hosts;
+  $('#ppAbout').textContent = p.about; $('#ppAbout').hidden = !p.about;
+  $('#ppTimesH').hidden = !p.times.length;
+  $('#ppTimes').innerHTML = p.times.map(t => `<li><b>${esc(cap(dayName(t)))}</b><span>${esc(t.time)}${t.end ? ' – ' + esc(t.end) : ''}${t.repeat ? ' (herhaling)' : ''}</span></li>`).join('');
+  const link = p.missed || missedAll; $('#ppMissed').hidden = !link; if (link) $('#ppMissed').href = link;
+  $('#ppBellMsg').textContent = ''; renderBell();
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+const closeProg = () => { if (location.hash.startsWith('#programma=')) history.pushState(null, '', location.pathname + location.search); if ($('#progPage').open) $('#progPage').close(); };
+$('#ppClose').onclick = closeProg;
+$('#progPage').addEventListener('cancel', e => { e.preventDefault(); closeProg(); });
+$('#progPage').addEventListener('click', e => { if (e.target === $('#progPage')) closeProg(); }); // naast de pagina tikken
+window.addEventListener('hashchange', openFromHash); window.addEventListener('popstate', openFromHash);
+
+// ---- Seintje ----
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function renderBell() {
+  const on = bells.includes(ppSlug);
+  $('#ppBellWrap').hidden = !pushKey;
+  $('#ppBell').textContent = on ? '🔔 Seintje staat aan' : '🔔 Geef een seintje als dit begint'; $('#ppBell').setAttribute('aria-pressed', on);
+  $('#ppBell').className = 'btn block' + (on ? ' ghost' : '');
+}
+async function savePush(list) { // stuurt de keuze van dit toestel naar de server
+  const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob(pushKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  let sub = await reg.pushManager.getSubscription();
+  const same = sub && sub.options.applicationServerKey && String(new Uint8Array(sub.options.applicationServerKey)) === String(key);
+  if (sub && !same) { await sub.unsubscribe(); sub = null; }
+  if (!sub) { if (!list.length) return []; sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); }
+  const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), programs: list }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Er ging iets mis. Probeer het opnieuw.');
+  if (!list.length) await sub.unsubscribe();
+  return j.programs;
+}
+$('#ppBell').onclick = async () => {
+  const msg = $('#ppBellMsg'), on = bells.includes(ppSlug), slug = ppSlug;
+  if (!canPush()) { msg.textContent = isApple ? 'Zet de app eerst op je beginscherm: tik in Safari op Deel en kies "Zet op beginscherm". Open hem daar en probeer het opnieuw.' : 'Meldingen werken hier niet. Open de website in Chrome, Edge of Firefox.'; return; }
+  $('#ppBell').disabled = true; msg.textContent = 'Even geduld, je telefoon wordt aangemeld…';
+  try {
+    if (!on && (await Notification.requestPermission()) !== 'granted') { msg.textContent = 'Je hebt meldingen geblokkeerd. Zet ze aan in de instellingen van je browser bij deze website.'; return; }
+    const tooLong = new Promise((_, no) => setTimeout(() => no(new Error("Aanmelden duurt te lang. Probeer het zo nog eens.")), 60000));
+    bells = await Promise.race([savePush(on ? bells.filter(x => x !== slug) : [...bells, slug]), tooLong]);
+    localStorage.setItem('seintjes', JSON.stringify(bells)); localStorage.setItem('seintjesDag', dayNow(0));
+    msg.textContent = on ? 'Je krijgt hier geen seintje meer van.' : 'Gelukt! Je krijgt een melding zodra het programma begint.';
+  } catch (e) { msg.textContent = e.name === 'AbortError' || e.name === 'NotAllowedError' ? 'Aanmelden lukte niet. Controleer of meldingen in je browser aan staan.' : e.message; }
+  finally { $('#ppBell').disabled = false; renderBell(); renderPrograms(); }
+};
+async function renewBells() { // één keer per dag controleren of het toestel nog goed bekend is
+  if (!bells.length || !pushKey || !canPush() || Notification.permission !== 'granted' || localStorage.getItem('seintjesDag') === dayNow(0)) return;
+  try { bells = await savePush(bells); localStorage.setItem('seintjes', JSON.stringify(bells)); localStorage.setItem('seintjesDag', dayNow(0)); renderPrograms(); } catch {}
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && /^#programma=[a-z0-9-]+$/.test(e.data.open || '')) { location.hash = e.data.open; openFromHash(); } });
+loadPrograms(); setInterval(loadPrograms, 10 * 60 * 1000);
 
 // ---------- Info + nu op de radio ----------
 async function refresh() {

@@ -82,6 +82,12 @@ db.settings.upcoming = { items: [], seconds: 15, visible: false, until: 0, token
 db.settings.namebar = { items: [], seconds: 10, visible: false, until: 0, token: 0, shown: null, ...(db.settings.namebar || {}) };
 // Presets per programma: alles voor TV in één keer klaarzetten. list: { id, name, upcoming, guests, label, ticker, platform, handle }
 db.settings.presets = { list: [], active: null, previous: null, ...(db.settings.presets || {}) };
+// Agenda van Purmerend: dia op het studioscherm en berichten in de tickertape. items: { id, title, date, end, time, place }
+db.settings.agenda = { items: [], ticker: true, ...(db.settings.agenda || {}) };
+// Fotoalbums voor het studioscherm. active = album dat in beeld komt ('' = geen); event = ook op een uitzenddag met één vaste dia
+db.settings.photos = { albums: [], active: '', seconds: 8, event: false, ...(db.settings.photos || {}) };
+// Programmapagina's in de luisterapp: { id, name, hosts, about, photo, missed, hide }. push = luisteraars mogen een melding kiezen
+db.settings.programPages = { list: [], push: true, ...(db.settings.programPages || {}) };
 // Tussenstand van een crowdfunding: balk op TV en dia op het studioscherm. studio: 'event' = alleen op een uitzenddag, 'always' of 'off'
 db.settings.crowdfunding = { title: '', goal: 0, raised: 0, url: '', studio: 'event', seconds: 20, visible: false, until: 0, token: 0, ...(db.settings.crowdfunding || {}) };
 const euros = n => '€ ' + Math.round(n).toLocaleString('nl-NL');
@@ -188,6 +194,8 @@ const BUILTIN_SLIDES = [
   { id: 'upnext', type: 'upnext', on: true },
   { id: 'weather', type: 'weather', on: true },
   { id: 'crowdfunding', type: 'crowdfunding', on: true },
+  { id: 'agenda', type: 'agenda', on: true },
+  { id: 'photos', type: 'photos', on: true },
 ];
 if (!Array.isArray(db.settings.studio.slides)) db.settings.studio.slides = BUILTIN_SLIDES.map(s => ({ ...s }));
 for (const b of BUILTIN_SLIDES) if (!db.settings.studio.slides.some(s => s.id === b.id)) db.settings.studio.slides.push({ ...b });
@@ -572,10 +580,19 @@ const sessions = {
 // ---------- Accounts en rechten ----------
 // Hoofdaccount: gebruikersnaam (instelbaar) + ADMIN_PASSWORD. Extra accounts met eigen wachtwoord en rechten per onderdeel.
 // Wachtwoorden worden alleen als scrypt-hash bewaard, in een apart bestand (niet in de instellingen).
-const SECTIONS = ['home', 'luisteraars', 'spamfilter', 'draaiboek', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'programmering', 'aeron', 'instellingen'];
-const DEFAULT_PERMS = ['home', 'luisteraars', 'draaiboek', 'playlist', 'verslag', 'tv', 'studio', 'themas']; // zonder Spamfilter, AerOn, Instellingen en Programmering
+const SECTIONS = ['home', 'luisteraars', 'spamfilter', 'draaiboek', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'fotos', 'agenda', 'programmering', 'programmas', 'aeron', 'instellingen'];
+const DEFAULT_PERMS = ['home', 'luisteraars', 'draaiboek', 'playlist', 'verslag', 'tv', 'studio', 'themas', 'fotos', 'agenda']; // zonder Spamfilter, AerOn, Instellingen en Programmering
 const accounts = { adminName: 'admin', users: [], ...load('accounts', {}) };
 const saveAccounts = () => save('accounts', accounts);
+function newSections() { // bestaande accounts krijgen eenmalig de nieuwe onderdelen die bij hun rechten passen
+  if (accounts.sections2) return;
+  for (const u of accounts.users) {
+    if (u.perms.includes('tv')) u.perms.push(...['fotos', 'agenda'].filter(p => !u.perms.includes(p)));
+    if (u.perms.includes('programmering') && !u.perms.includes('programmas')) u.perms.push('programmas');
+  }
+  accounts.sections2 = true; saveAccounts();
+}
+newSections();
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
 const sameText = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 function publicUser(u) { return { id: u.id, username: u.username, perms: u.perms, createdAt: u.createdAt }; }
@@ -597,9 +614,12 @@ function neededPerms(p) {
   if (p === '/api/admin/programming') return ['programmering'];
   if (p === '/api/admin/site-lock') return ['instellingen'];
   if (p === '/api/admin/studio') return ['studio'];
-  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar' || p === '/api/admin/presets' || p === '/api/admin/crowdfunding') return ['tv'];
+  if (p.startsWith('/api/admin/news') || p === '/api/admin/tv-nowplaying' || p === '/api/admin/social' || p === '/api/admin/ticker' || p === '/api/admin/breaking' || p === '/api/admin/upcoming' || p === '/api/admin/namebar' || p === '/api/admin/presets' || p === '/api/admin/tv-clear' || p === '/api/admin/crowdfunding') return ['tv'];
   if (p === '/api/admin/rundown') return ['draaiboek'];
   if (p === '/api/admin/look') return ['themas'];
+  if (p === '/api/admin/agenda') return ['agenda'];
+  if (p.startsWith('/api/admin/photos')) return ['fotos'];
+  if (p.startsWith('/api/admin/programs')) return ['programmas'];
   if (p === '/api/admin/report') return ['verslag'];
   if (p === '/api/admin/shoutout') return ['tv', 'luisteraars'];
   if (p === '/api/admin/spam') return ['spamfilter'];
@@ -612,7 +632,7 @@ function neededPerms(p) {
 // Alleen een scrypt-hash wordt bewaard. Het cookie hangt af van die hash, dus een nieuw wachtwoord logt iedereen uit.
 const siteLock = { enabled: false, salt: '', hash: '', secret: '', ...load('site-lock', {}) };
 if (!siteLock.secret) { siteLock.secret = crypto.randomBytes(24).toString('hex'); save('site-lock', siteLock); }
-const SITE_LOCKED = new Set(['/', '/index.html', '/api/info', '/api/search', '/api/requests', '/api/tips', '/api/birthdays']);
+const SITE_LOCKED = new Set(['/', '/index.html', '/api/info', '/api/search', '/api/requests', '/api/tips', '/api/birthdays', '/api/programs', '/api/push']);
 const siteToken = () => crypto.createHmac('sha256', siteLock.secret).update('site:' + siteLock.hash).digest('hex');
 const siteLockStatus = () => ({ enabled: !!(siteLock.enabled && siteLock.hash), hasPassword: !!siteLock.hash });
 function siteUnlocked(req) {
@@ -782,6 +802,7 @@ function tickerPayload() {
   }
   const wt = t.weatherOn && weatherTicker(); // het weer één keer per ronde, na het eerste bericht
   if (wt) items = [...items.slice(0, 1), { kind: 'news', src: 'Weer', text: wt }, ...items.slice(1)];
+  if (db.settings.agenda.ticker) agendaAhead(3).forEach((a, i) => items.splice(3 + i * 4, 0, { kind: 'news', src: 'Agenda', text: a.when + ': ' + a.title + (a.place ? ' \u2013 ' + a.place : '') })); // verspreid tussen de rest
   const so = db.settings.social, sh = db.settings.shoutout;
   return { visible: t.visible, label: t.label, speed: t.speed, showClock: t.showClock, items,
     social: { visible: !!so.visible, platform: so.platform, handle: so.handle },
@@ -1166,21 +1187,25 @@ function programNames() {
   return [...new Map(names.map(n => [n.toLowerCase().trim(), n.trim()])).values()].sort((a, b) => a.localeCompare(b, 'nl'));
 }
 // Wat is er nu (en straks) op RTV Purmerend? Zonder eindtijd loopt een programma door tot het volgende begint.
-function currentProgram() {
+function programSlots() { // gisteren, vandaag en morgen op één tijdlijn, in minuten vanaf vandaag 00:00
   const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-  const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   const slots = [];
   programmingDays(3, -1).forEach((d, di) => d.items.forEach(x => { // gisteren, vandaag, morgen op één tijdlijn (minuten vanaf vandaag 00:00)
     const base = (di - 1) * 1440, start = base + toMin(x.time);
     let end = x.end ? base + toMin(x.end) : null;
     if (end !== null && end <= start) end += 1440; // over middernacht heen
-    slots.push({ ...x, s: start, e: end, day: d.label });
+    slots.push({ ...x, s: start, e: end, day: d.label, date: d.date });
   }));
   slots.sort((a, b) => a.s - b.s);
   slots.forEach((x, i) => { // geen eindtijd: tot het volgende programma, maar uiterlijk middernacht
     const midnight = Math.floor(x.s / 1440) * 1440 + 1440;
     if (x.e === null) x.e = slots[i + 1] ? Math.min(slots[i + 1].s, midnight) : midnight;
   });
+  return slots;
+}
+function currentProgram() {
+  const hhmm = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const slots = programSlots();
   const now = Math.floor(amsterdamNow().hour * 60);
   const cur = slots.filter(x => x.s <= now && now < x.e).pop() || null;
   const nxt = slots.find(x => x.s > now && (!cur || x.s >= cur.s) && x !== cur) || null;
@@ -1188,6 +1213,43 @@ function currentProgram() {
   return { current: out(cur), next: out(nxt) };
 }
 setInterval(() => { if (guide.days[0] && guide.days[0].date !== amsterdamDate(0)) refreshGuide(); }, 10 * 60 * 1000); // nieuwe dag: meteen verversen
+
+// ---------- Presets vanzelf klaarzetten ----------
+// Alleen presets waarbij de programmamaker dat heeft aangezet. Eén keer per uitzending; er komt niets vanzelf in beeld.
+const programKey = t => normText(t).replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); // "Koffie Lokaal (herhaling)" → "koffie lokaal"
+const isRepeat = t => /herhaling/i.test(t);
+const slotId = s => s.date + ' ' + s.time;
+function presetSlot(preset, slots, now) { // de uitzending waarvoor deze preset nu klaar zou moeten staan
+  const key = programKey(preset.name);
+  return slots.find(s => !isRepeat(s.title) && programKey(s.title) === key && now >= s.s - preset.lead && now < s.e) || null;
+}
+function applyPreset(v) {
+  const s = db.settings, x = s.presets, withId = a => a.map(i => ({ id: crypto.randomUUID(), ...i }));
+  x.previous = JSON.parse(JSON.stringify({ active: x.active, upcoming: s.upcoming.items, namebar: s.namebar.items, label: s.ticker.label, ticker: s.ticker.items, platform: s.social.platform, handle: s.social.handle }));
+  s.upcoming.items = withId(v.upcoming); s.namebar.items = withId(v.guests); // horen bij één programma: altijd vervangen
+  if (v.label) s.ticker.label = v.label; // leeg in de preset = laten zoals het is
+  if (v.ticker.length) s.ticker.items = v.ticker.map(text => ({ id: crypto.randomUUID(), text, on: true }));
+  if (v.handle) { s.social.platform = v.platform; s.social.handle = v.handle; }
+  x.active = { id: v.id, at: Date.now() };
+}
+function autoPresets() {
+  const x = db.settings.presets, auto = x.list.filter(p => p.auto);
+  if (!auto.length) return;
+  const slots = programSlots(), now = Math.floor(amsterdamNow().hour * 60), done = x.done || (x.done = {});
+  const active = x.list.find(p => x.active && p.id === x.active.id);
+  for (const p of auto) {
+    const s = presetSlot(p, slots, now);
+    if (!s || done[p.id] === slotId(s)) continue;
+    // Is een ander programma nog bezig met zijn eigen preset? Dan wachten tot dat is afgelopen.
+    if (now < s.s && active && active.id !== p.id && slots.some(o => o.s <= now && now < o.e && programKey(o.title) === programKey(active.name))) continue;
+    done[p.id] = slotId(s);
+    // Zelf al klaargezet (en misschien aangepast)? Dan niet nog eens eroverheen.
+    if (!(active && active.id === p.id && Date.now() - x.active.at < 6 * 60 * 60 * 1000)) { applyPreset(p); x.active.auto = true; broadcastTicker(true); }
+    save('settings', db.settings);
+    return;
+  }
+}
+setInterval(autoPresets, 15000); setTimeout(autoPresets, 6000);
 
 // 06-nummer → internationaal nummer voor wa.me (alleen cijfers)
 function waNumber(v) {
@@ -1352,7 +1414,7 @@ function restoreBackup(d) {
   makeBackup('herstel'); // eerst bewaren wat er nu staat
   for (const k of ['requests', 'tips', 'birthdays', 'rundowns']) { db[k] = d[k]; save(k, d[k]); }
   playlog = d.playlog; save('playlog', playlog);
-  Object.assign(accounts, d.accounts); saveAccounts();
+  delete accounts.sections2; Object.assign(accounts, d.accounts); saveAccounts(); newSections();
   Object.assign(siteLock, d['site-lock']); save('site-lock', siteLock);
   Object.assign(playlist, d.playlist, { currentId: null, startedAt: null }); save('playlist', playlist);
   const cur = db.settings, obj = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -1361,11 +1423,125 @@ function restoreBackup(d) {
   for (const b of BUILTIN_SLIDES) if (!cur.studio.slides.some(x => x.id === b.id)) cur.studio.slides.push({ ...b });
   if ('selected' in cur.news) { cur.news.selections = Array.isArray(cur.news.selected) ? { ...cur.news.selections, rtv: cur.news.selected } : cur.news.selections; delete cur.news.selected; }
   if (!newsSource(cur.news.active)) cur.news.active = 'rtv';
+  for (const a of cur.photos.albums) a.photos = a.photos.filter(x => photoExists(x.file)); // foto's zelf zitten niet in de back-up
+  for (const g of cur.programPages.list) if (!photoExists(g.photo)) g.photo = '';
   setTimeout(refreshNews, 100);
   cur.studio.greeting = null; cur.manualNowPlaying = null;
   save('settings', cur);
   broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
 }
+
+// ---------- Agenda van Purmerend ----------
+const DATE_OK = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
+const longDay = (d, opt) => new Date(d + 'T12:00:00').toLocaleDateString('nl-NL', opt);
+function agendaAhead(n) { // wat nog komt of nu bezig is, eerst het dichtstbij
+  const today = amsterdamDate(0), tomorrow = amsterdamDate(1), far = amsterdamDate(180);
+  return db.settings.agenda.items.filter(i => (i.end || i.date) >= today)
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, n).map(i => {
+      const full = d => longDay(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d > far ? { year: 'numeric' } : {}) });
+      const start = i.date === today ? 'vandaag' : i.date === tomorrow ? 'morgen' : full(i.date);
+      const when = i.end && i.end > i.date ? (i.date < today ? 't/m ' + full(i.end) : start + ' t/m ' + longDay(i.end, { day: 'numeric', month: 'long' })) : start + (i.time ? ' om ' + i.time : '');
+      const shown = i.date < today ? today : i.date;
+      return { id: i.id, title: i.title, place: i.place, when: when.charAt(0).toUpperCase() + when.slice(1), day: longDay(shown, { day: 'numeric' }), month: longDay(shown, { month: 'short' }).replace('.', '') };
+    });
+}
+function cleanAgenda() { // na afloop vanzelf weg
+  const a = db.settings.agenda, keep = a.items.filter(i => (i.end || i.date) >= amsterdamDate(0));
+  if (keep.length !== a.items.length) { a.items = keep; save('settings', db.settings); }
+}
+setTimeout(cleanAgenda, 15000); setInterval(cleanAgenda, 60 * 60 * 1000);
+
+// ---------- Foto's (albums voor het studioscherm, en foto's op de programmapagina's) ----------
+const PHOTO_DIR = path.join(DATA_DIR, 'photos');
+fs.mkdirSync(PHOTO_DIR, { recursive: true });
+const PHOTO_URL = /^\/media\/photos\/([a-z0-9-]+\.jpg)$/;
+const photoExists = file => /^[a-z0-9-]+\.jpg$/.test(file || '') && fs.existsSync(path.join(PHOTO_DIR, file));
+function dropPhoto(file) { if (/^[a-z0-9-]+\.jpg$/.test(file || '')) fs.unlink(path.join(PHOTO_DIR, file), () => {}); }
+function storePhoto(buf) { // de beheerpagina verkleint al; hier alleen controleren en bewaren
+  if (buf.length < 100 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) return null;
+  const file = crypto.randomUUID() + '.jpg';
+  fs.writeFileSync(path.join(PHOTO_DIR, file), buf);
+  return file;
+}
+const photoCount = () => db.settings.photos.albums.reduce((n, a) => n + a.photos.length, 0);
+function photoShow() {
+  const f = db.settings.photos, a = f.albums.find(x => x.id === f.active);
+  return a && a.photos.length ? { seconds: f.seconds, event: !!f.event, title: a.name, items: a.photos.map(p => ({ url: '/media/photos/' + p.file, caption: p.caption })) } : null;
+}
+
+// ---------- Programmapagina's ----------
+const programSlug = t => programKey(t).replace(/ /g, '-');
+function programList() { // alle programma's van deze week, aangevuld met wat bij Programma's is ingevuld
+  const out = new Map(), pages = db.settings.programPages.list;
+  const entry = (name, page) => {
+    const slug = programSlug(name);
+    if (slug && !out.has(slug)) out.set(slug, { slug, name, hosts: (page && page.hosts) || '', about: (page && page.about) || '', photo: page && page.photo ? '/media/photos/' + page.photo : '', missed: (page && page.missed) || '', times: [] });
+    return out.get(slug);
+  };
+  for (const g of pages) if (!g.hide) entry(g.name, g);
+  const hidden = new Set(pages.filter(g => g.hide).map(g => programSlug(g.name)));
+  for (const d of programmingDays(7)) d.items.forEach((x, i) => {
+    if (/^non-?stop\b/i.test(x.title) || hidden.has(programSlug(x.title))) return;
+    const e = entry(x.title.replace(/\s*\([^)]*herhaling[^)]*\)/i, ''));
+    if (!e) return;
+    if (!e.about && x.desc) e.about = x.desc;
+    e.times.push({ date: d.date, day: d.label.split(' ')[0], time: x.time, end: x.end || (d.items[i + 1] ? d.items[i + 1].time : ''), repeat: isRepeat(x.title) });
+  });
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+}
+
+// ---------- Meldingen voor luisteraars (web push) ----------
+// Zonder extra pakketten: versleuteling volgens RFC 8291 en ondertekening volgens RFC 8292 (VAPID).
+const b64u = b => Buffer.from(b).toString('base64url');
+let pushKeys = load('push-keys', null);
+if (!pushKeys) { const e = crypto.createECDH('prime256v1'); e.generateKeys(); pushKeys = { pub: b64u(e.getPublicKey()), priv: b64u(e.getPrivateKey()) }; save('push-keys', pushKeys); }
+let pushSubs = load('push-subs', []); // { id, endpoint, p256dh, auth, programs: [slug], at }. Bewust niet in de back-up: het zijn adressen van telefoons
+const pushSent = load('push-sent', {}); // slug → laatste uitzending waarvoor een melding is verstuurd
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com|([a-z0-9-]+\.)*push\.apple\.com)$/; // alleen de echte pushdiensten van de browsers
+function pushTarget(s) { // controleert wat een browser opstuurt
+  try {
+    const u = new URL(s.endpoint), pub = Buffer.from(String(s.keys.p256dh), 'base64url'), auth = Buffer.from(String(s.keys.auth), 'base64url');
+    if (u.protocol !== 'https:' || u.port || !PUSH_HOSTS.test(u.hostname) || s.endpoint.length > 1000 || pub.length !== 65 || pub[0] !== 4 || auth.length !== 16) return null;
+    const e = crypto.createECDH('prime256v1'); e.generateKeys(); e.computeSecret(pub); // geeft een fout als het geen geldige sleutel is
+    return { id: sha(s.endpoint), endpoint: u.href, p256dh: b64u(pub), auth: b64u(auth) };
+  } catch { return null; }
+}
+function pushEncrypt(sub, text) {
+  const e = crypto.createECDH('prime256v1'); e.generateKeys();
+  const mine = e.getPublicKey(), theirs = Buffer.from(sub.p256dh, 'base64url'), salt = crypto.randomBytes(16);
+  const hkdf = (key, s, info, n) => Buffer.from(crypto.hkdfSync('sha256', key, s, info, n));
+  const ikm = hkdf(e.computeSecret(theirs), Buffer.from(sub.auth, 'base64url'), Buffer.concat([Buffer.from('WebPush: info\0'), theirs, mine]), 32);
+  const c = crypto.createCipheriv('aes-128-gcm', hkdf(ikm, salt, 'Content-Encoding: aes128gcm\0', 16), hkdf(ikm, salt, 'Content-Encoding: nonce\0', 12));
+  const body = Buffer.concat([c.update(Buffer.concat([Buffer.from(text), Buffer.from([2])])), c.final(), c.getAuthTag()]);
+  const head = Buffer.alloc(5); head.writeUInt32BE(4096, 0); head[4] = mine.length;
+  return Buffer.concat([salt, head, mine, body]);
+}
+function pushAuth(endpoint) {
+  const pub = Buffer.from(pushKeys.pub, 'base64url'), key = crypto.createPrivateKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: b64u(pub.subarray(1, 33)), y: b64u(pub.subarray(33)), d: pushKeys.priv } });
+  const data = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64u(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://www.radiowld.nl' }));
+  return 'vapid t=' + data + '.' + b64u(crypto.sign('sha256', Buffer.from(data), { key, dsaEncoding: 'ieee-p1363' })) + ', k=' + pushKeys.pub;
+}
+async function pushSend(sub, msg) { // false = dit toestel bestaat niet meer
+  const r = await fetch(sub.endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000), body: pushEncrypt(sub, JSON.stringify(msg)),
+    headers: { TTL: '900', Urgency: 'high', 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', Authorization: pushAuth(sub.endpoint) } });
+  return !(r.status === 404 || r.status === 410);
+}
+async function pushPrograms() { // bij het begin van een programma: seintje naar wie daarvoor heeft gekozen
+  if (!db.settings.programPages.push || !pushSubs.length) return;
+  const now = Math.floor(amsterdamNow().hour * 60);
+  for (const s of programSlots()) {
+    if (now < s.s || now > s.s + 3 || isRepeat(s.title) || /^non-?stop\b/i.test(s.title)) continue;
+    const slug = programSlug(s.title);
+    if (pushSent[slug] === slotId(s)) continue;
+    pushSent[slug] = slotId(s); save('push-sent', pushSent); // eerst noteren: nooit twee keer
+    const to = pushSubs.filter(x => x.programs.includes(slug)), gone = new Set();
+    const msg = { title: s.title + ' begint nu', body: clean(s.desc, 140) || 'Luister live mee met ' + ((STATIONS[stationNow()] || {}).name || 'RTV Purmerend') + '.', url: '/#programma=' + slug, tag: slug };
+    for (let i = 0; i < to.length; i += 20) await Promise.allSettled(to.slice(i, i + 20).map(async x => { if (!await pushSend(x, msg)) gone.add(x.id); }));
+    if (gone.size) { pushSubs = pushSubs.filter(x => !gone.has(x.id)); save('push-subs', pushSubs); }
+  }
+}
+let pushBusy = false;
+setInterval(async () => { if (pushBusy) return; pushBusy = true; try { await pushPrograms(); } catch (e) { console.error('Melding mislukt:', e.message); } pushBusy = false; }, 10000);
 
 // ---------- Studioscherm (Channel 2): inhoud + live-updates ----------
 function isOnAir() {
@@ -1401,6 +1577,7 @@ function studioPayload() {
     track: np && np.title && np.source !== 'stream' ? { title: np.title, artist: np.artist || '', cover: np.cover || '', startedAt: np.startedAt || null, endsAt: np.endsAt || null } : null,
     upnext: playlistUpcomingList(3), weather: weatherPayload(),
     crowdfunding: db.settings.crowdfunding.studio === 'always' || (db.settings.crowdfunding.studio === 'event' && eventLook()) ? crowdView() : null,
+    agenda: agendaAhead(5), photos: photoShow(),
     guide: programmingDays(st.scheduleDays),
     scheduleMode: st.scheduleMode, skipEmptyDays: st.skipEmptyDays,
     greeting: g ? { id: g.id, name: g.name, text: g.text, song: g.song, until: g.until } : null,
@@ -1472,6 +1649,20 @@ const server = http.createServer(async (req, res) => {
       const { programName, tagline, schedule, requestsOpen } = db.settings;
       return send(res, 200, { programName, tagline, schedule, requestsOpen, streamUrl: STREAM_URL, nowPlaying: nowPlaying(), program: currentProgram(), recent: recentTracks(),
         contact: { whatsapp: waNumber(db.settings.contact.whatsapp), missedUrl: db.settings.contact.missedUrl }, look: lookFor('fxApp') });
+    }
+
+    if (p === '/api/programs' && req.method === 'GET') return send(res, 200, { programs: programList(), missedUrl: db.settings.contact.missedUrl, pushKey: db.settings.programPages.push ? pushKeys.pub : '' });
+    if (p === '/api/push' && req.method === 'POST') { // meldingen kiezen; een lege lijst = afmelden
+      if (rateLimited(req)) return send(res, 429, { error: 'Even rustig aan! Probeer het over een paar minuten opnieuw.' });
+      const b = await readBody(req), t = b.subscription && pushTarget(b.subscription);
+      if (!t) return send(res, 400, { error: 'Meldingen werken niet in deze browser.' });
+      const known = new Set(programList().map(x => x.slug)), old = pushSubs.find(x => x.id === t.id);
+      const programs = [...new Set((Array.isArray(b.programs) ? b.programs : []).map(String))].filter(x => known.has(x) || (old && old.programs.includes(x))).slice(0, 50);
+      if (programs.length && !old && pushSubs.length >= 5000) return send(res, 503, { error: 'Er kunnen nu geen nieuwe meldingen bij.' });
+      pushSubs = pushSubs.filter(x => x.id !== t.id);
+      if (programs.length) pushSubs.push({ ...t, programs, at: Date.now() });
+      save('push-subs', pushSubs);
+      return send(res, 200, { ok: true, programs });
     }
 
     if (p === '/api/search' && req.method === 'GET') {
@@ -1644,7 +1835,7 @@ const server = http.createServer(async (req, res) => {
         if (!user.perms.includes('tv')) { delete settings.namebar; delete settings.presets; }
         if (!maySpam) delete settings.spam; // ook niet te lezen zonder toegang
         return send(res, 200, {
-          programs: programNames(),
+          programs: programNames(), program: currentProgram(),
           me: { username: user.username, admin: user.admin, perms: user.perms },
           requests: db.requests, tips: db.tips, settings,
           birthdays: db.birthdays.map(b => ({ ...b, show: birthdayShow(b.date) })).sort((a, b) => a.date.localeCompare(b.date)),
@@ -2042,6 +2233,15 @@ const server = http.createServer(async (req, res) => {
         save('settings', db.settings); broadcastTicker(true);
         return send(res, 200, { ok: true, upcoming: x, serverNow: Date.now() });
       }
+      if (p === '/api/admin/tv-clear' && req.method === 'POST') { // in één keer alles weg. ticker: ook de tickertape; studio: ook de groet op het studioscherm
+        const b = await readBody(req), s = db.settings;
+        for (const k of ['social', 'shoutout', 'breaking', 'upcoming', 'namebar', 'crowdfunding']) { s[k].visible = false; s[k].until = 0; }
+        if (b.ticker) s.ticker.visible = false;
+        s.studio.greeting = null; newsRun = null;
+        save('settings', s); broadcastTicker(true); broadcastNpTv(true); broadcastStudio(true);
+        const { social, shoutout, breaking, upcoming, namebar, crowdfunding, ticker } = s;
+        return send(res, 200, { ok: true, settings: { social, shoutout, breaking, upcoming, namebar, crowdfunding, ticker }, serverNow: Date.now() });
+      }
       if (p === '/api/admin/presets' && req.method === 'POST') {
         const b = await readBody(req), x = db.settings.presets, s = db.settings;
         const line = (v, n) => clean(v, n).replace(/\s+/g, ' ');
@@ -2061,21 +2261,18 @@ const server = http.createServer(async (req, res) => {
             guests: arr(v.guests).map(i => ({ name: line(i && i.name, 50), role: line(i && i.role, 70) })).filter(i => i.name),
             label: line(v.label, 40), ticker: arr(v.ticker).map(t => line(t, 300)).filter(Boolean),
             platform: SOCIAL_PLATFORMS.includes(v.platform) ? v.platform : 'instagram', handle: line(v.handle, 60),
+            auto: v.auto === undefined ? !!(old && old.auto) : !!v.auto, lead: Math.max(0, Math.min(120, Math.round(Number(v.lead === undefined ? (old ? old.lead : 15) : v.lead)) || 0)),
           };
+          // Net aangezet terwijl het programma al bezig is: pas vanaf de volgende uitzending, anders verandert er ineens iets
+          if (next.auto && !(old && old.auto)) { const sl = presetSlot({ ...next, lead: 0 }, programSlots(), Math.floor(amsterdamNow().hour * 60)); if (sl) (x.done || (x.done = {}))[next.id] = slotId(sl); }
           if (old) x.list[x.list.indexOf(old)] = next; else x.list.push(next);
           x.list.sort((a, c) => a.name.localeCompare(c.name, 'nl'));
         }
-        if (b.remove) { x.list = x.list.filter(i => i.id !== b.remove); if (x.active && x.active.id === b.remove) x.active = null; }
-        const withId = a => a.map(i => ({ id: crypto.randomUUID(), ...i }));
+        if (b.remove) { x.list = x.list.filter(i => i.id !== b.remove); if (x.done) delete x.done[b.remove]; if (x.active && x.active.id === b.remove) x.active = null; }
         if (b.apply) { // zet alles klaar, maar brengt zelf niets in beeld
           const v = x.list.find(i => i.id === b.apply);
           if (!v) return send(res, 404, { error: 'Deze preset bestaat niet meer.' });
-          x.previous = JSON.parse(JSON.stringify({ active: x.active, upcoming: s.upcoming.items, namebar: s.namebar.items, label: s.ticker.label, ticker: s.ticker.items, platform: s.social.platform, handle: s.social.handle }));
-          s.upcoming.items = withId(v.upcoming); s.namebar.items = withId(v.guests); // horen bij één programma: altijd vervangen
-          if (v.label) s.ticker.label = v.label; // leeg in de preset = laten zoals het is
-          if (v.ticker.length) s.ticker.items = v.ticker.map(text => ({ id: crypto.randomUUID(), text, on: true }));
-          if (v.handle) { s.social.platform = v.platform; s.social.handle = v.handle; }
-          x.active = { id: v.id, at: Date.now() };
+          applyPreset(v);
         }
         if (b.undo) {
           const o = x.previous;
@@ -2190,6 +2387,94 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
         return res.end(fs.readFileSync(path.join(BACKUP_DIR, name)));
       }
+      if (p === '/api/admin/agenda' && req.method === 'POST') {
+        const b = await readBody(req), a = db.settings.agenda;
+        if (b.ticker !== undefined) a.ticker = !!b.ticker;
+        if (b.save) {
+          const v = b.save, old = v.id ? a.items.find(i => i.id === v.id) : null, title = clean(v.title, 90).replace(/\s+/g, ' ');
+          if (v.id && !old) return send(res, 404, { error: 'Dit evenement bestaat niet meer.' });
+          if (!title) return send(res, 400, { error: 'Vul in wat er te doen is.' });
+          if (!DATE_OK(v.date)) return send(res, 400, { error: 'Kies een datum.' });
+          if (v.end && (!DATE_OK(v.end) || v.end < v.date)) return send(res, 400, { error: 'De einddatum ligt voor de begindatum.' });
+          if ((v.end || v.date) < amsterdamDate(0)) return send(res, 400, { error: 'Deze datum is al geweest.' });
+          if (v.time && !HHMM.test(v.time)) return send(res, 400, { error: 'Vul een geldige tijd in, bijvoorbeeld 13:15.' });
+          if (!old && a.items.length >= 100) return send(res, 400, { error: 'De agenda is vol (max. 100).' });
+          const next = { id: old ? old.id : crypto.randomUUID(), title, date: v.date, end: v.end && v.end > v.date ? v.end : '', time: v.time || '', place: clean(v.place, 60).replace(/\s+/g, ' ') };
+          if (old) a.items[a.items.indexOf(old)] = next; else a.items.push(next);
+          a.items.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+        }
+        if (b.remove) a.items = a.items.filter(i => i.id !== b.remove);
+        save('settings', db.settings); broadcastTicker(true); broadcastStudio(true);
+        return send(res, 200, { ok: true, agenda: a });
+      }
+
+      if (p === '/api/admin/photos/upload' && req.method === 'POST') {
+        const a = db.settings.photos.albums.find(x => x.id === url.searchParams.get('album'));
+        if (!a) return send(res, 404, { error: 'Dit album bestaat niet meer.' });
+        if (a.photos.length >= 60) return send(res, 400, { error: 'Dit album is vol (max. 60 foto\'s).' });
+        if (photoCount() >= 300) return send(res, 400, { error: 'Er staan al 300 foto\'s. Verwijder eerst een oud album.' });
+        const file = storePhoto(await readRaw(req, 4 * 1024 * 1024));
+        if (!file) return send(res, 400, { error: 'Dit bestand is geen foto.' });
+        a.photos.push({ id: crypto.randomUUID(), file, caption: '' });
+        save('settings', db.settings); broadcastStudio(true);
+        return send(res, 200, { ok: true, photos: db.settings.photos });
+      }
+      if (p === '/api/admin/photos' && req.method === 'POST') {
+        const b = await readBody(req), f = db.settings.photos, album = f.albums.find(a => a.photos.some(x => x.id === (b.removePhoto || (b.caption && b.caption.id) || (b.move && b.move.id))));
+        if (b.addAlbum !== undefined) {
+          const name = clean(b.addAlbum, 60);
+          if (!name) return send(res, 400, { error: 'Geef het album een naam.' });
+          if (f.albums.length >= 30) return send(res, 400, { error: 'Er zijn al 30 albums. Verwijder er eerst een.' });
+          f.albums.unshift({ id: crypto.randomUUID(), name, photos: [] });
+        }
+        if (b.rename) { const a = f.albums.find(x => x.id === b.rename.id), name = clean(b.rename.name, 60); if (a && name) a.name = name; }
+        if (b.removeAlbum) { const a = f.albums.find(x => x.id === b.removeAlbum); if (a) { a.photos.forEach(x => dropPhoto(x.file)); f.albums = f.albums.filter(x => x !== a); if (f.active === a.id) f.active = ''; } }
+        if (b.active !== undefined) f.active = f.albums.some(a => a.id === b.active) ? b.active : '';
+        if (b.removePhoto && album) { dropPhoto(album.photos.find(x => x.id === b.removePhoto).file); album.photos = album.photos.filter(x => x.id !== b.removePhoto); }
+        if (b.caption && album) album.photos.find(x => x.id === b.caption.id).caption = clean(b.caption.text, 90);
+        if (b.move && album) { const l = album.photos, i = l.findIndex(x => x.id === b.move.id), j = i + (b.move.dir < 0 ? -1 : 1); if (l[j]) [l[i], l[j]] = [l[j], l[i]]; }
+        if (b.seconds !== undefined) f.seconds = Math.max(4, Math.min(60, Math.round(Number(b.seconds) || 8)));
+        if (b.event !== undefined) f.event = !!b.event;
+        save('settings', db.settings); broadcastStudio(true);
+        return send(res, 200, { ok: true, photos: f });
+      }
+
+      if (p === '/api/admin/programs' && req.method === 'GET') {
+        const count = {}; for (const s of pushSubs) for (const g of s.programs) count[g] = (count[g] || 0) + 1;
+        const list = programList(), pages = db.settings.programPages.list;
+        for (const g of pages) if (!list.some(x => x.slug === programSlug(g.name))) list.push({ slug: programSlug(g.name), name: g.name, times: [], about: g.about });
+        return send(res, 200, { push: db.settings.programPages.push, devices: pushSubs.length,
+          programs: list.sort((a, b) => a.name.localeCompare(b.name, 'nl')).map(x => ({ ...x, bells: count[x.slug] || 0, page: pages.find(g => programSlug(g.name) === x.slug) || null })) });
+      }
+      if (p === '/api/admin/programs/photo' && req.method === 'POST') {
+        const g = db.settings.programPages.list.find(x => x.id === url.searchParams.get('id'));
+        if (!g) return send(res, 404, { error: 'Sla het programma eerst op.' });
+        const file = storePhoto(await readRaw(req, 4 * 1024 * 1024));
+        if (!file) return send(res, 400, { error: 'Dit bestand is geen foto.' });
+        dropPhoto(g.photo); g.photo = file;
+        save('settings', db.settings);
+        return send(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/programs' && req.method === 'POST') {
+        const b = await readBody(req), x = db.settings.programPages;
+        if (b.push !== undefined) x.push = !!b.push;
+        let id = null;
+        if (b.save) {
+          const v = b.save, name = clean(v.name, 80), slug = programSlug(name), missed = clean(v.missed, 300), old = x.list.find(g => g.id === v.id) || x.list.find(g => programSlug(g.name) === slug);
+          if (!slug) return send(res, 400, { error: 'Vul de naam van het programma in.' });
+          if (missed && !/^https?:\/\/[^\s"'<>]+$/i.test(missed)) return send(res, 400, { error: 'De link moet met https:// beginnen.' });
+          if (x.list.some(g => g !== old && programSlug(g.name) === slug)) return send(res, 400, { error: 'Dit programma staat er al in.' });
+          if (!old && x.list.length >= 60) return send(res, 400, { error: 'Er zijn al 60 programma\'s.' });
+          const next = { id: old ? old.id : crypto.randomUUID(), name, hosts: clean(v.hosts, 120), about: clean(v.about, 800), photo: old ? old.photo : '', missed, hide: !!v.hide };
+          if (old) x.list[x.list.indexOf(old)] = next; else x.list.push(next);
+          id = next.id;
+        }
+        if (b.removePhoto) { const g = x.list.find(q => q.id === b.removePhoto); if (g) { dropPhoto(g.photo); g.photo = ''; } }
+        if (b.remove) { const g = x.list.find(q => q.id === b.remove); if (g) { dropPhoto(g.photo); x.list = x.list.filter(q => q !== g); } }
+        save('settings', db.settings);
+        return send(res, 200, { ok: true, id });
+      }
+
       if (p === '/api/admin/look' && req.method === 'POST') {
         const b = await readBody(req), l = db.settings.look;
         if (b.mode !== undefined) {
@@ -2299,6 +2584,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 404, { error: 'Onbekende actie' });
     }
 
+    const mph = PHOTO_URL.exec(p);
+    if (mph && req.method === 'GET') {
+      return fs.readFile(path.join(PHOTO_DIR, mph[1]), (err, data) => {
+        if (err) return send(res, 404, { error: 'Niet gevonden' });
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' });
+        res.end(data);
+      });
+    }
     const mp = /^\/media\/news\/([a-z0-9-]+\.(jpg|png|webp))$/.exec(p);
     if (mp && req.method === 'GET') {
       return fs.readFile(path.join(NEWS_PHOTO_DIR, mp[1]), (err, data) => {

@@ -305,3 +305,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .recent-text b { font-size: .95rem; } .recent-text span, .recent time { font-size: .85rem; color: var(--muted); }
 .recent time { font-variant-numeric: tabular-nums; }
 .recent-more { border: 0; background: none; padding: 8px 0 8px 12px; margin: -8px 0; font: inherit; font-size: .88rem; font-weight: 600; color: var(--accent); cursor: pointer; }
+
+/* ---------- Programma's ---------- */
+.progs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.progs button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.progs button:hover { background: var(--surface-2); }
+.progs img, .prog-ico { width: 52px; height: 52px; border-radius: 12px; flex: none; object-fit: cover; }
+.prog-ico { display: grid; place-items: center; background: var(--brand-light); color: var(--accent); font-family: "Montserrat", sans-serif; font-weight: 800; font-size: 1.3rem; }
+.prog-text { flex: 1; min-width: 0; } .prog-text b, .prog-text > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .prog-text > span { color: var(--muted); font-size: .9rem; }
+.prog-page { width: min(520px, 100%); max-width: none; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: var(--surface); color: var(--text); overflow: auto; }
+@media (min-width: 620px) { .prog-page { margin: auto; border-radius: 24px; } }
+.prog-page::backdrop { background: rgba(10, 6, 40, .6); }
+.pp-photo { height: 230px; background: var(--surface-2) center / cover no-repeat; }
+.pp-close { position: absolute; right: 14px; top: 14px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(10, 6, 40, .65); color: #fff; font-size: 1.05rem; cursor: pointer; }
+.pp-body { padding: 24px 22px 28px; } .pp-body h2 { font-size: 1.6rem; padding-right: 44px; } .pp-body h3 { margin: 20px 0 8px; font-size: 1rem; }
+.pp-hosts { margin-top: 6px; color: var(--accent); font-weight: 600; } .pp-about { margin-top: 12px; white-space: pre-line; line-height: 1.55; }
+.pp-times { list-style: none; margin: 0; padding: 0; } .pp-times li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+#ppBellMsg { margin-top: 8px; } #ppMissed { text-align: center; text-decoration: none; margin-top: 12px; box-sizing: border-box; }

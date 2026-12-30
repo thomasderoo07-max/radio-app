@@ -235,6 +235,30 @@
     .tabs.four { grid-template-columns: repeat(4, 1fr); } .tabs.four .tab { white-space: nowrap; padding-left: 6px; padding-right: 6px; font-size: .92rem; }
     @media (max-width: 620px) { .tabs.four { grid-template-columns: 1fr 1fr; } }
     .recsvc button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+    .foto-opts { display: grid; grid-template-columns: 190px 1fr; gap: 16px; align-items: end; } @media (max-width: 620px) { .foto-opts { grid-template-columns: 1fr; gap: 0; } }
+    .foto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; } .foto-grid figure { margin: 0; background: var(--surface-2); border-radius: 12px; overflow: hidden; }
+    .foto-grid img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; } .foto-grid input { border-radius: 0; font-size: .88rem; padding: 9px 10px; } .foto-grid .fb { display: flex; justify-content: space-between; padding: 6px; } .foto-grid .fb span { display: flex; gap: 4px; }
+    .foto-drop { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; margin-top: 12px; } .foto-drop.over { border-color: var(--accent); background: var(--surface-2); }
+    .ag-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } @media (max-width: 620px) { .ag-row3 { grid-template-columns: 1fr; gap: 0; } }
+    #agList li, #pgList li { flex-wrap: wrap; } #agList .grow, #pgList .grow { flex: 1 1 200px; }
+    .pg-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .pg-photo img { width: 150px; height: 90px; object-fit: cover; border-radius: 10px; display: block; } #pgList img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+    .lv-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .lv-clock { font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; } .lv-top p { margin-top: 6px; }
+    .lv-topbtns { display: flex; align-items: center; gap: 10px; } .lv-air { font-weight: 800; letter-spacing: .06em; padding: 9px 16px; border-radius: 10px; background: var(--surface-2); color: var(--muted); } .lv-air.on { background: #c9184a; color: #fff; }
+    .lv-now { padding: 14px 16px; } .lv-nowhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; } .lv-clear { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn.lv-red { background: #c9184a; color: #fff; }
+    .lv-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-height: 46px; align-items: center; color: var(--muted); }
+    .lv-chips button { border: 0; font: inherit; font-weight: 700; cursor: pointer; min-height: 46px; padding: 0 16px; border-radius: 12px; background: #06746f; color: #fff; } .lv-chips button span { opacity: .8; margin-left: 10px; }
+    .lv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .lv-tile { border: 2px solid var(--line); background: var(--surface); color: var(--text); font: inherit; border-radius: 16px; padding: 14px 12px; min-height: 92px; cursor: pointer; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .lv-tile b { font-size: 1.02rem; } .lv-tile small { color: var(--muted); } .lv-tile.on { background: #06746f; border-color: #06746f; color: #fff; } .lv-tile.on small { color: rgba(255,255,255,.85); } .lv-tile:disabled { opacity: .5; cursor: default; }
+    .lv-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; } .lv-cols .card { margin: 0; }
+    .lv-list { display: grid; gap: 8px; } .lv-item { width: 100%; border: 0; font: inherit; color: var(--text); background: var(--surface-2); border-radius: 12px; padding: 12px 14px; min-height: 52px; cursor: pointer; display: flex; gap: 12px; align-items: center; text-align: left; } .lv-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lv-item small { display: block; color: var(--muted); }
+    .lv-item.on { background: #06746f; color: #fff; } .lv-item.on small { color: rgba(255,255,255,.85); } .lv-item.past { opacity: .5; } .lv-item.hint { box-shadow: inset 0 0 0 2px var(--accent); }
+    .lv-req { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; } .lv-req .actions { margin-top: 10px; }
+    #lvBrForm { display: flex; gap: 8px; } #lvBrForm input { min-width: 0; } #lvBrForm .btn { white-space: nowrap; }
+    body.live-full .sidebar, body.live-full .topbar-m { display: none; } body.live-full .layout { grid-template-columns: 1fr; } body.live-full .content-inner { max-width: none; } body.live-full .content { padding: 18px; }
+    .ps-auto { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; } .ps-auto select { width: auto; padding: 8px 10px; }
     .vtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; padding: 5px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line, rgba(127,127,160,.2)); }
     .vtab { flex: 1 1 auto; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .94rem; padding: 10px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
     .vtab:hover { color: var(--text); } .vtab[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
@@ -483,6 +507,9 @@
         <li><a href="#home" data-view="home" title="Home">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>
           <span class="label">Home</span></a></li>
+        <li><a href="#live" data-view="live" title="Live">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>
+          <span class="label">Live</span> <span class="dot" id="navLive"></span></a></li>
         <li><a href="#luisteraars" data-view="luisteraars" title="Input Luisteraars">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
           <span class="label">Input Luisteraars</span> <span class="count" id="navCount" hidden></span></a></li>
@@ -500,6 +527,9 @@
             <li><a href="#verslag" data-view="verslag" title="Uitzendverslag">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
               <span class="label">Uitzendverslag</span></a></li>
+            <li><a href="#programmas" data-view="programmas" title="Programma's">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.500 1.600-2 3-2s2.500.5 3 2M14.500 10H18M14.500 14H18"/></svg>
+              <span class="label">Programma's</span></a></li>
           </ul>
         </li>
         <li class="nav-group" data-group="vormgeving">
@@ -516,6 +546,12 @@
             <li><a href="#themas" data-view="themas" title="Thema's">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15v4M21 17h-4M5 3v3M6.5 4.5h-3"/></svg>
               <span class="label">Thema's</span></a></li>
+            <li><a href="#fotos" data-view="fotos" title="Foto's">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L6 20"/></svg>
+              <span class="label">Foto's</span></a></li>
+            <li><a href="#agenda" data-view="agenda" title="Agenda Purmerend">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m12 12.500 1 2 2.200.3-1.600 1.500.4 2.200-2-1-2 1 .4-2.200-1.600-1.500 2.200-.3z"/></svg>
+              <span class="label">Agenda Purmerend</span></a></li>
           </ul>
         </li>
         <li class="nav-group" data-group="instellingen">
@@ -610,6 +646,28 @@
               <div class="card-head"><h2>Laatste tips</h2><a class="small" href="#luisteraars" data-tab="pTip">Alles</a></div>
               <div id="homeTip"></div>
             </section>
+          </div>
+        </section>
+
+        <!-- ===== Live ===== -->
+        <section class="view" data-view="live" aria-labelledby="h-live" hidden>
+          <div class="lv-top">
+            <div><h1 id="h-live" class="lv-clock"></h1><p class="muted" id="lvProg"></p></div>
+            <div class="lv-topbtns"><span class="lv-air" id="lvAir"></span><button class="btn ghost sm" id="lvFull" type="button">⛶ Volledig scherm</button></div>
+          </div>
+          <section class="card lv-now">
+            <div class="lv-nowhead"><b>Nu in beeld</b><div class="lv-clear"><button class="btn ghost" id="lvClear" type="button">Pop-ups weg</button><button class="btn lv-red" id="lvClearAll" type="button">■ Alles uit beeld</button></div></div>
+            <div class="lv-chips" id="lvChips"></div>
+          </section>
+          <div class="lv-grid" id="lvToggles"></div>
+          <div class="lv-cols">
+            <section class="card"><div class="card-head"><h2>Straks</h2><span id="lvUpBtns" class="recog-row"></span></div><div class="lv-list" id="lvUp"></div></section>
+            <section class="card"><div class="card-head"><h2>Naambalk</h2></div><div class="lv-list" id="lvNb"></div></section>
+            <section class="card"><div class="card-head"><h2>Groeten en opdrachten</h2><a class="small" href="#luisteraars">Alles</a></div><div class="lv-list" id="lvReq"></div></section>
+            <section class="card"><div class="card-head"><h2>Laatste nieuws</h2></div>
+              <form id="lvBrForm"><input id="lvBrText" maxlength="240" autocomplete="off" placeholder="Typ het nieuwsbericht" aria-label="Nieuwsbericht"><button class="btn lv-red" type="submit">In beeld</button></form></section>
+            <section class="card" id="lvPlCard"><div class="card-head"><h2>Nu op de radio</h2></div><div id="lvPl"></div></section>
+            <section class="card"><div class="card-head"><h2>Presets</h2><a class="small" href="#tv" id="lvPsEdit">Bewerken</a></div><div class="lv-list" id="lvPs"></div></section>
           </div>
         </section>
 
@@ -770,6 +828,9 @@
               <label for="psTicker">Berichten in de tickertape <span class="opt">(optioneel)</span></label>
               <textarea id="psTicker" rows="4"></textarea>
               <p class="small muted" style="margin-top:4px">Eén bericht per regel.</p>
+              <label class="switch"><input type="checkbox" id="psAuto"> Vanzelf klaarzetten volgens de programmering</label>
+              <div class="ps-auto" id="psAutoRow"><span class="small muted">Wanneer?</span><select id="psLead" aria-label="Wanneer klaarzetten"><option value="0">Bij het begin</option><option value="5">5 minuten ervoor</option><option value="10">10 minuten ervoor</option><option value="15">15 minuten ervoor</option><option value="30">30 minuten ervoor</option></select></div>
+              <p class="small muted" id="psAutoHint" style="margin-top:4px"></p>
               <div class="ps-social"><div><label for="psPlatform">Social</label><select id="psPlatform"></select></div><div><label for="psHandle">Naam <span class="opt">(optioneel)</span></label><input id="psHandle" maxlength="60" autocomplete="off" placeholder="@rtvpurmerend"></div></div>
               <p class="small muted" style="margin-top:8px">Laat je de tickertape of social leeg, dan blijft dat zoals het is. Straks en de gasten worden altijd vervangen.</p>
               <div class="actions" style="margin-top:14px"><button class="btn" type="submit">Preset opslaan</button><button class="btn ghost" id="psCancel" type="button">Annuleren</button></div>
@@ -1257,6 +1318,85 @@
           </section>
         </section>
 
+        <!-- ===== Foto's ===== -->
+        <section class="view" data-view="fotos" aria-labelledby="h-fotos" hidden>
+          <div class="page-head">
+            <div><h1 id="h-fotos">Foto's</h1><p>Fotoalbums als rustige diavoorstelling op het studioscherm.</p></div>
+          </div>
+          <section class="card">
+            <div class="card-head"><h2>Op het studioscherm</h2><span class="conn" id="fotoStatus"></span></div>
+            <label for="fotoActive">Welk album?</label>
+            <select id="fotoActive"></select>
+            <div class="foto-opts">
+              <div><label for="fotoSec">Elke foto (seconden)</label><input id="fotoSec" type="number" min="4" max="60"></div>
+              <label class="switch"><input type="checkbox" id="fotoEvent"> Ook tonen op een uitzenddag met één vaste pagina, zoals De Wherevogels</label>
+            </div>
+            <p class="small muted" id="fotoHint" style="margin-top:8px"></p>
+          </section>
+          <section class="card">
+            <form id="fotoNew" class="acc-head"><input id="fotoNewName" maxlength="60" autocomplete="off" placeholder="Naam van het album, bijv. Uitzenddag De Wherevogels" aria-label="Naam van het nieuwe album"><button class="btn" type="submit">Album maken</button></form>
+            <p class="small muted" style="margin-top:10px">Gebruik alleen foto's die jullie zelf hebben gemaakt of mogen gebruiken. Vraag mensen die er herkenbaar op staan of het goed is, en bij kinderen hun ouders.</p>
+          </section>
+          <div id="fotoAlbums"></div>
+          <input type="file" id="fotoFile" accept="image/*" multiple hidden>
+        </section>
+
+        <!-- ===== Agenda ===== -->
+        <section class="view" data-view="agenda" aria-labelledby="h-agenda" hidden>
+          <div class="page-head">
+            <div><h1 id="h-agenda">Agenda Purmerend</h1><p>Evenementen op het studioscherm en in de tickertape. Na afloop verdwijnen ze vanzelf.</p></div>
+          </div>
+          <section class="card" id="agCard">
+            <h2 id="agFormTitle">Evenement toevoegen</h2>
+            <form id="agForm">
+              <label for="agTitle">Wat is er te doen?</label>
+              <input id="agTitle" maxlength="90" autocomplete="off" required placeholder="Bijv. Nieuwjaarsduik">
+              <div class="ag-row3">
+                <div><label for="agDate">Datum</label><input id="agDate" type="date" required></div>
+                <div><label for="agTime">Tijd <span class="opt">(optioneel)</span></label><input id="agTime" type="time"></div>
+                <div><label for="agEnd">Tot en met <span class="opt">(optioneel)</span></label><input id="agEnd" type="date"></div>
+              </div>
+              <label for="agPlace">Waar? <span class="opt">(optioneel)</span></label>
+              <input id="agPlace" maxlength="60" autocomplete="off" placeholder="Bijv. Koemarkt">
+              <div class="actions" style="margin-top:14px"><button class="btn" type="submit" id="agSave">Toevoegen</button><button class="btn ghost" type="button" id="agCancel" hidden>Annuleren</button><span class="small muted" id="agMsg" role="status"></span></div>
+            </form>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Komende evenementen</h2><span class="small muted" id="agCount"></span></div>
+            <ul class="up-list" id="agList" style="margin-top:0"></ul>
+            <label class="switch"><input type="checkbox" id="agTicker"> De eerste drie ook in de tickertape</label>
+            <p class="small muted" style="margin-top:6px">De dia zet je aan of uit bij <a href="#studio">Studio Vormgeving</a>, onder Dia's.</p>
+          </section>
+        </section>
+
+        <!-- ===== Programma's ===== -->
+        <section class="view" data-view="programmas" aria-labelledby="h-programmas" hidden>
+          <div class="page-head">
+            <div><h1 id="h-programmas">Programma's</h1><p>De pagina van elk programma in de luisterapp.</p></div>
+            <button class="btn" id="pgNew" type="button">+ Programma toevoegen</button>
+          </div>
+          <section class="card">
+            <label class="switch" style="margin-top:0"><input type="checkbox" id="pgPush"> Luisteraars kunnen een seintje krijgen als een programma begint</label>
+            <p class="small muted" id="pgPushInfo" style="margin-top:6px"></p>
+          </section>
+          <section class="card" id="pgFormCard" hidden>
+            <h2 id="pgFormTitle"></h2>
+            <form id="pgForm">
+              <label for="pgName">Naam van het programma</label><input id="pgName" maxlength="80" autocomplete="off" required>
+              <p class="small muted" id="pgNameHint" style="margin-top:4px"></p>
+              <label for="pgHosts">Presentatoren <span class="opt">(optioneel)</span></label><input id="pgHosts" maxlength="120" autocomplete="off" placeholder="Bijv. Wesley Dekker en Björn Hekke">
+              <label for="pgAbout">Waar gaat het over?</label><textarea id="pgAbout" maxlength="800" rows="5"></textarea>
+              <label for="pgMissed">Link naar Uitzending gemist <span class="opt">(leeg = de algemene link)</span></label><input id="pgMissed" type="url" maxlength="300" placeholder="https://">
+              <label>Foto</label>
+              <div class="pg-photo"><span id="pgPhoto"></span><button class="btn ghost sm" type="button" id="pgUpload">Foto kiezen</button><button class="btn ghost sm" type="button" id="pgNoPhoto" hidden>Foto weghalen</button></div>
+              <label class="switch"><input type="checkbox" id="pgHide"> Niet in de app laten zien</label>
+              <div class="actions" style="margin-top:14px"><button class="btn" type="submit">Opslaan</button><button class="btn ghost" type="button" id="pgCancel">Annuleren</button><button class="btn ghost" type="button" id="pgDel" hidden>Ingevulde gegevens wissen</button></div>
+            </form>
+            <input type="file" id="pgFile" accept="image/*" hidden>
+          </section>
+          <section class="card"><ul class="up-list" id="pgList" style="margin-top:0"></ul><p class="small muted" id="pgMsg" role="status" style="margin-top:10px"></p></section>
+        </section>
+
         <!-- ===== Draaiboek ===== -->
         <section class="view" data-view="draaiboek" aria-labelledby="h-draaiboek" hidden>
           <div class="page-head no-print"><div><h1 id="h-draaiboek">Draaiboek</h1><p>Onderwerpen, gasten en tijden per uitzending.</p></div><button class="btn" id="rdNewBtn" type="button">+ Nieuw draaiboek</button></div>
@@ -1511,7 +1651,7 @@
                 <div><label for="accNewPw">Wachtwoord (min. 8 tekens)</label><input id="accNewPw" type="password" autocomplete="new-password" minlength="8"></div>
               </div>
               <button class="btn sm" style="margin-top:12px">+ Account toevoegen</button>
-              <p class="small muted" style="margin-top:6px">Een nieuw account krijgt toegang tot alles behalve AerOn Connectie, Instellingen Website en Programmering. Dat pas je daarna aan.</p>
+              <p class="small muted" style="margin-top:6px">Een nieuw account krijgt toegang tot alles behalve Spamfilter, AerOn Connectie, Instellingen Website, Programmering en Programma's. Dat pas je daarna aan.</p>
             </form>
           </section>
         </section>
@@ -1551,7 +1691,7 @@ const time = iso => new Date(iso).toLocaleString('nl-NL', { weekday: 'short', da
 const TYPE = { nieuws: 'Nieuws uit de wijk', interview: 'Interviewtip', overig: 'Overig' };
 const SVC = { audd: 'AudD', shazam: 'Shazam' };
 let recogLimitDirty = false; // maandlimiet wordt net ingetypt: niet overschrijven bij het verversen
-const VIEWS = { home: 'Home', luisteraars: 'Input Luisteraars', spamfilter: 'Spamfilter', draaiboek: 'Draaiboek', playlist: 'Playlist', verslag: 'Uitzendverslag', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', themas: "Thema's", programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
+const VIEWS = { home: 'Home', live: 'Live', luisteraars: 'Input Luisteraars', spamfilter: 'Spamfilter', draaiboek: 'Draaiboek', playlist: 'Playlist', verslag: 'Uitzendverslag', tv: 'TV Vormgeving', studio: 'Studio Vormgeving', themas: "Thema's", fotos: "Foto's", agenda: 'Agenda Purmerend', programmas: "Programma's", programmering: 'Programmering', aeron: 'AerOn Connectie', instellingen: 'Instellingen Website' };
 let data = null;
 
 // ---------- Menubalk in-/uitklappen (onthouden per apparaat) ----------
@@ -1594,7 +1734,8 @@ function setGroup(g, open, remember = true) {
 const LOCK_SVG = '<svg class="lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 let myPerms = null; // null = nog niet bekend (alles tonen)
 const isAdmin = () => !!(data && data.me && data.me.admin); // alleen de beheerder kan inzendingen verwijderen
-const allowed = v => !myPerms || myPerms.includes(v);
+const PERM_OF = { live: 'tv' }; // Live bedient dezelfde onderdelen als TV Vormgeving, dus geen apart recht
+const allowed = v => !myPerms || myPerms.includes(PERM_OF[v] || v);
 function applyPerms(me) {
   myPerms = me ? me.perms : null;
   document.querySelectorAll('.nav a[data-view]').forEach(a => {
@@ -1987,8 +2128,8 @@ function renderPresets() {
   const n = (c, one, more) => c ? c + ' ' + (c === 1 ? one : more) : '';
   const html = x.list.length ? x.list.map(p => {
     const on = x.active && x.active.id === p.id;
-    const parts = [n(p.upcoming.length, 'onderwerp', 'onderwerpen'), n(p.guests.length, 'gast', 'gasten'), n(p.ticker.length, 'bericht', 'berichten'), p.handle && esc(p.handle)].filter(Boolean).join(' · ') || 'Nog leeg';
-    return `<li class="${on ? 'on' : ''}"><span class="grow"><b>${esc(p.name)}</b><small>${on ? '✓ Klaargezet: ' + time(new Date(x.active.at).toISOString()) + ' · ' : ''}${parts}</small></span>
+    const parts = [n(p.upcoming.length, 'onderwerp', 'onderwerpen'), n(p.guests.length, 'gast', 'gasten'), n(p.ticker.length, 'bericht', 'berichten'), p.handle && esc(p.handle), p.auto && 'gaat vanzelf klaar staan'].filter(Boolean).join(' · ') || 'Nog leeg';
+    return `<li class="${on ? 'on' : ''}"><span class="grow"><b>${esc(p.name)}</b><small>${on ? (x.active.auto ? '✓ Vanzelf klaargezet: ' : '✓ Klaargezet: ') + time(new Date(x.active.at).toISOString()) + ' · ' : ''}${parts}</small></span>
       <button type="button" class="btn sm" data-psuse="${p.id}">${on ? 'Opnieuw klaarzetten' : 'Klaarzetten'}</button><button type="button" class="btn ghost sm" data-psedit="${p.id}">Bewerken</button><button type="button" class="btn ghost sm" data-psdel="${p.id}" aria-label="${esc(p.name)} verwijderen" title="Verwijderen">✕</button></li>`;
   }).join('') : '<li><span class="grow small muted">Nog geen presets. Maak er een met + Nieuwe preset.</span></li>';
   if (html !== renderPresets.html) { renderPresets.html = html; $('#psList').innerHTML = html; }
@@ -2014,12 +2155,20 @@ function psFill(p) {
   $('#psLabel').value = p.label; $('#psTicker').value = p.ticker.join('\n');
   $('#psPlatform').value = p.platform || 'instagram'; $('#psHandle').value = p.handle;
 }
+function psAutoHint() {
+  const on = $('#psAuto').checked, name = $('#psName').value.trim(); $('#psAutoRow').hidden = !on;
+  const known = (data.programs || []).some(v => psKey(v) === psKey(name));
+  $('#psAutoHint').textContent = !on ? 'Staat uit: je zet deze preset zelf klaar.' : name && !known ? 'Let op: dit programma staat deze week niet in de programmering. De naam moet hetzelfde zijn.' : 'Is het vorige programma nog bezig met zijn eigen preset, dan wacht de app tot dat is afgelopen. Er komt niets vanzelf in beeld.';
+}
+const psKey = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+['change', 'input'].forEach(ev => $('#psForm').addEventListener(ev, e => { if (e.target.id === 'psAuto' || e.target.id === 'psName') psAutoHint(); }));
 function psOpen(p) {
   psId = p ? p.id : null;
   if (!$('#psPlatform').options.length) $('#psPlatform').innerHTML = $('#soPlatform').innerHTML;
   $('#psNames').innerHTML = (data.programs || []).map(v => `<option value="${esc(typeof v === 'string' ? v : v.title || v.name)}">`).join('');
   $('#psFormTitle').textContent = p ? 'Preset bewerken' : 'Nieuwe preset';
   $('#psName').value = p ? p.name : '';
+  $('#psAuto').checked = !!(p && p.auto); $('#psLead').value = String(p && p.lead !== undefined ? p.lead : 15); if (!$('#psLead').value) $('#psLead').value = '15'; psAutoHint();
   psFill(p || { upcoming: [], guests: [], label: '', ticker: [], platform: 'instagram', handle: '' });
   $('#psForm').hidden = false; $('#psForm').scrollIntoView({ block: 'nearest' }); $('#psName').focus();
 }
@@ -2036,7 +2185,7 @@ $('#psForm').addEventListener('submit', async e => {
     ...(psId ? { id: psId } : {}), name: $('#psName').value,
     upcoming: psLines($('#psUp').value).map(l => { const m = l.match(/^(\d{1,2})[:.](\d{2})(?:\s*uur)?(?:\s*[-–:]\s*|\s+)(.+)$/); return m ? { time: m[1].padStart(2, '0') + ':' + m[2], text: m[3] } : { time: '', text: l }; }),
     guests: psLines($('#psGuests').value).map(l => { const i = l.indexOf(','); return i < 0 ? { name: l, role: '' } : { name: l.slice(0, i).trim(), role: l.slice(i + 1).trim() }; }),
-    label: $('#psLabel').value, ticker: psLines($('#psTicker').value), platform: $('#psPlatform').value, handle: $('#psHandle').value,
+    label: $('#psLabel').value, ticker: psLines($('#psTicker').value), platform: $('#psPlatform').value, handle: $('#psHandle').value, auto: $('#psAuto').checked, lead: Number($('#psLead').value),
   } });
   if (r.error) return;
   $('#psForm').hidden = true; psSay('Preset opgeslagen ✓ Klik op Klaarzetten om hem te gebruiken.');
@@ -2049,10 +2198,79 @@ $('#psList').addEventListener('click', async e => {
 });
 $('#psUndo').onclick = async () => { if (confirm('De opzet van vóór de laatste preset terugzetten? Wat je daarna hebt aangepast, vervalt.')) { const r = await psPost({ undo: true }); if (!r.error) psSay('Vorige opzet staat weer klaar ✓'); } };
 
+// ---------- Live: alles voor tijdens de uitzending op één pagina ----------
+const lvOpen = () => !$('.view[data-view="live"]').hidden && !$('#app').hidden;
+const LV_STOP = {
+  brStatus: () => tvPost('breaking', { show: false }), nwStatus: () => newsPost({ stop: true }), upStatus: () => tvPost('upcoming', { show: false }), nbStatus: () => tvPost('namebar', { show: false }),
+  shStatus: () => shoutPost({ show: false }), soStatus: () => socialPost({ show: false }), cfStatus: () => tvPost('crowdfunding', { show: false }), tkStatus: () => lvTicker(false),
+};
+const lvOn = id => $('#' + id).classList.contains('ok');
+async function lvTicker(on) { await saveTicker({ visible: on }, true); renderTicker(data.settings.ticker); }
+function lvLeft(end) { const [h, m] = nowHm().split(':').map(Number), [eh, em] = end.split(':').map(Number); return ((eh * 60 + em) - (h * 60 + m) + 1440) % 1440; }
+function renderLive() {
+  if (!data || !data.settings) return;
+  const live = ON_SCREEN.filter(([id]) => lvOn(id)); $('#navLive').className = 'dot ' + (live.length ? 'ok' : '');
+  if (!lvOpen() || !allowed('tv')) return;
+  const s = data.settings, cur = data.program && data.program.current, nxt = data.program && data.program.next;
+  $('#h-live').textContent = new Date(Date.now() + clockOffset).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam' });
+  const left = cur ? lvLeft(cur.end) : 0;
+  $('#lvProg').innerHTML = cur ? `<b>${esc(cur.title)}</b> tot ${esc(cur.end)} · nog ${left >= 60 ? Math.floor(left / 60) + ' uur' + (left % 60 ? ' en ' + left % 60 + ' min' : '') : left + ' min'}` : 'Nu non-stop muziek' + (nxt && nxt.today ? ` · straks om ${esc(nxt.time)}: ${esc(nxt.title)}` : '');
+  $('#lvAir').className = 'lv-air' + (data.studio.onAir ? ' on' : ''); $('#lvAir').textContent = data.studio.onAir ? 'ON AIR' : 'OFF AIR';
+  setHtml('#lvChips', live.length ? live.map(([id, name]) => `<button type="button" data-lvstop="${id}" aria-label="${name} uit beeld halen">${name}<span aria-hidden="true">✕</span></button>`).join('') : 'Er staat niets in beeld.');
+  const cf = s.crowdfunding, tile = (k, on, name, sub, off) => `<button type="button" class="lv-tile ${on ? 'on' : ''}" data-lvt="${k}" aria-pressed="${on}" ${off ? 'disabled' : ''}><b>${name}</b><small>${on ? 'In beeld. Tik om weg te halen' : sub}</small></button>`;
+  setHtml('#lvToggles', tile('ticker', lvOn('tkStatus'), 'Tickertape', 'Tik om te tonen') + tile('news', lvOn('nwStatus'), 'Headlines', nw && nw.planned ? nw.planned + ' klaar' : 'Niets gekozen', !(nw && nw.planned) && !lvOn('nwStatus')) +
+    tile('social', lvOn('soStatus'), 'Social', esc(s.social.handle) || 'Nog geen naam', !s.social.handle) + tile('np', false, 'Now Playing', data.nowPlaying && data.nowPlaying.title && data.nowPlaying.source !== 'stream' ? 'Nu nog eens tonen' : 'Geen nummer bekend', !(data.nowPlaying && data.nowPlaying.title && data.nowPlaying.source !== 'stream')) +
+    (cf.goal || cf.raised ? tile('crowd', lvOn('cfStatus'), 'Crowdfunding', 'Tussenstand tonen') : ''));
+  const ahead = upAhead(), up = s.upcoming, upLive = lvOn('upStatus');
+  setHtml('#lvUpBtns', upLive ? '<button class="btn sm lv-red" type="button" data-lvstop="upStatus">Weghalen</button>' : ahead.length > 1 ? '<button class="btn sm" type="button" data-lvupall>Overzicht</button>' : '');
+  setHtml('#lvUp', up.items.length ? up.items.map(i => `<button type="button" class="lv-item ${upLive && up.shown.some(q => q.text === i.text && q.time === i.time) ? 'on' : ''} ${ahead.includes(i) ? '' : 'past'}" data-lvup="${i.id}"><b>${esc(i.time || '–')}</b><span>${esc(i.text)}</span></button>`).join('') : '<p class="muted small">Nog geen onderwerpen. Zet een preset klaar of vul ze in bij TV Vormgeving.</p>');
+  const nb = s.namebar, nbLive = lvOn('nbStatus');
+  setHtml('#lvNb', nb.items.length ? nb.items.map(i => { const on = nbLive && nb.shown && nb.shown.name === i.name && nb.shown.role === i.role; return `<button type="button" class="lv-item ${on ? 'on' : ''}" data-lvnb="${i.id}" aria-pressed="${!!on}"><span><b>${esc(i.name)}</b>${i.role ? `<small>${esc(i.role)}</small>` : ''}</span></button>`; }).join('') : '<p class="muted small">Nog geen gasten ingevuld.</p>');
+  const reqs = data.requests.filter(r => r.status === 'nieuw' && r.dedication).slice(0, 5); // nieuwste boven
+  setHtml('#lvReq', reqs.length ? reqs.map(r => `<div class="lv-req"><b>${esc(r.name)}</b><p>${esc(r.dedication)}</p><small class="muted">${esc(r.title)} · ${esc(r.artist)}</small><div class="actions"><button class="btn sm" type="button" data-shreq="${r.id}">📡 Op TV</button>${allowed('studio') ? `<button class="btn ghost sm" type="button" data-stgreet="${r.id}">📺 Op studioscherm</button>` : ''}</div></div>`).join('') : '<p class="muted small">Er zijn nu geen nieuwe aanvragen met een groet.</p>');
+  const np = data.nowPlaying, pl = data.playlist, next = pl && pl.items && pl.items.length ? plUpcoming() : null;
+  setHtml('#lvPl', `<p>${np && np.title ? `<b>${esc(np.title)}</b><br><span class="muted">${esc(np.artist || '')}</span>` : '<span class="muted">Er is nu geen nummer bekend.</span>'}</p>${allowed('playlist') && next ? `<div class="actions"><button class="btn" type="button" data-lvplnext>▶ Volgende plaat</button></div><p class="small muted" style="margin-top:8px">${esc(next.artist)} – ${esc(next.title)}</p>` : ''}`);
+  const ps = s.presets, key = cur ? psKey(cur.title) : '', nk = nxt && nxt.today ? psKey(nxt.title) : '';
+  setHtml('#lvPs', ps.list.length ? ps.list.map(p => { const on = ps.active && ps.active.id === p.id, k = psKey(p.name), hint = !on && (k === key ? 'Dit programma is nu bezig' : k === nk ? 'Begint straks om ' + nxt.time : ''); return `<button type="button" class="lv-item ${on ? 'on' : ''} ${hint ? 'hint' : ''}" data-lvps="${p.id}"><span><b>${esc(p.name)}</b>${on ? '<small>✓ Staat klaar</small>' : hint ? `<small>${esc(hint)}</small>` : ''}</span></button>`; }).join('') : '<p class="muted small">Nog geen presets. Maak ze bij TV Vormgeving.</p>');
+}
+$('.view[data-view="live"]').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, s = data.settings;
+  if (d.lvstop) await LV_STOP[d.lvstop]();
+  else if (d.lvt === 'ticker') await lvTicker(!lvOn('tkStatus'));
+  else if (d.lvt === 'news') await newsPost(lvOn('nwStatus') ? { stop: true } : { start: true });
+  else if (d.lvt === 'social') await socialPost({ show: !lvOn('soStatus') });
+  else if (d.lvt === 'crowd') await tvPost('crowdfunding', { show: !lvOn('cfStatus') });
+  else if (d.lvt === 'np') { await saveNpTv({ showNow: true }); }
+  else if (d.lvup) { const i = s.upcoming.items.find(x => x.id === d.lvup), on = b.classList.contains('on'); if (i) await tvPost('upcoming', { show: on ? false : [i.id] }); }
+  else if (d.lvupall !== undefined) await tvPost('upcoming', { show: upAhead().slice(0, 4).map(i => i.id) });
+  else if (d.lvnb) await tvPost('namebar', { show: b.classList.contains('on') ? false : d.lvnb });
+  else if (d.lvplnext !== undefined) await plAction({ action: 'next' });
+  else if (d.lvps) { const p = s.presets.list.find(x => x.id === d.lvps); if (p && confirm(`Preset "${p.name}" klaarzetten? Straks en de gasten worden vervangen.`)) await psPost({ apply: p.id }); }
+  else if (b.id === 'lvClear' || b.id === 'lvClearAll') {
+    const r = await api('/api/admin/tv-clear', 'POST', { ticker: b.id === 'lvClearAll' }); if (r.error) return alert(r.error);
+    clockOffset = r.serverNow - Date.now(); Object.assign(data.settings, r.settings);
+    renderBreaking(); renderUpcoming(); renderNamebar(); renderCrowd(); renderShout(); renderSocial(); renderTicker(r.settings.ticker); await loadNews();
+  } else return;
+  renderLive();
+});
+$('#lvPsEdit').onclick = () => openPane('tv', 'uitzending');
+$('#lvBrForm').addEventListener('submit', async e => { e.preventDefault(); const t = $('#lvBrText').value.trim(); if (!t) return $('#lvBrText').focus(); const r = await tvPost('breaking', { show: true, text: t }); if (!r.error) { $('#lvBrText').value = ''; renderLive(); } });
+let lvLock = null; // scherm van de tablet aan laten in volledig scherm
+async function lvFull(on) {
+  document.body.classList.toggle('live-full', on); $('#lvFull').textContent = on ? '✕ Volledig scherm uit' : '⛶ Volledig scherm';
+  try { if (on) { await document.documentElement.requestFullscreen?.(); lvLock = await navigator.wakeLock?.request('screen'); } else { lvLock?.release(); lvLock = null; if (document.fullscreenElement) await document.exitFullscreen(); } } catch {}
+}
+$('#lvFull').onclick = () => lvFull(!document.body.classList.contains('live-full'));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('live-full')) lvFull(false); });
+window.addEventListener('hashchange', () => { if (location.hash !== '#live' && document.body.classList.contains('live-full')) lvFull(false); renderLive(); });
+setInterval(renderLive, 500);
+
 // ---------- Straks in de uitzending ----------
 const nowHm = () => new Date(Date.now() + clockOffset).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
 function upAhead() { // op de uitzenddag zelf: wat al geweest is overslaan
-  const items = data.settings.upcoming.items, live = data.lastShow === data.today;
+  const items = data.settings.upcoming.items, x = data.settings.presets, cur = data.program && data.program.current;
+  const act = x && x.active && x.list.find(p => p.id === x.active.id); // het programma van de klaargezette preset is nu bezig
+  const live = data.lastShow === data.today || !!(act && cur && psKey(act.name) === psKey(cur.title));
   return live ? items.filter(i => !i.time || i.time > nowHm()) : items;
 }
 function renderUpcoming() {
@@ -2473,6 +2691,7 @@ function render() {
   renderNamebar();
   renderCrowd();
   renderPresets();
+  renderFotos(); renderAgenda(); if (!pg && location.hash === '#programmas') loadPrograms();
   if (data.rundowns) renderRundown();
   renderLook();
   renderContact();
@@ -2945,6 +3164,8 @@ $('#ceCard').addEventListener('change', saveCenter);
 
 // ---- Dia's: volgorde, aan/uit, eigen dia's ----
 const SLIDE_INFO = {
+  agenda: ['📆', 'Agenda van Purmerend', 'De eerstvolgende evenementen. In te vullen bij Agenda Purmerend'],
+  photos: ['🖼️', 'Foto\'s', 'Het album dat je bij Foto\'s in beeld hebt gezet'],
   program: ['📻', 'Programma of omroep', 'De tekst uit "Tekst midden in beeld", hieronder'],
   nowplaying: ['🎵', 'Nu op de radio', 'Hoes, titel, artiest en voortgang (alleen als er een nummer bekend is)'],
   request: ['📱', 'Vraag je plaat aan', 'Met QR-code naar de app'],
@@ -3141,6 +3362,112 @@ function newsPhotoEditor(c) {
     </div>
   </div>`;
 }
+// ---------- Foto's ----------
+let fotoFor = null, fotoBusy = 0;
+function renderFotos() {
+  const f = data.settings.photos; if (!f) return;
+  const act = f.albums.find(a => a.id === f.active), on = act && act.photos.length, slide = data.settings.studio.slides.find(s => s.id === 'photos');
+  $('#fotoStatus').className = 'conn ' + (on && slide.on ? 'ok' : ''); $('#fotoStatus').textContent = on ? (slide.on ? 'Draait mee' : 'Dia staat uit') : 'Uit';
+  $('#fotoHint').innerHTML = !act ? "Kies een album om de foto's mee te laten draaien met de andere dia's." : !act.photos.length ? "Dit album is nog leeg. Zet er eerst foto's in." : !slide.on ? 'De dia Foto\'s staat uit. Zet hem aan bij <a href="#studio">Studio Vormgeving</a>, onder Dia\'s.' : 'Per ronde komen er hooguit vijf foto\'s langs. De volgende ronde gaat verder waar het was gebleven.';
+  if (!$('.view[data-view="fotos"]').contains(document.activeElement) || !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) {
+    $('#fotoActive').innerHTML = '<option value="">Geen foto\'s tonen</option>' + f.albums.map(a => `<option value="${a.id}">${esc(a.name)} (${a.photos.length})</option>`).join(''); $('#fotoActive').value = f.active;
+    $('#fotoSec').value = f.seconds; $('#fotoEvent').checked = f.event;
+    if (!fotoBusy) setHtml('#fotoAlbums', f.albums.map(a => `<section class="card" data-album="${a.id}"><div class="card-head" style="flex-wrap:wrap"><h2>${esc(a.name)} <span class="small muted" style="font-weight:500">${a.photos.length} ${a.photos.length === 1 ? 'foto' : "foto's"}${a.id === f.active ? ' · in beeld' : ''}</span></h2>
+      <span class="recog-row"><button class="btn sm" type="button" data-fup>+ Foto's</button><button class="btn ghost sm" type="button" data-frename>Naam</button><button class="btn ghost sm" type="button" data-fdelalbum>Verwijderen</button></span></div>
+      <div class="foto-grid">${a.photos.map((p, i) => `<figure data-foto="${p.id}"><img src="/media/photos/${esc(p.file)}" alt="${esc(p.caption)}" loading="lazy"><input data-fcap maxlength="90" value="${esc(p.caption)}" placeholder="Bijschrift (optioneel)" aria-label="Bijschrift"><div class="fb"><span><button class="icon-sm" type="button" data-fmove="-1" ${i ? '' : 'disabled'} aria-label="Naar voren">◀</button><button class="icon-sm" type="button" data-fmove="1" ${i < a.photos.length - 1 ? '' : 'disabled'} aria-label="Naar achteren">▶</button></span><button class="icon-sm" type="button" data-fdel aria-label="Foto verwijderen">✕</button></div></figure>`).join('')}</div>
+      <div class="foto-drop small muted" data-fdrop>Sleep foto's hierheen, of klik op + Foto's</div></section>`).join(''));
+  }
+}
+async function fotoPost(body) { const r = await api('/api/admin/photos', 'POST', body); if (r.error) { alert(r.error); return r; } data.settings.photos = r.photos; if (document.activeElement) document.activeElement.blur(); renderFotos(); return r; }
+async function uploadTo(url, file) {
+  const blob = await shrinkImage(file), r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+  if (r.status === 401) { showLogin(); throw new Error('Log opnieuw in.'); }
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+async function fotoUpload(album, files) {
+  const box = document.querySelector(`[data-album="${album}"] [data-fdrop]`), errs = []; let n = 0;
+  if (fotoBusy) return alert('Wacht even tot de vorige foto\'s klaar zijn.');
+  fotoBusy = files.length;
+  for (const f of files) { if (box) box.textContent = `Bezig met foto ${++n} van ${files.length}…`; try { data.settings.photos = (await uploadTo('/api/admin/photos/upload?album=' + encodeURIComponent(album), f)).photos; } catch (e) { errs.push(f.name + ': ' + e.message); if (/vol|al 300|Log/.test(e.message)) break; } }
+  fotoBusy = 0; $('#fotoAlbums')._html = null; renderFotos(); if (errs.length) alert(errs.slice(0, 5).join('\n'));
+}
+$('#fotoActive').onchange = () => fotoPost({ active: $('#fotoActive').value });
+$('#fotoSec').onchange = () => fotoPost({ seconds: Number($('#fotoSec').value) });
+$('#fotoEvent').onchange = () => fotoPost({ event: $('#fotoEvent').checked });
+$('#fotoNew').addEventListener('submit', async e => { e.preventDefault(); const r = await fotoPost({ addAlbum: $('#fotoNewName').value }); if (!r.error) $('#fotoNewName').value = ''; });
+$('#fotoFile').addEventListener('change', () => { const files = [...$('#fotoFile').files]; $('#fotoFile').value = ''; if (files.length && fotoFor) fotoUpload(fotoFor, files); });
+$('#fotoAlbums').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, id = b.closest('[data-album]').dataset.album, a = data.settings.photos.albums.find(x => x.id === id), fig = b.closest('[data-foto]');
+  if (d.fup !== undefined) { fotoFor = id; $('#fotoFile').click(); }
+  if (d.frename !== undefined) { const v = prompt('Nieuwe naam van het album:', a.name); if (v && v.trim()) fotoPost({ rename: { id, name: v } }); }
+  if (d.fdelalbum !== undefined && confirm(`Album "${a.name}" met ${a.photos.length} foto's voorgoed verwijderen?`)) fotoPost({ removeAlbum: id });
+  if (d.fmove) fotoPost({ move: { id: fig.dataset.foto, dir: Number(d.fmove) } });
+  if (d.fdel !== undefined && confirm('Deze foto voorgoed verwijderen?')) fotoPost({ removePhoto: fig.dataset.foto });
+});
+$('#fotoAlbums').addEventListener('change', e => { if (e.target.dataset.fcap !== undefined) fotoPost({ caption: { id: e.target.closest('[data-foto]').dataset.foto, text: e.target.value } }); });
+for (const ev of ['dragover', 'dragleave', 'drop']) $('#fotoAlbums').addEventListener(ev, e => {
+  const z = e.target.closest('[data-album]'); if (!z) return; e.preventDefault(); z.querySelector('[data-fdrop]').classList.toggle('over', ev === 'dragover');
+  if (ev === 'drop') { const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/')); if (files.length) fotoUpload(z.dataset.album, files); }
+});
+
+// ---------- Agenda Purmerend ----------
+let agId = null;
+const agWhen = i => { const f = d => new Date(d + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'long' }); return f(i.date) + (i.end ? ' t/m ' + f(i.end) : '') + (i.time ? ' om ' + i.time : ''); };
+function renderAgenda() {
+  const a = data.settings.agenda; if (!a) return;
+  $('#agCount').textContent = a.items.length ? a.items.length + ' gepland' : ''; $('#agTicker').checked = a.ticker; $('#agDate').min = $('#agEnd').min = data.today;
+  setHtml('#agList', a.items.length ? a.items.map(i => `<li><span class="grow"><b>${esc(i.title)}</b><small>${esc(agWhen(i))}${i.place ? ' · ' + esc(i.place) : ''}</small></span><button type="button" class="btn ghost sm" data-agedit="${i.id}">Bewerken</button><button type="button" class="btn ghost sm" data-agdel="${i.id}" aria-label="${esc(i.title)} verwijderen">✕</button></li>`).join('') : '<li><span class="grow small muted">Er staat nog niets in de agenda.</span></li>');
+}
+function agReset() { agId = null; $('#agForm').reset(); $('#agFormTitle').textContent = 'Evenement toevoegen'; $('#agSave').textContent = 'Toevoegen'; $('#agCancel').hidden = true; }
+async function agPost(body) { const r = await api('/api/admin/agenda', 'POST', body); if (r.error) { alert(r.error); return r; } data.settings.agenda = r.agenda; renderAgenda(); return r; }
+$('#agForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await agPost({ save: { ...(agId ? { id: agId } : {}), title: $('#agTitle').value, date: $('#agDate').value, end: $('#agEnd').value, time: $('#agTime').value, place: $('#agPlace').value } });
+  if (!r.error) { agReset(); $('#agMsg').textContent = 'Opgeslagen ✓'; setTimeout(() => $('#agMsg').textContent = '', 2000); }
+});
+$('#agCancel').onclick = agReset; $('#agTicker').onchange = () => agPost({ ticker: $('#agTicker').checked });
+$('#agList').addEventListener('click', e => {
+  const d = (e.target.closest('button') || { dataset: {} }).dataset, i = data.settings.agenda.items.find(x => x.id === (d.agedit || d.agdel)); if (!i) return;
+  if (d.agdel) { if (confirm(`"${i.title}" uit de agenda halen?`)) { agPost({ remove: i.id }); if (agId === i.id) agReset(); } return; }
+  agId = i.id; $('#agTitle').value = i.title; $('#agDate').value = i.date; $('#agEnd').value = i.end; $('#agTime').value = i.time; $('#agPlace').value = i.place;
+  $('#agFormTitle').textContent = 'Evenement bewerken'; $('#agSave').textContent = 'Opslaan'; $('#agCancel').hidden = false; $('#agCard').scrollIntoView({ block: 'nearest' }); $('#agTitle').focus();
+});
+
+// ---------- Programma's (pagina's in de luisterapp) ----------
+let pg = null, pgCur = null;
+async function loadPrograms() { if (!allowed('programmas')) return; try { pg = await api('/api/admin/programs'); } catch { return; } renderPrograms(); }
+function renderPrograms() {
+  if (!pg || !pg.programs) return;
+  $('#pgPush').checked = pg.push; $('#pgPushInfo').textContent = !pg.push ? 'Staat uit: de knop is niet te zien in de app.' : pg.devices ? `${pg.devices} ${pg.devices === 1 ? 'toestel heeft' : 'toestellen hebben'} zich aangemeld.` : 'Nog niemand heeft zich aangemeld.';
+  setHtml('#pgList', pg.programs.length ? pg.programs.map(p => { const g = p.page, bits = [g && g.hide ? 'Niet in de app' : '', p.times.length ? p.times.filter(t => !t.repeat).slice(0, 3).map(t => t.day.slice(0, 2) + ' ' + t.time).join(', ') : 'Staat deze week niet in de programmering', p.bells ? '🔔 ' + p.bells : ''].filter(Boolean).join(' · ');
+    return `<li>${g && g.photo ? `<img src="/media/photos/${esc(g.photo)}" alt="">` : ''}<span class="grow"><b>${esc(p.name)}</b><small>${esc(bits)}</small></span>${g ? '<span class="badge new">Ingevuld</span>' : ''}<button type="button" class="btn ${g ? 'ghost' : ''} sm" data-pgedit="${esc(p.slug)}">${g ? 'Bewerken' : 'Invullen'}</button></li>`; }).join('') : '<li><span class="grow small muted">Er staan nog geen programma\'s in de programmering.</span></li>');
+}
+function pgOpen(p) {
+  const g = (p && p.page) || {}; pgCur = { id: g.id || null, photo: g.photo || '', file: null };
+  $('#pgFormTitle').textContent = p ? p.name : 'Programma toevoegen'; $('#pgName').value = p ? p.name : ''; $('#pgName').readOnly = !!p;
+  $('#pgNameHint').textContent = p ? 'De naam komt uit de programmering.' : 'Schrijf de naam precies zoals in de programmering, dan horen ze bij elkaar.';
+  $('#pgHosts').value = g.hosts || ''; $('#pgAbout').value = g.about || (p && p.about) || ''; $('#pgMissed').value = g.missed || ''; $('#pgHide').checked = !!g.hide; $('#pgDel').hidden = !g.id;
+  pgPhoto(); $('#pgFormCard').hidden = false; $('#pgFormCard').scrollIntoView({ block: 'start' }); $(p ? '#pgHosts' : '#pgName').focus();
+}
+function pgPhoto() { const src = pgCur.file ? URL.createObjectURL(pgCur.file) : pgCur.photo ? '/media/photos/' + pgCur.photo : ''; $('#pgPhoto').innerHTML = src ? `<img src="${esc(src)}" alt="">` : '<span class="small muted">Nog geen foto</span>'; $('#pgNoPhoto').hidden = !src; }
+$('#pgNew').onclick = () => pgOpen(null); $('#pgCancel').onclick = () => { $('#pgFormCard').hidden = true; };
+$('#pgUpload').onclick = () => $('#pgFile').click();
+$('#pgFile').addEventListener('change', () => { const f = $('#pgFile').files[0]; $('#pgFile').value = ''; if (f) { pgCur.file = f; pgPhoto(); } });
+$('#pgNoPhoto').onclick = () => { pgCur.file = null; pgCur.photo = ''; pgPhoto(); };
+$('#pgPush').onchange = async () => { await api('/api/admin/programs', 'POST', { push: $('#pgPush').checked }); loadPrograms(); };
+$('#pgList').addEventListener('click', e => { const b = e.target.closest('[data-pgedit]'); if (b) pgOpen(pg.programs.find(p => p.slug === b.dataset.pgedit)); });
+$('#pgForm').addEventListener('submit', async e => {
+  e.preventDefault(); const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+  try {
+    const r = await api('/api/admin/programs', 'POST', { save: { id: pgCur.id, name: $('#pgName').value, hosts: $('#pgHosts').value, about: $('#pgAbout').value, missed: $('#pgMissed').value, hide: $('#pgHide').checked } });
+    if (r.error) return alert(r.error);
+    if (pgCur.file) await uploadTo('/api/admin/programs/photo?id=' + r.id, pgCur.file); else if (!pgCur.photo) await api('/api/admin/programs', 'POST', { removePhoto: r.id });
+    $('#pgFormCard').hidden = true; $('#pgMsg').textContent = 'Opgeslagen ✓ De app laat het meteen zien.'; setTimeout(() => $('#pgMsg').textContent = '', 4000);
+  } catch (err) { alert(err.message || 'Opslaan mislukt.'); } finally { btn.disabled = false; loadPrograms(); }
+});
+$('#pgDel').onclick = async () => { if (!confirm('De tekst en foto van dit programma wissen? De programmering verandert niet.')) return; await api('/api/admin/programs', 'POST', { remove: pgCur.id }); $('#pgFormCard').hidden = true; loadPrograms(); };
+window.addEventListener('hashchange', () => { if (location.hash === '#programmas' && data) loadPrograms(); });
+
 // Foto verkleinen in de browser (max. 1920×1080, JPG) en uploaden
 function shrinkImage(file) {
   return new Promise((resolve, reject) => {

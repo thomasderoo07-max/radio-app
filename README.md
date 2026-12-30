@@ -159,6 +159,12 @@ Onder **Accounts** maak je extra inlogs aan (gebruikersnaam + wachtwoord van min
 - **Net gedraaid:** de luisterapp toont de laatste platen (maximaal 10, van de afgelopen 12 uur) uit de bijgehouden draailijst.
 - **Weer in Purmerend:** een dia op het studioscherm (Studio Vormgeving → Dia's) en een bericht in de tickertape (TV Vormgeving → Tickertape). De meting komt van het weerstation van [MeteoPurmerend](https://meteopurmerend.nl/weer/), de verwachting van Open-Meteo. Elke 10 minuten ververst. Zonder verse gegevens (90 minuten) blijven dia en bericht weg.
 - **Programma-presets:** per programma de onderwerpen voor Straks, de gasten, de tickertape en de social-naam bewaren en met één klik klaarzetten (TV Vormgeving). Er komt niets vanzelf in beeld; de opzet van daarvoor is één stap terug te zetten.
+- **Live:** alles voor tijdens de uitzending op één pagina met grote knoppen, met "Pop-ups weg" en "Alles uit beeld". Volledig scherm is handig op een tablet. Werkt voor accounts met TV Vormgeving.
+- **Presets vanzelf klaarzetten:** per preset aan te zetten, 0 tot 30 minuten voor het programma begint volgens de programmering. De naam van de preset moet gelijk zijn aan die van het programma. Een programma dat nog bezig is met zijn eigen preset wordt niet onderbroken.
+- **Agenda Purmerend:** evenementen als dia op het studioscherm en in de tickertape. Na de laatste dag worden ze vanzelf verwijderd.
+- **Foto's:** albums voor de dia Foto's op het studioscherm. Opgeslagen in `data/photos`, niet in de back-up.
+- **Programma's:** per programma een pagina in de luisterapp (presentatoren, tekst, foto, tijden, Uitzending gemist), te openen met `/#programma=naam`.
+- **Seintje als een programma begint:** web push zonder extra pakketten. Sleutels in `data/push-keys.json` (niet verwijderen of delen: dan moeten alle luisteraars zich opnieuw aanmelden), aanmeldingen in `data/push-subs.json`. Beide zitten niet in de back-up. Werkt in Chrome, Edge en Firefox, en op iPhone als de app op het beginscherm staat.
 - **Naambalk voor gasten:** naam en functie linksonder in de overlay (`/tv/overlay` en `/tv/ticker`), te bedienen in TV Vormgeving.
 - **Draaiboek:** per uitzending onderwerpen, gasten, tijden en notities. Wie ook toegang heeft tot TV Vormgeving, zet van daaruit "Straks" en de naambalk in beeld. Het is een eigen onderdeel in de accountrechten.
 

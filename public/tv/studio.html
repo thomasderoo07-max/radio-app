@@ -151,6 +151,21 @@
 
   /* 5. Straks in de playlist */
   .up { width: 100%; }
+  /* Agenda van Purmerend */
+  .ag { width: 100%; }
+  .ag h2 { margin: 0 0 30px; font-size: 60px; font-weight: 900; }
+  .ag-row { display: flex; align-items: center; padding: 14px 30px 14px 14px; margin-bottom: 14px; border-radius: 22px; background: rgba(255,255,255,.1); }
+  .ag-date { width: 112px; height: 100px; margin-right: 30px; border-radius: 14px; background: #fff; color: #22155f; text-align: center; flex: none; }
+  .ag-date b { display: block; font-size: 52px; font-weight: 900; line-height: 60px; padding-top: 5px; }
+  .ag-date span { display: block; font-size: 23px; font-weight: 700; line-height: 26px; }
+  .ag-main { min-width: 0; } .ag-title { font-size: 40px; font-weight: 800; line-height: 1.15; } .ag-when { font-size: 28px; font-weight: 600; margin-top: 4px; color: rgba(255,255,255,.85); }
+  /* Foto's */
+  .ph { position: relative; width: 100%; height: 100%; }
+  .ph-one { position: absolute; left: 0; top: 0; right: 0; bottom: 0; text-align: center; opacity: 0; -webkit-transition: opacity 1.4s ease; transition: opacity 1.4s ease; }
+  .ph-one.on { opacity: 1; }
+  .ph-one img { max-width: 1500px; max-height: 640px; border: 12px solid #fff; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.35); vertical-align: middle; }
+  .ph-cap { margin-top: 22px; font-size: 36px; font-weight: 700; }
+
   .up h2 { margin: 0 0 36px; font-size: 64px; font-weight: 900; }
   .up-row { display: flex; align-items: center; gap: 36px; padding: 18px 0; }
   .up-num { width: 70px; font-size: 64px; font-weight: 900; color: #5fe3d9; text-align: center; flex: none; }
@@ -322,6 +337,14 @@
   }
   function slideHtml(s, d) {
     if (s.type === 'weather') return weatherHtml(d.weather);
+    if (s.type === 'agenda') {
+      return '<div class="ag"><h2>Te doen in <span class="teal">Purmerend</span></h2>' + d.agenda.slice(0, 4).map(function (a) {
+        return '<div class="ag-row"><div class="ag-date"><b>' + esc(a.day) + '</b><span>' + esc(a.month) + '</span></div><div class="ag-main"><div class="ag-title">' + esc(a.title) + '</div><div class="ag-when">' + esc(a.when) + (a.place ? ' \u00b7 ' + esc(a.place) : '') + '</div></div></div>';
+      }).join('') + '</div>';
+    }
+    if (s.type === 'photos') {
+      return '<div class="ph">' + d.photos.items.map(function (f, i) { return '<div class="ph-one" data-ph="' + i + '"' + '><img data-src="' + esc(f.url) + '" alt="">' + (f.caption ? '<div class="ph-cap">' + esc(f.caption) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    }
     if (s.type === 'crowdfunding') {
       var cf = d.crowdfunding;
       return '<div class="cfs"><div class="cfs-main"><div class="kicker">Tussenstand crowdfunding</div><h2>' + esc(cf.title) + '</h2><div class="cfs-sum">' + esc(cf.sum) + '</div>' +
@@ -407,12 +430,14 @@
     if (FIXED && /^schedule(-\d+)?$/.test(FIXED)) { // voorbeeld van één dag (beheerpagina)
       return [{ id: FIXED, type: 'scheduleday', day: FIXED === 'schedule' ? 0 : +FIXED.split('-')[1] }];
     }
-    if (!FIXED && d.special && d.special.solo) return [{ id: 'program', type: 'program' }]; // rustig beeld: de hele dag alleen deze dia
+    if (!FIXED && d.special && d.special.solo) return [{ id: 'program', type: 'program' }].concat(d.photos && d.photos.event ? [{ id: 'photos', type: 'photos' }] : []); // rustig beeld: de hele dag alleen deze dia (en foto's als dat is aangezet)
     (d.slides || []).forEach(function (s) {
       if (s.type === 'nowplaying' && !d.track) return;
       if (s.type === 'upnext' && !(d.upnext && d.upnext.length)) return;
       if (s.type === 'custom' && !(s.title || s.text)) return;
       if (s.type === 'crowdfunding' && !d.crowdfunding) return;
+      if (s.type === 'agenda' && !(d.agenda && d.agenda.length)) return;
+      if (s.type === 'photos' && !d.photos) return;
       if (s.type === 'weather' && !(d.weather && d.weather.days.length)) return;
       if (s.type === 'schedule') {
         var days = scheduleDays(d);
@@ -439,6 +464,8 @@
     if (s.type === 'upnext') return s.id + '|' + JSON.stringify(d.upnext);
     if (s.type === 'crowdfunding') return s.id + '|' + JSON.stringify(d.crowdfunding);
     if (s.type === 'weather') return s.id + '|' + JSON.stringify(d.weather);
+    if (s.type === 'agenda') return s.id + '|' + JSON.stringify(d.agenda);
+    if (s.type === 'photos') return s.id + '|' + JSON.stringify(d.photos.items);
     if (s.type === 'schedule') return s.id + '|' + JSON.stringify(d.guide);
     if (s.type === 'scheduleday') { var dy = (d.guide || [])[s.day]; return s.id + '|' + s.day + '|' + JSON.stringify(dy) + '|' + (s.day === 0 && dy ? nowIndex(dy) : ''); }
     if (s.type === 'request') return s.id + '|' + (d.qrUrl || location.origin);
@@ -448,10 +475,12 @@
     var s = null;
     for (var i = 0; i < list.length; i++) if (list[i].id === id) s = list[i];
     if (!s) return;
+    if (curId === 'photos' && data.photos && phCount) phFrom = (phShown + 1) % data.photos.items.length;
+    phShown = -1; phCount = 0;
     var el = document.createElement('div');
     var base = s.type === 'schedule' || s.type === 'scheduleday' ? 'slide top' : 'slide';   // programmering bovenaan uitlijnen
     el.className = base;
-    stage.className = /^(schedule|scheduleday|upnext|weather)$/.test(s.type) ? 'full' : ''; // volle lijst: decor van het thema zakt weg
+    stage.className = /^(schedule|scheduleday|upnext|weather|agenda|photos)$/.test(s.type) ? 'full' : ''; // volle lijst: decor van het thema zakt weg
     el.innerHTML = slideHtml(s, data);
     $('slides').appendChild(el);
     var old = curEl;
@@ -476,8 +505,23 @@
     for (var i = 0; i < list.length; i++) h += '<i' + (list[i].id === curId ? ' class="on"' : '') + '></i>';
     $('dots').innerHTML = list.length > 1 && !FIXED ? h : '';
   }
+  // Foto's: per ronde hooguit vijf, de volgende ronde gaat het verder waar het was gebleven
+  var phFrom = 0, phShown = -1, phCount = 0;
+  function photoTurn() { return Math.min(5, data.photos.items.length); }
+  function updatePhotos() {
+    var box = curEl.querySelector('.ph'); if (!box || !data.photos) return;
+    var n = data.photos.items.length, step = Math.floor((now() - slideStart) / 1000 / data.photos.seconds);
+    if (!FIXED && list.length > 1) step = Math.min(step, photoTurn() - 1);
+    var idx = (phFrom + Math.max(0, step)) % n, all = box.children;
+    function ready(i) { var im = all[i].firstChild; if (!im.getAttribute('src')) im.src = im.getAttribute('data-src'); return im.complete && im.naturalWidth; }
+    var ok = ready(idx); if (n > 1) ready((idx + 1) % n); // de volgende alvast ophalen
+    if (!ok && phShown !== -1) return; // nog aan het laden: de vorige foto blijft staan
+    if (idx !== phShown) { for (var i = 0; i < all.length; i++) all[i].className = 'ph-one' + (i === idx ? ' on' : ''); phShown = idx; phCount++; }
+  }
+  function slideTime() { return curId === 'photos' && data.photos ? photoTurn() * data.photos.seconds : data.slideSeconds || 12; }
   function updateLive() { // voortgangsbalk + aftellen in de huidige dia
     if (!curEl || !data) return;
+    if (curId === 'photos') updatePhotos();
     var t = data.track, bar = curEl.querySelector('[data-p="bar"]');
     if (bar && t && t.endsAt && t.startedAt) {
       var total = (t.endsAt - t.startedAt) / 1000, el = (now() - t.startedAt) / 1000;
@@ -549,7 +593,7 @@
 
   setInterval(function () {
     tickClock(); updateLive(); updateGreetTimer();
-    if (data && !FIXED && list.length > 1 && now() - slideStart >= (data.slideSeconds || 12) * 1000) nextSlide();
+    if (data && !FIXED && list.length > 1 && now() - slideStart >= slideTime() * 1000) nextSlide();
     if (DEBUG) {
       var el = $('debug'); el.style.display = 'block';
       el.textContent = 'STUDIOSCHERM DIAGNOSE   venster ' + window.innerWidth + 'x' + window.innerHeight +
